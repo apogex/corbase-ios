@@ -541,7 +541,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/$(BUNDLE_EXECUTABLE_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/CorbaseSync";
 			};
 			name = Release;
 		};
@@ -558,7 +558,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/$(BUNDLE_EXECUTABLE_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/CorbaseSync";
 			};
 			name = Debug;
 		};

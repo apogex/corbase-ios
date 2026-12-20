@@ -208,7 +208,10 @@ enum HealthKitCatalog {
     static func categoryText(code: String, rawValue: Int) -> String {
         switch code {
         case "HKCategoryTypeIdentifierMenstrualFlow":
-            switch HKCategoryValueMenstrualFlow(rawValue: rawValue) {
+            guard let value = HKCategoryValueMenstrualFlow(rawValue: rawValue) else {
+                return String(rawValue)
+            }
+            switch value {
             case .unspecified: return "unspecified"
             case .light: return "light"
             case .medium: return "medium"
@@ -217,7 +220,10 @@ enum HealthKitCatalog {
             @unknown default: return String(rawValue)
             }
         case "HKCategoryTypeIdentifierOvulationTestResult":
-            switch HKCategoryValueOvulationTestResult(rawValue: rawValue) {
+            guard let value = HKCategoryValueOvulationTestResult(rawValue: rawValue) else {
+                return String(rawValue)
+            }
+            switch value {
             case .negative: return "negative"
             case .luteinizingHormoneSurge: return "positive"
             case .indeterminate: return "indeterminate"
@@ -225,7 +231,10 @@ enum HealthKitCatalog {
             @unknown default: return String(rawValue)
             }
         case "HKCategoryTypeIdentifierCervicalMucusQuality":
-            switch HKCategoryValueCervicalMucusQuality(rawValue: rawValue) {
+            guard let value = HKCategoryValueCervicalMucusQuality(rawValue: rawValue) else {
+                return String(rawValue)
+            }
+            switch value {
             case .dry: return "dry"
             case .sticky: return "sticky"
             case .creamy: return "creamy"

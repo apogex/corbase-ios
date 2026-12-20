@@ -69,5 +69,5 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.apogex.corbase.companion.tests
         GENERATE_INFOPLIST_FILE: "YES"
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/$(BUNDLE_EXECUTABLE_NAME)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/CorbaseSync"
         BUNDLE_LOADER: "$(TEST_HOST)"

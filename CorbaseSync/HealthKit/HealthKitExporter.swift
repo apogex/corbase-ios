@@ -231,8 +231,8 @@ final class HealthKitExporter: @unchecked Sendable {
         let elevationM = (metadata?[HKMetadataKeyElevationAscended] as? HKQuantity)?.doubleValue(for: .meter())
         let weatherTempC = (metadata?[HKMetadataKeyWeatherTemperature] as? HKQuantity)?
             .doubleValue(for: .degreeCelsius())
-        let weatherHumidityPct = (metadata?[HKMetadataKeyWeatherHumidity] as? HKQuantity)?
-            .doubleValue(for: .percent()).map { $0 * 100.0 }
+        let weatherHumidityPct = (metadata?[HKMetadataKeyWeatherHumidity] as? HKQuantity)
+            .map { $0.doubleValue(for: .percent()) * 100.0 }
 
         var effortScore: Double?
         if #available(iOS 18.0, *) {
@@ -379,27 +379,25 @@ final class HealthKitExporter: @unchecked Sendable {
         var points: [GPXTrackPoint] = []
         for route in routeObjects {
             let chunk: [GPXTrackPoint] = try await withCheckedThrowingContinuation { continuation in
-                var collected: [GPXTrackPoint] = []
+                let collector = RoutePointCollector()
                 let query = HKWorkoutRouteQuery(route: route) { _, locations, done, error in
                     if let error {
                         continuation.resume(throwing: Self.mapError(error))
                         return
                     }
                     if let locations {
-                        for loc in locations {
-                            let ele = loc.verticalAccuracy >= 0 ? loc.altitude : nil
-                            collected.append(
-                                GPXTrackPoint(
-                                    latitude: loc.coordinate.latitude,
-                                    longitude: loc.coordinate.longitude,
-                                    elevation: ele,
-                                    timestamp: loc.timestamp
-                                )
+                        let mapped = locations.map { loc in
+                            GPXTrackPoint(
+                                latitude: loc.coordinate.latitude,
+                                longitude: loc.coordinate.longitude,
+                                elevation: loc.verticalAccuracy >= 0 ? loc.altitude : nil,
+                                timestamp: loc.timestamp
                             )
                         }
+                        collector.append(mapped)
                     }
                     if done {
-                        continuation.resume(returning: collected)
+                        continuation.resume(returning: collector.snapshot())
                     }
                 }
                 healthStore.execute(query)
@@ -416,10 +414,11 @@ final class HealthKitExporter: @unchecked Sendable {
     ) async throws -> [ActivitySummaryRow] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        var startComps = calendar.dateComponents([.era, .year, .month, .day], from: start)
-        startComps.calendar = calendar
-        var endComps = calendar.dateComponents([.era, .year, .month, .day], from: end)
-        endComps.calendar = calendar
+        let fixedCalendar = calendar
+        var startComps = fixedCalendar.dateComponents([.era, .year, .month, .day], from: start)
+        startComps.calendar = fixedCalendar
+        var endComps = fixedCalendar.dateComponents([.era, .year, .month, .day], from: end)
+        endComps.calendar = fixedCalendar
         let predicate = HKQuery.predicate(forActivitySummariesBetweenStart: startComps, end: endComps)
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -429,7 +428,7 @@ final class HealthKitExporter: @unchecked Sendable {
                     return
                 }
                 let rows = (summaries ?? []).compactMap { s -> ActivitySummaryRow? in
-                    let comps = s.dateComponents(for: calendar)
+                    let comps = s.dateComponents(for: fixedCalendar)
                     guard let y = comps.year, let m = comps.month, let d = comps.day else { return nil }
                     let day = String(format: "%04d-%02d-%02d", y, m, d)
                     return ActivitySummaryRow(
@@ -463,5 +462,22 @@ final class HealthKitExporter: @unchecked Sendable {
             return HealthKitExportError.deviceLocked
         }
         return error
+    }
+}
+
+private final class RoutePointCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var points: [GPXTrackPoint] = []
+
+    func append(_ newPoints: [GPXTrackPoint]) {
+        lock.lock()
+        points.append(contentsOf: newPoints)
+        lock.unlock()
+    }
+
+    func snapshot() -> [GPXTrackPoint] {
+        lock.lock()
+        defer { lock.unlock() }
+        return points
     }
 }

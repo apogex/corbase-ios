@@ -19,9 +19,9 @@ final class AppStore {
     private static let includeGPXKey = "includeGPX"
     private static let gpxManualKey = "gpxManualOverride"
     private static let lastExportKey = "lastSuccessfulExportAt"
-    private static let historyKey = "exportHistory"
+    private nonisolated static let historyKey = "exportHistory"
     private static let requestedCodesKey = "requestedHealthKitCodes"
-    private static let maxHistoryEntries = 10
+    private nonisolated static let maxHistoryEntries = 10
 
     // Persisted settings
     var hasCompletedOnboarding: Bool {
@@ -322,7 +322,7 @@ final class AppStore {
                 selectedMetricIDs: selectedMetricIDs,
                 includeGPX: includeGPX,
                 appVersion: shortVersion
-            ) { step, pct in
+            ) { [weak self] step, pct in
                 Task { @MainActor [weak self] in
                     self?.phase = .running(stepIndex: step, progress: pct)
                 }
