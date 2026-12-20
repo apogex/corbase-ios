@@ -1,0 +1,42 @@
+# Corbase Sync (iOS Companion)
+
+Minimal native iOS companion app that exports Apple Health data to a local `.zip` archive (`corbase-YYYYMMDD-HHMMSS.zip`, `schema_version: 1`) for desktop **Corbase**.
+
+- **Bundle ID:** `com.apogex.corbase.companion`
+- **Minimum OS:** iOS 17.0+ (built with Xcode 27.1+ / iOS 27.1 SDK+ for iPhone Duo adaptation)
+- **Stack:** Swift 6, SwiftUI, HealthKit, AppIntents (Apple Shortcuts), pure Swift + `zlib` ZIP writer
+- **Privacy:** 0 network requests, no analytics, no third-party SDKs, no subscriptions or IAP
+
+## Project Setup
+
+Generate the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```bash
+xcodegen generate
+open CorbaseSync.xcodeproj
+```
+
+## Core Package Tests
+
+Run unit tests for the pure Swift export core (`CorbaseSyncCore`):
+
+```bash
+swift test --package-path Packages/CorbaseSyncCore
+```
+
+## Archive Format (`schema_version: 1`)
+
+```text
+corbase-YYYYMMDD-HHMMSS.zip
+├── manifest.json            # format: "corbase-ios", schema_version: 1
+├── samples.csv              # HKQuantity / HKCategory (except sleep)
+├── sleep.csv                # Sleep stages (Deep, Core, REM, Awake, InBed, Sleep)
+├── workouts.json            # Workouts with weather, events, effort_score, stats, route_file
+├── activity_summaries.csv   # Move / Exercise / Stand rings
+└── routes/                  # Optional GPX 1.1 workout tracks
+    └── workout_<uuid>.gpx
+```
+
+## Privacy & Licensing
+
+This repository is private and contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet.

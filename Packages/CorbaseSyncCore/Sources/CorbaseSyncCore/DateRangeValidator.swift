@@ -1,0 +1,160 @@
+import Foundation
+
+public enum DateRangeValidationError: Error, Equatable, Sendable {
+    case startAfterEnd
+    case dateInFuture
+}
+
+public struct ResolvedExportWindow: Equatable, Sendable {
+    public let start: Date
+    public let end: Date
+    public let daysCount: Int
+    public let isOverlap: Bool
+
+    public init(start: Date, end: Date, daysCount: Int, isOverlap: Bool) {
+        self.start = start
+        self.end = end
+        self.daysCount = daysCount
+        self.isOverlap = isOverlap
+    }
+}
+
+public enum DateRangeValidator {
+    public static let freshCooldownSeconds: TimeInterval = 15 * 60
+    public static let incrementalOverlapSeconds: TimeInterval = 24 * 60 * 60
+    public static let maxIncrementalLookbackDays: Int = 90
+    public static let autoGPXMaxDays: Int = 30
+
+    public static func validateCustomRange(
+        startDay: Date,
+        endDay: Date,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Result<ClosedRange<Date>, DateRangeValidationError> {
+        let start = calendar.startOfDay(for: startDay)
+        let endStart = calendar.startOfDay(for: endDay)
+        let todayStart = calendar.startOfDay(for: now)
+
+        if start > endStart {
+            return .failure(.startAfterEnd)
+        }
+        if start > todayStart || endStart > todayStart {
+            return .failure(.dateInFuture)
+        }
+
+        let endOfSelectedDay: Date
+        if let nextDay = calendar.date(byAdding: .day, value: 1, to: endStart) {
+            endOfSelectedDay = nextDay.addingTimeInterval(-1)
+        } else {
+            endOfSelectedDay = endStart
+        }
+        let clampedEnd = min(endOfSelectedDay, now)
+        return .success(start...max(start, clampedEnd))
+    }
+
+    public static func resolveWindow(
+        period: ExportPeriod,
+        lastSuccessfulExportAt: Date?,
+        customStart: Date,
+        customEnd: Date,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Result<ResolvedExportWindow, DateRangeValidationError> {
+        switch period {
+        case .sinceLast:
+            if let last = lastSuccessfulExportAt {
+                let overlapped = last.addingTimeInterval(-incrementalOverlapSeconds)
+                let maxLookback = calendar.date(
+                    byAdding: .day,
+                    value: -maxIncrementalLookbackDays,
+                    to: now
+                ) ?? now.addingTimeInterval(-Double(maxIncrementalLookbackDays) * 86_400)
+                let start = max(overlapped, maxLookback)
+                let days = inclusiveDays(from: start, to: now, calendar: calendar)
+                return .success(ResolvedExportWindow(start: start, end: now, daysCount: days, isOverlap: true))
+            } else {
+                let start = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now))
+                    ?? now.addingTimeInterval(-7 * 86_400)
+                return .success(ResolvedExportWindow(start: start, end: now, daysCount: 7, isOverlap: false))
+            }
+
+        case .sevenDays:
+            let start = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now))
+                ?? now.addingTimeInterval(-7 * 86_400)
+            return .success(ResolvedExportWindow(start: start, end: now, daysCount: 7, isOverlap: false))
+
+        case .thirtyDays:
+            let start = calendar.date(byAdding: .day, value: -29, to: calendar.startOfDay(for: now))
+                ?? now.addingTimeInterval(-30 * 86_400)
+            return .success(ResolvedExportWindow(start: start, end: now, daysCount: 30, isOverlap: false))
+
+        case .custom:
+            switch validateCustomRange(startDay: customStart, endDay: customEnd, now: now, calendar: calendar) {
+            case let .success(range):
+                let days = inclusiveDays(from: range.lowerBound, to: range.upperBound, calendar: calendar)
+                return .success(
+                    ResolvedExportWindow(start: range.lowerBound, end: range.upperBound, daysCount: days, isOverlap: false)
+                )
+            case let .failure(error):
+                return .failure(error)
+            }
+        }
+    }
+
+    public static func inclusiveDays(from start: Date, to end: Date, calendar: Calendar = .current) -> Int {
+        let s = calendar.startOfDay(for: start)
+        let e = calendar.startOfDay(for: end)
+        let diff = calendar.dateComponents([.day], from: s, to: e).day ?? 0
+        return max(1, diff + 1)
+    }
+
+    public static func isFreshExport(lastSuccessfulExportAt: Date?, now: Date = Date()) -> Bool {
+        guard let last = lastSuccessfulExportAt else { return false }
+        let elapsed = now.timeIntervalSince(last)
+        return elapsed >= 0 && elapsed < freshCooldownSeconds
+    }
+
+    public static func shouldAutoEnableGPX(daysCount: Int) -> Bool {
+        daysCount > 0 && daysCount <= autoGPXMaxDays
+    }
+
+    public static func estimateArchiveSizeBytes(
+        daysCount: Int,
+        selectedCount: Int,
+        totalCount: Int,
+        includeGPX: Bool,
+        hasWorkouts: Bool,
+        hasSleep: Bool,
+        hasRings: Bool
+    ) -> Int {
+        guard daysCount > 0, selectedCount > 0, totalCount > 0 else { return 0 }
+        let ratio = Double(selectedCount) / Double(totalCount)
+        let sampleCount = Double(daysCount) * 1920.0 * ratio
+        let sleepCount = hasSleep ? Double(daysCount) * 28.0 : 0.0
+        let workoutCount = hasWorkouts ? max(1.0, (Double(daysCount) * 0.65).rounded()) : 0.0
+        let routeCount = (hasWorkouts && includeGPX) ? workoutCount : 0.0
+        let ringCount = hasRings ? Double(daysCount) : 0.0
+
+        let kb = max(
+            4.0,
+            2.0
+                + sampleCount * 0.022
+                + sleepCount * 0.04
+                + workoutCount * 3.5
+                + routeCount * 68.0
+                + ringCount * 0.2
+        )
+        return Int((kb * 1024.0).rounded())
+    }
+
+    public static func formatByteSize(_ bytes: Int) -> String {
+        if bytes <= 0 {
+            return "0 KB"
+        }
+        let kb = Double(bytes) / 1024.0
+        if kb >= 1024.0 {
+            return String(format: "%.1f MB", kb / 1024.0)
+        }
+        return "\(max(1, Int(kb.rounded()))) KB"
+    }
+}

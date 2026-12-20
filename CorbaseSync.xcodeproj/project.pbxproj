@@ -1,0 +1,616 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0CF352AB8EFB07A7F547BDA8 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 474216E378804274020FEB62 /* Theme.swift */; };
+		1C398E09C5CE84C3228230ED /* CorbaseSyncCore in Frameworks */ = {isa = PBXBuildFile; productRef = 392D4E3E1992CCA8FF3ADA57 /* CorbaseSyncCore */; };
+		221A7BB00C5E732E0B4D8AE9 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D266A2502B2F05FD5CA3C83 /* L10n.swift */; };
+		22525885CA1FB2668078D36B /* CorbaseSyncCore in Frameworks */ = {isa = PBXBuildFile; productRef = 10017638703595FB9F6A5D20 /* CorbaseSyncCore */; };
+		291286630B35B8A0B2608D09 /* SyncFolderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DCE8585162A9A4437B58B3 /* SyncFolderManager.swift */; };
+		2FD105A6DE521D1051945C80 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FDE1A38AB334BAD2FB32B60C /* HealthKit.framework */; };
+		30AC82E09BAFC0DC511CB220 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F76EDD57599F7C8709633D /* HomeView.swift */; };
+		41060C3F95BF368166901369 /* CorbaseSyncApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D67FEF4C9BE0CD5A8AED18F /* CorbaseSyncApp.swift */; };
+		4E7EFA52B5C7EFA17536B05A /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41221B5103C7BBAC24B840F3 /* UniformTypeIdentifiers.framework */; };
+		567D01BD86FBE56729C143B8 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 65CD732D2B6FF0154DCCDCDF /* AppIntents.framework */; };
+		5BA0197F0ADC066C9286A744 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F750489A275A9545D3E74411 /* OnboardingView.swift */; };
+		70929A0804C28A0C8023742A /* ActivityShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E853BBCC2BA67438F3C45FD1 /* ActivityShareSheet.swift */; };
+		76A7D8291B0E339DE88B4E9F /* DocumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2CEE40E3CCCD0F86A692A6C /* DocumentPicker.swift */; };
+		76F844F7929ADA89ECF4543E /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 902880166CED2122AD48CE20 /* InfoPlist.strings */; };
+		88FE458FFFAB63FE8633BE89 /* HealthKitExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969BB73B54BD9761D0A65641 /* HealthKitExporter.swift */; };
+		A00F951513249E9221B7740C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F43687379523A771FD1A219E /* PrivacyInfo.xcprivacy */; };
+		A71C8C13509FDC8478FD0229 /* ExportHealthDataIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35E9231BF2637D3744E617F /* ExportHealthDataIntent.swift */; };
+		A843B823C16938214CF904CF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 277E9F0E9FE1D50545CF4876 /* Assets.xcassets */; };
+		CF9BA79699C018A0A8ECE10D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B417A1FBD129508C31CB051 /* SettingsView.swift */; };
+		D522DA7DFBB420F978D96D14 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BF3824C292181499EC6C0E1 /* AppStore.swift */; };
+		D5F8DEBA4C3F2493D8262FE5 /* MetricsPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0AB16F64D734FA5F49D8CF5 /* MetricsPickerView.swift */; };
+		D73A5FF5E9095BAED4631E95 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19F7DA47B73138F73366BCD2 /* RootView.swift */; };
+		E36E534EFFA3BAC83E75D3DF /* CorbaseSyncAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD947A72603D79E2B8E54D3 /* CorbaseSyncAppTests.swift */; };
+		F856308D09DEFBB2E97604E5 /* HealthKitCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D12FD853CA31C859CD50BE /* HealthKitCatalog.swift */; };
+		FD7BB2265C2068073F45901E /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F6DB63074C7B735498696A6E /* StoreKit.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		EC4C2CC6824F91B5F3144804 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F0A9FC4F7316B099D22EFB75 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4BC5AD43EB2D636D4523CBAB;
+			remoteInfo = CorbaseSync;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00D12FD853CA31C859CD50BE /* HealthKitCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitCatalog.swift; sourceTree = "<group>"; };
+		0B417A1FBD129508C31CB051 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		0BF3824C292181499EC6C0E1 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		19F7DA47B73138F73366BCD2 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		237207B7405F80AFC1A43DEF /* CorbaseSync.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CorbaseSync.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		277E9F0E9FE1D50545CF4876 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		41221B5103C7BBAC24B840F3 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
+		474216E378804274020FEB62 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		65CD732D2B6FF0154DCCDCDF /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
+		69DCE8585162A9A4437B58B3 /* SyncFolderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncFolderManager.swift; sourceTree = "<group>"; };
+		6D67FEF4C9BE0CD5A8AED18F /* CorbaseSyncApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorbaseSyncApp.swift; sourceTree = "<group>"; };
+		79F76EDD57599F7C8709633D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		8A323001B50BA242AB39C858 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		8D266A2502B2F05FD5CA3C83 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
+		969BB73B54BD9761D0A65641 /* HealthKitExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitExporter.swift; sourceTree = "<group>"; };
+		98A47FF39D7530189C1B8A25 /* CorbaseSyncCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CorbaseSyncCore; path = Packages/CorbaseSyncCore; sourceTree = SOURCE_ROOT; };
+		A2CEE40E3CCCD0F86A692A6C /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
+		A35E9231BF2637D3744E617F /* ExportHealthDataIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportHealthDataIntent.swift; sourceTree = "<group>"; };
+		BB5F90985C8A4C7CAA17F3C4 /* CorbaseSyncTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CorbaseSyncTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0AB16F64D734FA5F49D8CF5 /* MetricsPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricsPickerView.swift; sourceTree = "<group>"; };
+		DDD947A72603D79E2B8E54D3 /* CorbaseSyncAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorbaseSyncAppTests.swift; sourceTree = "<group>"; };
+		E853BBCC2BA67438F3C45FD1 /* ActivityShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityShareSheet.swift; sourceTree = "<group>"; };
+		F1E7FB20E5FE7113FCAA1A38 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		F43687379523A771FD1A219E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		F6DB63074C7B735498696A6E /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
+		F750489A275A9545D3E74411 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		FDE1A38AB334BAD2FB32B60C /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		055621543F9C2C1BA0189BC9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1C398E09C5CE84C3228230ED /* CorbaseSyncCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5310D49D388D2C6E39B1BAF8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				22525885CA1FB2668078D36B /* CorbaseSyncCore in Frameworks */,
+				2FD105A6DE521D1051945C80 /* HealthKit.framework in Frameworks */,
+				567D01BD86FBE56729C143B8 /* AppIntents.framework in Frameworks */,
+				FD7BB2265C2068073F45901E /* StoreKit.framework in Frameworks */,
+				4E7EFA52B5C7EFA17536B05A /* UniformTypeIdentifiers.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		130338BBD778B3F31BEA7472 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				98A47FF39D7530189C1B8A25 /* CorbaseSyncCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		1BB9AC7648D1F75EDCE732F4 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				277E9F0E9FE1D50545CF4876 /* Assets.xcassets */,
+				F43687379523A771FD1A219E /* PrivacyInfo.xcprivacy */,
+				902880166CED2122AD48CE20 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		2DAC5CAD04E1CB2477473907 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				E853BBCC2BA67438F3C45FD1 /* ActivityShareSheet.swift */,
+				A2CEE40E3CCCD0F86A692A6C /* DocumentPicker.swift */,
+				69DCE8585162A9A4437B58B3 /* SyncFolderManager.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		4F81E22F42DEDFB1759B1403 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				0BF3824C292181499EC6C0E1 /* AppStore.swift */,
+				6D67FEF4C9BE0CD5A8AED18F /* CorbaseSyncApp.swift */,
+				8D266A2502B2F05FD5CA3C83 /* L10n.swift */,
+				474216E378804274020FEB62 /* Theme.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		5AA1F103FCE10445F001C883 /* CorbaseSync */ = {
+			isa = PBXGroup;
+			children = (
+				4F81E22F42DEDFB1759B1403 /* App */,
+				840B9BD2F8FC9F2576F68259 /* HealthKit */,
+				9D6E219D045B6B0586AC9AC8 /* Intents */,
+				1BB9AC7648D1F75EDCE732F4 /* Resources */,
+				2DAC5CAD04E1CB2477473907 /* Storage */,
+				9CA67F7B71F095E85CF9EFD6 /* Views */,
+			);
+			path = CorbaseSync;
+			sourceTree = "<group>";
+		};
+		67495ED09C8F09386C5D8482 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				65CD732D2B6FF0154DCCDCDF /* AppIntents.framework */,
+				FDE1A38AB334BAD2FB32B60C /* HealthKit.framework */,
+				F6DB63074C7B735498696A6E /* StoreKit.framework */,
+				41221B5103C7BBAC24B840F3 /* UniformTypeIdentifiers.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		840B9BD2F8FC9F2576F68259 /* HealthKit */ = {
+			isa = PBXGroup;
+			children = (
+				00D12FD853CA31C859CD50BE /* HealthKitCatalog.swift */,
+				969BB73B54BD9761D0A65641 /* HealthKitExporter.swift */,
+			);
+			path = HealthKit;
+			sourceTree = "<group>";
+		};
+		9CA67F7B71F095E85CF9EFD6 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				79F76EDD57599F7C8709633D /* HomeView.swift */,
+				D0AB16F64D734FA5F49D8CF5 /* MetricsPickerView.swift */,
+				F750489A275A9545D3E74411 /* OnboardingView.swift */,
+				19F7DA47B73138F73366BCD2 /* RootView.swift */,
+				0B417A1FBD129508C31CB051 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		9D6E219D045B6B0586AC9AC8 /* Intents */ = {
+			isa = PBXGroup;
+			children = (
+				A35E9231BF2637D3744E617F /* ExportHealthDataIntent.swift */,
+			);
+			path = Intents;
+			sourceTree = "<group>";
+		};
+		EFA6DD68F8DB4CA4E97FDA84 = {
+			isa = PBXGroup;
+			children = (
+				5AA1F103FCE10445F001C883 /* CorbaseSync */,
+				FF8EA7ED184D3A39C665805C /* CorbaseSyncTests */,
+				130338BBD778B3F31BEA7472 /* Packages */,
+				67495ED09C8F09386C5D8482 /* Frameworks */,
+				F87421A84D6EF3E04E1F9AD3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F87421A84D6EF3E04E1F9AD3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				237207B7405F80AFC1A43DEF /* CorbaseSync.app */,
+				BB5F90985C8A4C7CAA17F3C4 /* CorbaseSyncTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FF8EA7ED184D3A39C665805C /* CorbaseSyncTests */ = {
+			isa = PBXGroup;
+			children = (
+				DDD947A72603D79E2B8E54D3 /* CorbaseSyncAppTests.swift */,
+			);
+			path = CorbaseSyncTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4BC5AD43EB2D636D4523CBAB /* CorbaseSync */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D5141D9ACB159DEFDE33E0B5 /* Build configuration list for PBXNativeTarget "CorbaseSync" */;
+			buildPhases = (
+				F6E933E51A08556A8B00DCB4 /* Sources */,
+				59860ABCD3AA5370B366A3F3 /* Resources */,
+				5310D49D388D2C6E39B1BAF8 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CorbaseSync;
+			packageProductDependencies = (
+				10017638703595FB9F6A5D20 /* CorbaseSyncCore */,
+			);
+			productName = CorbaseSync;
+			productReference = 237207B7405F80AFC1A43DEF /* CorbaseSync.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EA664A0CE57A07A30671A670 /* CorbaseSyncTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3EDA52EEE0C56C73C7E83CB /* Build configuration list for PBXNativeTarget "CorbaseSyncTests" */;
+			buildPhases = (
+				049B5941B443C9E8536DE80A /* Sources */,
+				055621543F9C2C1BA0189BC9 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BD2EDE94FE7BA79252A54BF2 /* PBXTargetDependency */,
+			);
+			name = CorbaseSyncTests;
+			packageProductDependencies = (
+				392D4E3E1992CCA8FF3ADA57 /* CorbaseSyncCore */,
+			);
+			productName = CorbaseSyncTests;
+			productReference = BB5F90985C8A4C7CAA17F3C4 /* CorbaseSyncTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F0A9FC4F7316B099D22EFB75 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2710;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = A182D6A12D88629CC7341DD3 /* Build configuration list for PBXProject "CorbaseSync" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				ru,
+			);
+			mainGroup = EFA6DD68F8DB4CA4E97FDA84;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6F3A68A7318DC3A1BDABC1FF /* XCLocalSwiftPackageReference "Packages/CorbaseSyncCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F87421A84D6EF3E04E1F9AD3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4BC5AD43EB2D636D4523CBAB /* CorbaseSync */,
+				EA664A0CE57A07A30671A670 /* CorbaseSyncTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		59860ABCD3AA5370B366A3F3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A843B823C16938214CF904CF /* Assets.xcassets in Resources */,
+				76F844F7929ADA89ECF4543E /* InfoPlist.strings in Resources */,
+				A00F951513249E9221B7740C /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		049B5941B443C9E8536DE80A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E36E534EFFA3BAC83E75D3DF /* CorbaseSyncAppTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F6E933E51A08556A8B00DCB4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				70929A0804C28A0C8023742A /* ActivityShareSheet.swift in Sources */,
+				D522DA7DFBB420F978D96D14 /* AppStore.swift in Sources */,
+				41060C3F95BF368166901369 /* CorbaseSyncApp.swift in Sources */,
+				76A7D8291B0E339DE88B4E9F /* DocumentPicker.swift in Sources */,
+				A71C8C13509FDC8478FD0229 /* ExportHealthDataIntent.swift in Sources */,
+				F856308D09DEFBB2E97604E5 /* HealthKitCatalog.swift in Sources */,
+				88FE458FFFAB63FE8633BE89 /* HealthKitExporter.swift in Sources */,
+				30AC82E09BAFC0DC511CB220 /* HomeView.swift in Sources */,
+				221A7BB00C5E732E0B4D8AE9 /* L10n.swift in Sources */,
+				D5F8DEBA4C3F2493D8262FE5 /* MetricsPickerView.swift in Sources */,
+				5BA0197F0ADC066C9286A744 /* OnboardingView.swift in Sources */,
+				D73A5FF5E9095BAED4631E95 /* RootView.swift in Sources */,
+				CF9BA79699C018A0A8ECE10D /* SettingsView.swift in Sources */,
+				291286630B35B8A0B2608D09 /* SyncFolderManager.swift in Sources */,
+				0CF352AB8EFB07A7F547BDA8 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BD2EDE94FE7BA79252A54BF2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4BC5AD43EB2D636D4523CBAB /* CorbaseSync */;
+			targetProxy = EC4C2CC6824F91B5F3144804 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		902880166CED2122AD48CE20 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F1E7FB20E5FE7113FCAA1A38 /* en */,
+				8A323001B50BA242AB39C858 /* ru */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		0BE279073BE590D5500D43DD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CorbaseSync/Resources/CorbaseSync.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = CorbaseSync/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion;
+				PRODUCT_NAME = CorbaseSync;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		91993085A9F6D47799284A20 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CorbaseSync/Resources/CorbaseSync.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = CorbaseSync/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion;
+				PRODUCT_NAME = CorbaseSync;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9970361BA0BE00A3D5474B72 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A9AF4286ADADFF7AA03F1224 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E8A64F94EBFD4E3455AE4299 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/$(BUNDLE_EXECUTABLE_NAME)";
+			};
+			name = Release;
+		};
+		F0502182909EFD2B464070EC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/$(BUNDLE_EXECUTABLE_NAME)";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A182D6A12D88629CC7341DD3 /* Build configuration list for PBXProject "CorbaseSync" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9970361BA0BE00A3D5474B72 /* Debug */,
+				A9AF4286ADADFF7AA03F1224 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A3EDA52EEE0C56C73C7E83CB /* Build configuration list for PBXNativeTarget "CorbaseSyncTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0502182909EFD2B464070EC /* Debug */,
+				E8A64F94EBFD4E3455AE4299 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D5141D9ACB159DEFDE33E0B5 /* Build configuration list for PBXNativeTarget "CorbaseSync" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91993085A9F6D47799284A20 /* Debug */,
+				0BE279073BE590D5500D43DD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		6F3A68A7318DC3A1BDABC1FF /* XCLocalSwiftPackageReference "Packages/CorbaseSyncCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CorbaseSyncCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		10017638703595FB9F6A5D20 /* CorbaseSyncCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CorbaseSyncCore;
+		};
+		392D4E3E1992CCA8FF3ADA57 /* CorbaseSyncCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CorbaseSyncCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = F0A9FC4F7316B099D22EFB75 /* Project object */;
+}

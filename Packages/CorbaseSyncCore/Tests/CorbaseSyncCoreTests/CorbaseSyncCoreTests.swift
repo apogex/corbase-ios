@@ -1,0 +1,248 @@
+import Foundation
+import Testing
+@testable import CorbaseSyncCore
+
+@Suite("CorbaseSyncCore")
+struct CorbaseSyncCoreTests {
+    private let berlinTZ = TimeZone(identifier: "Europe/Berlin")!
+
+    private func makeDate(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0, _ s: Int = 0) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = berlinTZ
+        return cal.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min, second: s))!
+    }
+
+    @Test("Custom date range validation rejects reversed and future dates")
+    func customDateValidation() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = berlinTZ
+        let now = makeDate(2026, 12, 20, 9, 41, 0)
+
+        let reversed = DateRangeValidator.validateCustomRange(
+            startDay: makeDate(2026, 12, 20),
+            endDay: makeDate(2026, 12, 18),
+            now: now,
+            calendar: cal
+        )
+        #expect(reversed == .failure(.startAfterEnd))
+
+        let futureEnd = DateRangeValidator.validateCustomRange(
+            startDay: makeDate(2026, 12, 18),
+            endDay: makeDate(2026, 12, 21),
+            now: now,
+            calendar: cal
+        )
+        #expect(futureEnd == .failure(.dateInFuture))
+
+        let futureStart = DateRangeValidator.validateCustomRange(
+            startDay: makeDate(2026, 12, 22),
+            endDay: makeDate(2026, 12, 23),
+            now: now,
+            calendar: cal
+        )
+        #expect(futureStart == .failure(.dateInFuture))
+
+        let validSameDay = DateRangeValidator.validateCustomRange(
+            startDay: makeDate(2026, 12, 20),
+            endDay: makeDate(2026, 12, 20),
+            now: now,
+            calendar: cal
+        )
+        switch validSameDay {
+        case let .success(range):
+            #expect(range.upperBound == now)
+            #expect(DateRangeValidator.inclusiveDays(from: range.lowerBound, to: range.upperBound, calendar: cal) == 1)
+        case .failure:
+            Issue.record("Expected valid same-day range")
+        }
+    }
+
+    @Test("Incremental window applies -24h overlap, 90d cap, 15m cooldown, and 30d GPX rule")
+    func incrementalOverlapAndFreshCooldown() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = berlinTZ
+        let now = makeDate(2026, 12, 20, 9, 41, 0)
+
+        let last = makeDate(2026, 12, 19, 8, 14, 0)
+        let res = DateRangeValidator.resolveWindow(
+            period: .sinceLast,
+            lastSuccessfulExportAt: last,
+            customStart: now,
+            customEnd: now,
+            now: now,
+            calendar: cal
+        )
+        guard case let .success(win) = res else {
+            Issue.record("Expected window")
+            return
+        }
+        #expect(win.isOverlap)
+        #expect(win.start == makeDate(2026, 12, 18, 8, 14, 0))
+
+        let veryOld = makeDate(2026, 1, 1, 8, 0, 0)
+        let capped = DateRangeValidator.resolveWindow(
+            period: .sinceLast,
+            lastSuccessfulExportAt: veryOld,
+            customStart: now,
+            customEnd: now,
+            now: now,
+            calendar: cal
+        )
+        guard case let .success(cappedWin) = capped else {
+            Issue.record("Expected capped window")
+            return
+        }
+        #expect(cappedWin.daysCount <= 91)
+
+        #expect(DateRangeValidator.isFreshExport(lastSuccessfulExportAt: now.addingTimeInterval(-899), now: now))
+        #expect(!DateRangeValidator.isFreshExport(lastSuccessfulExportAt: now.addingTimeInterval(-900), now: now))
+        #expect(DateRangeValidator.shouldAutoEnableGPX(daysCount: 30))
+        #expect(!DateRangeValidator.shouldAutoEnableGPX(daysCount: 31))
+    }
+
+    @Test("CSV and GPX writers escape special characters correctly")
+    func csvAndGPXWriters() {
+        let csv = CSVWriter.makeSamplesCSV(rows: [
+            SampleRow(
+                metricCode: "HKQuantityTypeIdentifierOxygenSaturation",
+                startAt: "2026-12-20T06:42:10+01:00",
+                endAt: "2026-12-20T06:42:10+01:00",
+                valueNum: 98.5,
+                valueText: "",
+                unit: "%",
+                sourceName: "Watch, \"Series\"",
+                device: "Watch\nGen"
+            ),
+        ])
+        let csvText = String(decoding: csv, as: UTF8.self)
+        #expect(csvText.hasPrefix("metric_code,start_at,end_at,value_num,value_text,unit,source_name,device\n"))
+        #expect(csvText.contains("\"Watch, \"\"Series\"\"\""))
+        #expect(csvText.contains("\"Watch\nGen\""))
+        #expect(csvText.contains("98.5"))
+
+        let gpx = GPXWriter.makeGPX(
+            name: "Run & Hills",
+            points: [
+                GPXTrackPoint(latitude: 52.52, longitude: 13.405, elevation: 34.5, timestamp: makeDate(2026, 12, 20, 7, 0, 0)),
+                GPXTrackPoint(latitude: 52.521, longitude: 13.406, elevation: nil, timestamp: makeDate(2026, 12, 20, 7, 0, 5)),
+            ],
+            timeZone: berlinTZ
+        )
+        let gpxText = String(decoding: gpx, as: UTF8.self)
+        #expect(gpxText.contains("<name>Run &amp; Hills</name>"))
+        #expect(gpxText.contains("<ele>34.50</ele>"))
+        #expect(gpxText.contains("<time>2026-12-20T07:00:00+01:00</time>"))
+    }
+
+    @Test("ISO-8601 formatter always emits explicit numeric offset")
+    func iso8601FormatterNumericOffset() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        let d = makeDate(2026, 12, 20, 9, 41, 0)
+        #expect(ISO8601OffsetFormatter.string(from: d, timeZone: berlinTZ) == "2026-12-20T09:41:00+01:00")
+        #expect(ISO8601OffsetFormatter.string(from: d, timeZone: utc) == "2026-12-20T08:41:00+00:00")
+        #expect(ISO8601OffsetFormatter.archiveFilename(from: d, timeZone: berlinTZ) == "corbase-20261220-094100.zip")
+    }
+
+    @Test("Full archive builder outputs valid ZIP matching schema v1")
+    func fullArchiveBuilderCreatesValidZip() throws {
+        let exportedAt = makeDate(2026, 12, 20, 9, 41, 0)
+        let payload = ExportPayload(
+            appVersion: "1.0.0",
+            exportedAt: exportedAt,
+            rangeStart: makeDate(2026, 12, 19, 8, 14, 0),
+            rangeEnd: exportedAt,
+            deviceTimeZone: berlinTZ,
+            samples: [
+                SampleRow(
+                    metricCode: "HKQuantityTypeIdentifierHeartRateVariabilitySDNN",
+                    startAt: "2026-12-20T06:42:10+01:00",
+                    endAt: "2026-12-20T06:42:10+01:00",
+                    valueNum: 62.4,
+                    valueText: "",
+                    unit: "ms",
+                    sourceName: "Apple Watch",
+                    device: "Watch"
+                ),
+            ],
+            sleep: [
+                SleepRow(
+                    startAt: "2026-12-20T01:00:00+01:00",
+                    endAt: "2026-12-20T02:15:00+01:00",
+                    stage: .deep,
+                    sourceName: "Apple Watch"
+                ),
+            ],
+            workouts: [
+                WorkoutExportRecord(
+                    uuid: "TEST-WORKOUT-1",
+                    activityType: "HKWorkoutActivityTypeRunning",
+                    startAt: "2026-12-20T07:00:00+01:00",
+                    endAt: "2026-12-20T07:45:00+01:00",
+                    durationMin: 45.0,
+                    energyKcal: 510.0,
+                    distanceKm: 9.2,
+                    hrAvg: 148.0,
+                    hrMax: 169.0,
+                    powerAvg: 270.0,
+                    elevationM: 84.0,
+                    cadenceAvg: 174.0,
+                    indoor: false,
+                    weatherTempC: 4.5,
+                    weatherHumidityPct: 72.0,
+                    effortScore: 6.0,
+                    events: [
+                        WorkoutEventRecord(
+                            type: "lap",
+                            startAt: "2026-12-20T07:00:00+01:00",
+                            endAt: "2026-12-20T07:05:00+01:00"
+                        ),
+                    ],
+                    routeFile: "routes/workout_TEST-WORKOUT-1.gpx",
+                    sourceName: "Apple Watch",
+                    stats: ["HKQuantityTypeIdentifierHeartRate": ["average": "148", "unit": "count/min"]]
+                ),
+            ],
+            activitySummaries: [
+                ActivitySummaryRow(
+                    day: "2026-12-20",
+                    activeEnergy: 640,
+                    activeGoal: 600,
+                    exerciseMin: 52,
+                    exerciseGoal: 30,
+                    standHours: 11,
+                    standGoal: 12
+                ),
+            ],
+            routes: [
+                "routes/workout_TEST-WORKOUT-1.gpx": [
+                    GPXTrackPoint(latitude: 52.52, longitude: 13.405, elevation: 34.5, timestamp: makeDate(2026, 12, 20, 7, 0, 0)),
+                    GPXTrackPoint(latitude: 52.522, longitude: 13.408, elevation: 38.2, timestamp: makeDate(2026, 12, 20, 7, 1, 0)),
+                ],
+            ]
+        )
+
+        let built = try CorbaseArchiveBuilder.buildArchive(payload: payload)
+        #expect(built.filename == "corbase-20261220-094100.zip")
+        #expect(built.sizeBytes > 0)
+        #expect(built.manifest.format == "corbase-ios")
+        #expect(built.manifest.schemaVersion == 1)
+        #expect(built.manifest.counts == ExportCounts(samples: 1, sleep: 1, workouts: 1, activitySummaries: 1, routes: 1))
+
+        let data = try Data(contentsOf: built.fileURL)
+        #expect(Array(data.prefix(4)) == [0x50, 0x4B, 0x03, 0x04])
+
+        if let fixturePath = ProcessInfo.processInfo.environment["CORBASE_TEST_ZIP_OUT"] {
+            try data.write(to: URL(fileURLWithPath: fixturePath))
+        }
+        try? FileManager.default.removeItem(at: built.fileURL)
+    }
+
+    @Test("Metric catalog contains all six categories")
+    func metricCatalogHasSixCategories() {
+        #expect(Set(MetricCategoryID.allCases) == Set([.heart, .sleep, .vitals, .activity, .biomech, .body]))
+        #expect(MetricCatalog.totalCount >= 45)
+        for cat in MetricCategoryID.allCases {
+            #expect(!MetricCatalog.metrics(in: cat).isEmpty)
+        }
+    }
+}

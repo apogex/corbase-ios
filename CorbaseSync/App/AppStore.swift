@@ -1,0 +1,446 @@
+import CorbaseSyncCore
+import Foundation
+import Observation
+import SwiftUI
+
+enum SidebarDestination: String, Hashable, Sendable {
+    case metrics
+    case settings
+}
+
+@MainActor
+@Observable
+final class AppStore {
+    private static let onboardingKey = "hasCompletedOnboarding"
+    private static let autoModeKey = "autoExportMode"
+    private static let languageKey = "languagePreference"
+    private static let displayModeKey = "displayMode"
+    private static let selectedMetricsKey = "selectedMetricIDs"
+    private static let includeGPXKey = "includeGPX"
+    private static let gpxManualKey = "gpxManualOverride"
+    private static let lastExportKey = "lastSuccessfulExportAt"
+    private static let historyKey = "exportHistory"
+    private static let requestedCodesKey = "requestedHealthKitCodes"
+    private static let maxHistoryEntries = 10
+
+    // Persisted settings
+    var hasCompletedOnboarding: Bool {
+        didSet { defaults.set(hasCompletedOnboarding, forKey: Self.onboardingKey) }
+    }
+    var autoExportMode: AutoExportMode {
+        didSet { defaults.set(autoExportMode.rawValue, forKey: Self.autoModeKey) }
+    }
+    var languagePreference: LanguagePreference {
+        didSet { defaults.set(languagePreference.rawValue, forKey: Self.languageKey) }
+    }
+    var displayMode: DisplayMode {
+        didSet { defaults.set(displayMode.rawValue, forKey: Self.displayModeKey) }
+    }
+    var selectedMetricIDs: Set<String> {
+        didSet { defaults.set(Array(selectedMetricIDs).sorted(), forKey: Self.selectedMetricsKey) }
+    }
+    var includeGPX: Bool {
+        didSet { defaults.set(includeGPX, forKey: Self.includeGPXKey) }
+    }
+    var gpxManualOverride: Bool {
+        didSet { defaults.set(gpxManualOverride, forKey: Self.gpxManualKey) }
+    }
+    var lastSuccessfulExportAt: Date? {
+        didSet { defaults.set(lastSuccessfulExportAt, forKey: Self.lastExportKey) }
+    }
+    var exportHistory: [ExportHistoryEntry]
+    var syncFolderDisplayName: String?
+
+    // Scene-scoped UI state (preserved across iPhone Duo fold/unfold)
+    var period: ExportPeriod = .sinceLast
+    var customStartDate: Date
+    var customEndDate: Date
+    var phase: ExportPhase = .idle
+    var pendingResult: ExportRunResult?
+    var showDestinationActionSheet = false
+    var showShareSheet = false
+    var showFolderPicker = false
+    var toastMessage: String?
+    var sidebarDestination: SidebarDestination? = .settings
+    var compactPath: [SidebarDestination] = []
+    var shouldPromptPermissionRefresh = false
+
+    private let defaults: UserDefaults
+    private let exporter = HealthKitExporter()
+    private var didAttemptAutoExportThisActivation = false
+    private var toastTask: Task<Void, Never>?
+
+    var l10n: L10n {
+        L10n.resolve(preference: languagePreference)
+    }
+
+    var preferredColorScheme: ColorScheme? {
+        switch displayMode {
+        case .auto: return nil
+        case .dark: return .dark
+        case .light: return .light
+        }
+    }
+
+    var hasSyncFolder: Bool {
+        syncFolderDisplayName != nil && SyncFolderManager.hasBookmark(defaults: defaults)
+    }
+
+    var resolvedWindowResult: Result<ResolvedExportWindow, DateRangeValidationError> {
+        DateRangeValidator.resolveWindow(
+            period: period,
+            lastSuccessfulExportAt: lastSuccessfulExportAt,
+            customStart: customStartDate,
+            customEnd: customEndDate
+        )
+    }
+
+    var isCustomDateValid: Bool {
+        if case .success = resolvedWindowResult {
+            return true
+        }
+        return false
+    }
+
+    var estimatedDaysCount: Int {
+        switch resolvedWindowResult {
+        case let .success(win):
+            return win.daysCount
+        case .failure:
+            return 0
+        }
+    }
+
+    var estimatedArchiveSizeLabel: String {
+        let hasWorkouts = selectedMetricIDs.contains("workout")
+        let hasSleep = selectedMetricIDs.contains("HKCategoryTypeIdentifierSleepAnalysis")
+        let hasRings = selectedMetricIDs.contains("activity_rings")
+        let bytes = DateRangeValidator.estimateArchiveSizeBytes(
+            daysCount: estimatedDaysCount,
+            selectedCount: selectedMetricIDs.count,
+            totalCount: MetricCatalog.totalCount,
+            includeGPX: includeGPX,
+            hasWorkouts: hasWorkouts,
+            hasSleep: hasSleep,
+            hasRings: hasRings
+        )
+        return DateRangeValidator.formatByteSize(bytes)
+    }
+
+    var canExport: Bool {
+        if case .running = phase { return false }
+        return !selectedMetricIDs.isEmpty && isCustomDateValid
+    }
+
+    var appVersionString: String {
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "\(short) (\(build))"
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.hasCompletedOnboarding = defaults.bool(forKey: Self.onboardingKey)
+        self.autoExportMode = AutoExportMode(rawValue: defaults.string(forKey: Self.autoModeKey) ?? "") ?? .off
+        self.languagePreference = LanguagePreference(rawValue: defaults.string(forKey: Self.languageKey) ?? "") ?? .system
+        self.displayMode = DisplayMode(rawValue: defaults.string(forKey: Self.displayModeKey) ?? "") ?? .auto
+
+        if let savedMetrics = defaults.stringArray(forKey: Self.selectedMetricsKey), !savedMetrics.isEmpty {
+            self.selectedMetricIDs = Set(savedMetrics)
+        } else {
+            self.selectedMetricIDs = MetricCatalog.defaultSelectedIDs
+        }
+
+        if defaults.object(forKey: Self.includeGPXKey) != nil {
+            self.includeGPX = defaults.bool(forKey: Self.includeGPXKey)
+        } else {
+            self.includeGPX = true
+        }
+        self.gpxManualOverride = defaults.bool(forKey: Self.gpxManualKey)
+        self.lastSuccessfulExportAt = defaults.object(forKey: Self.lastExportKey) as? Date
+        self.exportHistory = Self.loadHistory(defaults: defaults)
+        self.syncFolderDisplayName = SyncFolderManager.savedDisplayName(defaults: defaults)
+
+        let now = Date()
+        let cal = Calendar.current
+        self.customEndDate = now
+        self.customStartDate = cal.date(byAdding: .day, value: -6, to: now) ?? now
+    }
+
+    func setPeriod(_ newPeriod: ExportPeriod) {
+        period = newPeriod
+        if case .fresh = phase { phase = .idle }
+        if case .done = phase { phase = .idle }
+        if !gpxManualOverride {
+            let days = estimatedDaysCount
+            if days > 0 {
+                includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: days)
+            }
+        }
+    }
+
+    func updateCustomDates(start: Date, end: Date) {
+        customStartDate = start
+        customEndDate = end
+        if !gpxManualOverride {
+            let days = estimatedDaysCount
+            if days > 0 {
+                includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: days)
+            }
+        }
+    }
+
+    func setIncludeGPXManually(_ value: Bool) {
+        includeGPX = value
+        gpxManualOverride = true
+    }
+
+    func toggleMetric(_ id: String) {
+        if selectedMetricIDs.contains(id) {
+            selectedMetricIDs.remove(id)
+        } else {
+            selectedMetricIDs.insert(id)
+            checkIfNewPermissionsNeeded(for: [id])
+        }
+    }
+
+    func toggleCategory(_ category: MetricCategoryID) {
+        let defs = MetricCatalog.metrics(in: category)
+        let ids = defs.map(\.id)
+        let allOn = ids.allSatisfy { selectedMetricIDs.contains($0) }
+        if allOn {
+            selectedMetricIDs.subtract(ids)
+        } else {
+            selectedMetricIDs.formUnion(ids)
+            checkIfNewPermissionsNeeded(for: Set(ids))
+        }
+    }
+
+    func selectAllMetrics() {
+        let allIDs = MetricCatalog.allMetricIDs
+        selectedMetricIDs = allIDs
+        checkIfNewPermissionsNeeded(for: allIDs)
+    }
+
+    func resetMetrics() {
+        selectedMetricIDs = []
+    }
+
+    private func checkIfNewPermissionsNeeded(for ids: Set<String>) {
+        guard hasCompletedOnboarding else { return }
+        let requested = Set(defaults.stringArray(forKey: Self.requestedCodesKey) ?? [])
+        let needed = MetricCatalog.hkCodes(for: ids)
+        if !needed.isSubset(of: requested) {
+            shouldPromptPermissionRefresh = true
+        }
+    }
+
+    func requestHealthKitPermissions(all: Bool) async {
+        let targetIDs = all ? MetricCatalog.allMetricIDs : selectedMetricIDs
+        if all {
+            selectedMetricIDs = MetricCatalog.allMetricIDs
+        }
+        do {
+            try await exporter.requestAuthorization(for: targetIDs, includeGPX: includeGPX || all)
+            var requested = Set(defaults.stringArray(forKey: Self.requestedCodesKey) ?? [])
+            requested.formUnion(MetricCatalog.hkCodes(for: targetIDs))
+            defaults.set(Array(requested).sorted(), forKey: Self.requestedCodesKey)
+            showToast(l10n.toastAuthUpdated)
+        } catch HealthKitExportError.healthDataUnavailable {
+            showToast(l10n.toastHealthUnavailable)
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func selectSyncFolder(url: URL) {
+        do {
+            syncFolderDisplayName = try SyncFolderManager.saveBookmark(for: url, defaults: defaults)
+            showToast(l10n.toastFolderSaved)
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func unlinkSyncFolder() {
+        SyncFolderManager.clearBookmark(defaults: defaults)
+        syncFolderDisplayName = nil
+        if autoExportMode == .save {
+            autoExportMode = .ask
+        }
+        showToast(l10n.toastFolderUnlinked)
+    }
+
+    func handleSceneBecameActive() {
+        guard hasCompletedOnboarding else { return }
+        guard !didAttemptAutoExportThisActivation else { return }
+        didAttemptAutoExportThisActivation = true
+
+        // Refresh history if Shortcuts wrote an export while app was backgrounded
+        exportHistory = Self.loadHistory(defaults: defaults)
+        lastSuccessfulExportAt = defaults.object(forKey: Self.lastExportKey) as? Date
+
+        guard autoExportMode != .off else { return }
+        if DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
+            phase = .fresh
+            return
+        }
+        period = .sinceLast
+        Task {
+            await startExport(auto: true, force: false)
+        }
+    }
+
+    func handleSceneEnteredBackground() {
+        didAttemptAutoExportThisActivation = false
+    }
+
+    func startExport(auto: Bool, force: Bool) async {
+        guard !selectedMetricIDs.isEmpty else { return }
+
+        if auto && !force && DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
+            phase = .fresh
+            return
+        }
+
+        let window: ResolvedExportWindow
+        switch resolvedWindowResult {
+        case let .success(resolved):
+            window = resolved
+        case let .failure(validationError):
+            phase = .failed(l10n.validationError(validationError))
+            return
+        }
+
+        phase = .running(stepIndex: 0, progress: 0.05)
+
+        do {
+            let shortVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+            let result = try await exporter.export(
+                start: window.start,
+                end: window.end,
+                selectedMetricIDs: selectedMetricIDs,
+                includeGPX: includeGPX,
+                appVersion: shortVersion
+            ) { step, pct in
+                Task { @MainActor [weak self] in
+                    self?.phase = .running(stepIndex: step, progress: pct)
+                }
+            }
+
+            pendingResult = result
+            if auto && autoExportMode == .save && hasSyncFolder {
+                savePendingToSyncFolder()
+            } else if hasSyncFolder {
+                phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
+                showDestinationActionSheet = true
+            } else {
+                phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
+                showShareSheet = true
+            }
+        } catch HealthKitExportError.healthDataUnavailable {
+            phase = .failed(l10n.toastHealthUnavailable)
+            showToast(l10n.toastHealthUnavailable)
+        } catch HealthKitExportError.deviceLocked {
+            phase = .failed(l10n.toastDeviceLocked)
+            showToast(l10n.toastDeviceLocked)
+        } catch {
+            phase = .failed(error.localizedDescription)
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func savePendingToSyncFolder() {
+        guard let result = pendingResult else { return }
+        showDestinationActionSheet = false
+        do {
+            try SyncFolderManager.writeAtomically(
+                sourceURL: result.archive.fileURL,
+                filename: result.archive.filename,
+                defaults: defaults
+            )
+            recordSuccessfulExport(result: result, destination: syncFolderDisplayName ?? "Files")
+            cleanupPendingFile()
+            phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
+            showToast(l10n.toastSaved)
+        } catch SyncFolderError.missingBookmark {
+            showToast(l10n.toastFolderMissing)
+        } catch SyncFolderError.accessDenied {
+            showToast(l10n.toastFolderAccessLost)
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func openShareForPending() {
+        showDestinationActionSheet = false
+        if pendingResult != nil {
+            showShareSheet = true
+        }
+    }
+
+    func completeShare(completed: Bool, activityName: String?) {
+        showShareSheet = false
+        guard completed, let result = pendingResult else {
+            return
+        }
+        let dest = (activityName?.isEmpty == false) ? activityName! : "Share Sheet"
+        recordSuccessfulExport(result: result, destination: dest)
+        showToast(l10n.toastShared)
+    }
+
+    func cancelPendingArchive() {
+        showDestinationActionSheet = false
+        cleanupPendingFile()
+        pendingResult = nil
+        if case .done = phase {
+            phase = .idle
+        }
+    }
+
+    private func recordSuccessfulExport(result: ExportRunResult, destination: String) {
+        let now = Date()
+        lastSuccessfulExportAt = now
+        let entry = ExportHistoryEntry(
+            exportedAt: now,
+            rangeLabel: l10n.periodLabel(period),
+            sampleCount: result.archive.manifest.counts.samples,
+            workoutCount: result.archive.manifest.counts.workouts,
+            sizeBytes: result.archive.sizeBytes,
+            destination: destination
+        )
+        Self.appendHistoryEntry(entry, defaults: defaults)
+        exportHistory = Self.loadHistory(defaults: defaults)
+    }
+
+    private func cleanupPendingFile() {
+        guard let url = pendingResult?.archive.fileURL else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    func showToast(_ message: String) {
+        toastTask?.cancel()
+        toastMessage = message
+        toastTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2.6))
+            guard !Task.isCancelled else { return }
+            self?.toastMessage = nil
+        }
+    }
+
+    nonisolated static func loadHistory(defaults: UserDefaults = .standard) -> [ExportHistoryEntry] {
+        guard let data = defaults.data(forKey: historyKey) else { return [] }
+        return (try? JSONDecoder().decode([ExportHistoryEntry].self, from: data)) ?? []
+    }
+
+    nonisolated static func appendHistoryEntry(_ entry: ExportHistoryEntry, defaults: UserDefaults = .standard) {
+        var list = loadHistory(defaults: defaults)
+        list.insert(entry, at: 0)
+        if list.count > maxHistoryEntries {
+            list = Array(list.prefix(maxHistoryEntries))
+        }
+        if let data = try? JSONEncoder().encode(list) {
+            defaults.set(data, forKey: historyKey)
+        }
+    }
+}

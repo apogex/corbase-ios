@@ -1,0 +1,73 @@
+name: CorbaseSync
+options:
+  bundleIdPrefix: com.apogex.corbase
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "27.1"
+  developmentLanguage: en
+  createIntermediateGroups: true
+
+packages:
+  CorbaseSyncCore:
+    path: Packages/CorbaseSyncCore
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: "NO"
+    ENABLE_USER_SCRIPT_SANDBOXING: "YES"
+    CLANG_ENABLE_MODULES: "YES"
+    SWIFT_STRICT_CONCURRENCY: complete
+
+targets:
+  CorbaseSync:
+    type: application
+    platform: iOS
+    sources:
+      - path: CorbaseSync
+        excludes:
+          - "Resources/Info.plist"
+          - "Resources/CorbaseSync.entitlements"
+    info:
+      path: CorbaseSync/Resources/Info.plist
+    entitlements:
+      path: CorbaseSync/Resources/CorbaseSync.entitlements
+    dependencies:
+      - package: CorbaseSyncCore
+        product: CorbaseSyncCore
+      - sdk: HealthKit.framework
+      - sdk: AppIntents.framework
+      - sdk: StoreKit.framework
+      - sdk: UniformTypeIdentifiers.framework
+    settings:
+      base:
+        PRODUCT_NAME: CorbaseSync
+        PRODUCT_BUNDLE_IDENTIFIER: com.apogex.corbase.companion
+        INFOPLIST_FILE: CorbaseSync/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CorbaseSync/Resources/CorbaseSync.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        SWIFT_EMIT_LOC_STRINGS: "YES"
+    scheme:
+      testTargets:
+        - CorbaseSyncTests
+
+  CorbaseSyncTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: CorbaseSyncTests
+    dependencies:
+      - target: CorbaseSync
+      - package: CorbaseSyncCore
+        product: CorbaseSyncCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.apogex.corbase.companion.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/$(BUNDLE_EXECUTABLE_NAME)"
+        BUNDLE_LOADER: "$(TEST_HOST)"
