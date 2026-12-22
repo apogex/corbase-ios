@@ -23,6 +23,19 @@ final class HealthKitExporter: @unchecked Sendable {
         HKHealthStore.isHealthDataAvailable()
     }
 
+    func authorizationRequestStatus(
+        for selectedMetricIDs: Set<String>,
+        includeGPX: Bool
+    ) async throws -> HKAuthorizationRequestStatus {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            throw HealthKitExportError.healthDataUnavailable
+        }
+        let hkCodes = MetricCatalog.hkCodes(for: selectedMetricIDs)
+        let readTypes = HealthKitCatalog.objectTypes(for: hkCodes, includeGPX: includeGPX)
+        guard !readTypes.isEmpty else { return .unnecessary }
+        return try await healthStore.statusForAuthorizationRequest(toShare: [], read: readTypes)
+    }
+
     func requestAuthorization(for selectedMetricIDs: Set<String>, includeGPX: Bool) async throws {
         guard HKHealthStore.isHealthDataAvailable() else {
             throw HealthKitExportError.healthDataUnavailable

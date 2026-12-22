@@ -29,6 +29,16 @@ struct SettingsView: View {
         .background(CorbaseTheme.canvas.ignoresSafeArea())
         .navigationTitle(l10n.settingsTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .alert(l10n.healthPermsAlreadyRequestedTitle, isPresented: $store.showHealthAlreadyRequestedAlert) {
+            Button(l10n.openHealthApp) {
+                if let url = URL(string: "x-apple-health://") {
+                    openURL(url)
+                }
+            }
+            Button(l10n.cancel, role: .cancel) {}
+        } message: {
+            Text(l10n.healthPermsAlreadyRequestedMsg)
+        }
     }
 
     private var autoExportSection: some View {
@@ -189,7 +199,7 @@ struct SettingsView: View {
     private var permissionsSection: some View {
         section(l10n.secData) {
             Button {
-                Task { await store.requestHealthKitPermissions(all: true) }
+                Task { await store.handleSettingsPermissionsTap() }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "heart.text.square")

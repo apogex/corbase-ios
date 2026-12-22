@@ -68,6 +68,7 @@ final class AppStore {
     var sidebarDestination: SidebarDestination? = .settings
     var compactPath: [SidebarDestination] = []
     var shouldPromptPermissionRefresh = false
+    var showHealthAlreadyRequestedAlert = false
     var hasCustomizedMetricsInOnboarding = false
     var earliestHealthDate: Date? = nil
     var isLoadingEarliestDate = false
@@ -262,6 +263,27 @@ final class AppStore {
         let needed = MetricCatalog.hkCodes(for: ids)
         if !needed.isSubset(of: requested) {
             shouldPromptPermissionRefresh = true
+        }
+    }
+
+    func handleSettingsPermissionsTap() async {
+        do {
+            let status = try await exporter.authorizationRequestStatus(
+                for: MetricCatalog.allMetricIDs,
+                includeGPX: true
+            )
+            switch status {
+            case .shouldRequest:
+                await requestHealthKitPermissions(all: true, showConfirmationToast: true)
+            case .unnecessary, .unknown:
+                showHealthAlreadyRequestedAlert = true
+            @unknown default:
+                showHealthAlreadyRequestedAlert = true
+            }
+        } catch HealthKitExportError.healthDataUnavailable {
+            showToast(l10n.toastHealthUnavailable, isError: true)
+        } catch {
+            showToast(error.localizedDescription, isError: true)
         }
     }
 

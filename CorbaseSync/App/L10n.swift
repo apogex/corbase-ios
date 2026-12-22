@@ -309,7 +309,18 @@ struct L10n: Sendable {
         isRussian ? "Открыть Быстрые команды" : "Open Shortcuts"
     }
     var reAuthButton: String {
-        isRussian ? "Запросить все права повторно" : "Request all permissions again"
+        isRussian ? "Права Apple Health" : "Apple Health permissions"
+    }
+    var healthPermsAlreadyRequestedTitle: String {
+        isRussian ? "Права уже запрашивались" : "Permissions already requested"
+    }
+    var healthPermsAlreadyRequestedMsg: String {
+        isRussian
+            ? "iOS показывает диалог Apple Health только один раз для каждой метрики. Изменить доступ можно в приложении «Здоровье» → Поделиться → Приложения → Corbase Sync"
+            : "iOS only shows the Apple Health prompt once per metric. To change access, open Health → Sharing → Apps → Corbase Sync"
+    }
+    var openHealthApp: String {
+        isRussian ? "Открыть «Здоровье»" : "Open Health"
     }
     var historyEmpty: String {
         isRussian ? "История пока пуста" : "No exports recorded yet"

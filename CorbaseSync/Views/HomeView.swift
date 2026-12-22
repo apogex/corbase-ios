@@ -98,7 +98,7 @@ struct HomeView: View {
     @ViewBuilder
     private var statusStrip: some View {
         switch store.phase {
-        case let .running(stepIndex, progress):
+        case let .running(_, progress):
             let clamped = min(1.0, max(0.0, progress))
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -122,18 +122,6 @@ struct HomeView: View {
                         }
                     }
                     .frame(height: 10)
-                    HStack {
-                        ForEach(Array(l10n.syncSteps.enumerated()), id: \.offset) { idx, label in
-                            Text(label)
-                                .font(.footnote.weight(idx <= stepIndex ? .semibold : .regular))
-                                .foregroundStyle(idx <= stepIndex ? CorbaseTheme.textPrimary : CorbaseTheme.textMuted)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                            if idx < l10n.syncSteps.count - 1 {
-                                Spacer()
-                            }
-                        }
-                    }
                 }
                 .padding(16)
             }
