@@ -321,6 +321,7 @@ public struct ExportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     public let id: UUID
     public let exportedAt: Date
     public let rangeLabel: String
+    public let period: ExportPeriod?
     public let sampleCount: Int
     public let workoutCount: Int
     public let sizeBytes: Int
@@ -330,6 +331,7 @@ public struct ExportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         id: UUID = UUID(),
         exportedAt: Date,
         rangeLabel: String,
+        period: ExportPeriod? = nil,
         sampleCount: Int,
         workoutCount: Int,
         sizeBytes: Int,
@@ -338,6 +340,7 @@ public struct ExportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         self.id = id
         self.exportedAt = exportedAt
         self.rangeLabel = rangeLabel
+        self.period = period
         self.sampleCount = sampleCount
         self.workoutCount = workoutCount
         self.sizeBytes = sizeBytes

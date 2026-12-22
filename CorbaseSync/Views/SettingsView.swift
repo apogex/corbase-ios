@@ -224,10 +224,10 @@ struct SettingsView: View {
                     ForEach(Array(store.exportHistory.enumerated()), id: \.element.id) { idx, item in
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(l10n.todayLabel(for: item.exportedAt)) · \(item.rangeLabel)")
+                                Text("\(l10n.todayLabel(for: item.exportedAt)) · \(l10n.historyRangeLabel(for: item))")
                                     .font(.footnote.weight(.medium).monospacedDigit())
                                     .foregroundStyle(CorbaseTheme.textPrimary)
-                                Text("\(item.sampleCount) rows · \(item.workoutCount) w · \(item.destination)")
+                                Text(l10n.historyMeta(samples: item.sampleCount, workouts: item.workoutCount, destination: item.destination))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(CorbaseTheme.textSecondary)
                             }

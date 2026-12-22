@@ -138,6 +138,10 @@ final class AppStore {
         return DateRangeValidator.formatByteSize(bytes)
     }
 
+    var isSinceLastFresh: Bool {
+        period == .sinceLast && DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt)
+    }
+
     var canExport: Bool {
         if case .running = phase { return false }
         return !selectedMetricIDs.isEmpty && isCustomDateValid
@@ -456,7 +460,8 @@ final class AppStore {
         lastSuccessfulExportAt = now
         let entry = ExportHistoryEntry(
             exportedAt: now,
-            rangeLabel: l10n.periodLabel(period),
+            rangeLabel: period.rawValue,
+            period: period,
             sampleCount: result.archive.manifest.counts.samples,
             workoutCount: result.archive.manifest.counts.workouts,
             sizeBytes: result.archive.sizeBytes,

@@ -69,11 +69,13 @@ struct MetricsPickerView: View {
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            utilityButton(title: l10n.all) {
-                store.selectAllMetrics()
-            }
-            utilityButton(title: l10n.reset) {
-                store.resetMetrics()
+            EqualWidthHStackLayout(spacing: 8, minItemWidth: 72) {
+                utilityButton(title: l10n.all) {
+                    store.selectAllMetrics()
+                }
+                utilityButton(title: l10n.reset) {
+                    store.resetMetrics()
+                }
             }
         }
         .frame(minHeight: 44)
@@ -87,7 +89,7 @@ struct MetricsPickerView: View {
                 .lineLimit(1)
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .padding(.horizontal, 14)
-                .frame(minWidth: 64)
+                .frame(maxWidth: .infinity)
                 .frame(height: 38)
                 .background(
                     CorbaseTheme.secondaryButtonBg,
@@ -241,6 +243,35 @@ struct MetricsPickerView: View {
         guard !q.isEmpty else { return items }
         return items.filter {
             $0.titleEN.lowercased().contains(q) || $0.titleRU.lowercased().contains(q)
+        }
+    }
+}
+
+private struct EqualWidthHStackLayout: Layout {
+    var spacing: CGFloat = 8
+    var minItemWidth: CGFloat = 72
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let itemWidth = max(minItemWidth, sizes.map(\.width).max() ?? 0)
+        let maxHeight = sizes.map(\.height).max() ?? 0
+        let totalWidth = itemWidth * CGFloat(subviews.count) + spacing * CGFloat(max(0, subviews.count - 1))
+        return CGSize(width: totalWidth, height: maxHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let itemWidth = max(minItemWidth, sizes.map(\.width).max() ?? 0)
+        var x = bounds.minX
+        for subview in subviews {
+            subview.place(
+                at: CGPoint(x: x, y: bounds.midY),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: itemWidth, height: bounds.height)
+            )
+            x += itemWidth + spacing
         }
     }
 }

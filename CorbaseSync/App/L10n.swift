@@ -42,8 +42,8 @@ struct L10n: Sendable {
     var onb1Title: String { isRussian ? "Доступ к Apple Health" : "Apple Health Access" }
     var onb1Desc: String {
         isRussian
-            ? "Выберите данные для локального экспорта на компьютер. Приложение не отправляет данные в интернет."
-            : "Choose what to read for local export to your computer. The app never sends data to any server."
+            ? "Выберите данные для локального экспорта на компьютер. Приложение не отправляет данные в интернет"
+            : "Choose what to read for local export to your computer. The app never sends data to any server"
     }
     var onb1All: String { isRussian ? "Все метрики Corbase" : "All Corbase metrics" }
     var onb1AllSub: String {
@@ -59,16 +59,16 @@ struct L10n: Sendable {
     }
     var onb1Note: String {
         isRussian
-            ? "Apple скрывает статус прав на чтение. Изменить доступ можно в любой момент: Здоровье → Приложения → Corbase Sync."
-            : "Apple hides Read permission status. You can edit access anytime in Health → Apps → Corbase Sync."
+            ? "Apple скрывает статус прав на чтение. Изменить доступ можно в любой момент: Здоровье → Приложения → Corbase Sync"
+            : "Apple hides Read permission status. You can edit access anytime in Health → Apps → Corbase Sync"
     }
 
     // Onboarding Step 2
     var onb2Title: String { isRussian ? "Папка синхронизации" : "Sync Folder" }
     var onb2Desc: String {
         isRussian
-            ? "Выберите, куда сохранять выгрузки, чтобы Corbase на компьютере забирал их автоматически."
-            : "Choose where to save exports so Corbase on your computer picks them up automatically."
+            ? "Выберите, куда сохранять выгрузки, чтобы Corbase на компьютере забирал их автоматически"
+            : "Choose where to save exports so Corbase on your computer picks them up automatically"
     }
     var onb2ICloud: String { "iCloud Drive · Corbase Sync" }
     var onb2ICloudSub: String {
@@ -103,8 +103,8 @@ struct L10n: Sendable {
     var onb3Title: String { isRussian ? "Автовыгрузка" : "Auto-Export" }
     var onb3Desc: String {
         isRussian
-            ? "Выберите, что должно происходить при открытии приложения."
-            : "Choose what happens when you open the app."
+            ? "Выберите, что должно происходить при открытии приложения"
+            : "Choose what happens when you open the app"
     }
     var autoOffTitle: String { isRussian ? "Только вручную" : "Manual only" }
     var autoOffSub: String {
@@ -123,7 +123,7 @@ struct L10n: Sendable {
             ? "Сначала выберите папку на прошлом шаге"
             : "Select a sync folder in the previous step"
     }
-    var autoAskTitle: String { isRussian ? "Готовить и делиться" : "Export and share" }
+    var autoAskTitle: String { isRussian ? "Экспортировать и делиться" : "Export and share" }
     var autoAskSub: String {
         isRussian
             ? "Собирает архив и открывает меню отправки"
@@ -324,6 +324,33 @@ struct L10n: Sendable {
         case .thirtyDays: return period30d
         case .custom: return periodCustom
         }
+    }
+
+    func historyRangeLabel(for entry: ExportHistoryEntry) -> String {
+        if let period = entry.period {
+            return periodLabel(period)
+        }
+        if let parsed = ExportPeriod(rawValue: entry.rangeLabel) {
+            return periodLabel(parsed)
+        }
+        switch entry.rangeLabel {
+        case "Since last", "С прошлого":
+            return periodSinceLast
+        case "7 days", "7 дней":
+            return period7d
+        case "1 month", "1 месяц":
+            return period30d
+        case "Pick dates", "Выбрать даты":
+            return periodCustom
+        default:
+            return entry.rangeLabel
+        }
+    }
+
+    func historyMeta(samples: Int, workouts: Int, destination: String) -> String {
+        isRussian
+            ? "\(samples) зап. · \(workouts) трен. · \(destination)"
+            : "\(samples) rows · \(workouts) w · \(destination)"
     }
 
     func validationError(_ error: DateRangeValidationError) -> String {

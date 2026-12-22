@@ -523,6 +523,8 @@ struct HomeView: View {
             buttonText = l10n.packingButton
         } else if !store.isCustomDateValid {
             buttonText = l10n.exportButton
+        } else if store.isSinceLastFresh {
+            buttonText = "\(l10n.exportButton) (0 KB)"
         } else {
             buttonText = "\(l10n.exportButton) (~\(store.estimatedArchiveSizeLabel))"
         }
