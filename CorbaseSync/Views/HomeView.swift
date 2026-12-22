@@ -1,11 +1,19 @@
 import CorbaseSyncCore
 import SwiftUI
 
+private enum ActiveDateField: String, Identifiable {
+    case from
+    case to
+
+    var id: String { rawValue }
+}
+
 struct HomeView: View {
     @Bindable var store: AppStore
     let isSplitSidebar: Bool
 
     @State private var exportTrigger = 0
+    @State private var activeDateField: ActiveDateField? = nil
     @Environment(\.colorScheme) private var colorScheme
 
     private var l10n: L10n { store.l10n }
@@ -53,6 +61,9 @@ struct HomeView: View {
         }
         .sensoryFeedback(.selection, trigger: store.period)
         .sensoryFeedback(.impact(weight: .medium), trigger: exportTrigger)
+        .sheet(item: $activeDateField) { field in
+            datePickerSheet(for: field)
+        }
     }
 
     @ToolbarContentBuilder
@@ -321,11 +332,7 @@ struct HomeView: View {
     }
 
     private var dateRangeCard: some View {
-        let now = Date()
-        let maxStart = min(store.customEndDate, now)
-        let minEnd = min(store.customStartDate, now)
-
-        return VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(l10n.dateRangeSection)
                 .font(.caption.weight(.semibold))
                 .tracking(0.8)
@@ -334,51 +341,23 @@ struct HomeView: View {
 
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
                 VStack(spacing: 0) {
-                    HStack {
-                        Text(l10n.dateFrom)
-                            .font(.body)
-                            .foregroundStyle(CorbaseTheme.textPrimary)
-                        Spacer()
-                        DatePicker(
-                            l10n.dateFrom,
-                            selection: Binding(
-                                get: { store.customStartDate },
-                                set: { store.updateCustomDates(start: $0, end: store.customEndDate) }
-                            ),
-                            in: ...maxStart,
-                            displayedComponents: .date
-                        )
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .tint(CorbaseTheme.accent)
+                    dateRangeRow(
+                        label: l10n.dateFrom,
+                        dateText: l10n.pickerDate(store.customStartDate)
+                    ) {
+                        activeDateField = .from
                     }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 54)
 
                     Divider()
                         .overlay(CorbaseTheme.border)
                         .padding(.leading, 16)
 
-                    HStack {
-                        Text(l10n.dateTo)
-                            .font(.body)
-                            .foregroundStyle(CorbaseTheme.textPrimary)
-                        Spacer()
-                        DatePicker(
-                            l10n.dateTo,
-                            selection: Binding(
-                                get: { store.customEndDate },
-                                set: { store.updateCustomDates(start: store.customStartDate, end: $0) }
-                            ),
-                            in: minEnd...now,
-                            displayedComponents: .date
-                        )
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .tint(CorbaseTheme.accent)
+                    dateRangeRow(
+                        label: l10n.dateTo,
+                        dateText: l10n.pickerDate(store.customEndDate)
+                    ) {
+                        activeDateField = .to
                     }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 54)
                 }
             }
 
@@ -394,6 +373,93 @@ struct HomeView: View {
                 .padding(.horizontal, 4)
             }
         }
+    }
+
+    private func dateRangeRow(
+        label: String,
+        dateText: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(label)
+                    .font(.body)
+                    .foregroundStyle(CorbaseTheme.textPrimary)
+                Spacer()
+                Text(dateText)
+                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(CorbaseTheme.textPrimary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(CorbaseTheme.secondaryButtonBg, in: Capsule())
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
+                    )
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func datePickerSheet(for field: ActiveDateField) -> some View {
+        let now = Date()
+        let maxStart = min(store.customEndDate, now)
+        let minEnd = min(store.customStartDate, now)
+
+        return NavigationStack {
+            VStack(spacing: 0) {
+                switch field {
+                case .from:
+                    DatePicker(
+                        l10n.dateFrom,
+                        selection: Binding(
+                            get: { store.customStartDate },
+                            set: { store.updateCustomDates(start: $0, end: store.customEndDate) }
+                        ),
+                        in: ...maxStart,
+                        displayedComponents: .date
+                    )
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .tint(CorbaseTheme.accent)
+                case .to:
+                    DatePicker(
+                        l10n.dateTo,
+                        selection: Binding(
+                            get: { store.customEndDate },
+                            set: { store.updateCustomDates(start: store.customStartDate, end: $0) }
+                        ),
+                        in: minEnd...now,
+                        displayedComponents: .date
+                    )
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .tint(CorbaseTheme.accent)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .background(CorbaseTheme.canvas.ignoresSafeArea())
+            .navigationTitle(field == .from ? l10n.dateFrom : l10n.dateTo)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(l10n.done) {
+                        activeDateField = nil
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(CorbaseTheme.accent)
+                }
+            }
+        }
+        .presentationDetents([.height(440)])
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(store.preferredColorScheme)
+        .environment(\.locale, store.l10n.locale)
     }
 
     private func rangeDisplayParts(_ window: ResolvedExportWindow) -> (start: String, end: String) {

@@ -76,6 +76,12 @@ struct L10n: Sendable {
             ? "Автоматическая синхронизация через iCloud Drive"
             : "Automatic sync with Corbase via iCloud Drive"
     }
+    var storageCustomFolder: String { isRussian ? "Выбрать папку" : "Custom folder" }
+    var onb2CustomPlaceholderSub: String {
+        isRussian
+            ? "Выбрать любую папку в «Файлах»"
+            : "Choose any folder in Files"
+    }
     var onb2CustomSub: String {
         isRussian
             ? "Выбранная вами папка для выгрузок"
@@ -351,6 +357,13 @@ struct L10n: Sendable {
         fmt.locale = locale
         fmt.dateFormat = includeYear ? "d MMM yyyy" : "d MMM"
         return fmt.string(from: date)
+    }
+
+    func pickerDate(_ date: Date) -> String {
+        let fmt = DateFormatter()
+        fmt.locale = locale
+        fmt.dateFormat = "dd MMM yyyy"
+        return fmt.string(from: date).replacingOccurrences(of: ".", with: "")
     }
 
     func shortDateTime(_ date: Date) -> String {

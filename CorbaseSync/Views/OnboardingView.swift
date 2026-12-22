@@ -7,7 +7,8 @@ private enum HealthSetupOption {
 }
 
 private enum FolderSetupOption {
-    case syncFolder
+    case iCloud
+    case customFolder
     case manual
 }
 
@@ -16,7 +17,7 @@ struct OnboardingView: View {
     @State private var step = 0
     @State private var showManualMetrics = false
     @State private var healthOption: HealthSetupOption = .all
-    @State private var folderOption: FolderSetupOption = .syncFolder
+    @State private var folderOption: FolderSetupOption = .iCloud
     @State private var isBusy = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -71,9 +72,17 @@ struct OnboardingView: View {
         }
         .tint(CorbaseTheme.accent)
         .onAppear {
-            if store.syncDestinationKind == .manual && store.hasCompletedOnboarding {
-                folderOption = .manual
+            switch store.syncDestinationKind {
+            case .iCloudContainer:
+                folderOption = .iCloud
+            case .customFolder:
+                folderOption = .customFolder
+            case .manual:
+                folderOption = store.hasCompletedOnboarding ? .manual : .iCloud
             }
+        }
+        .onChange(of: store.lastFolderPickToken) { _, _ in
+            folderOption = .customFolder
         }
     }
 
@@ -166,9 +175,8 @@ struct OnboardingView: View {
     }
 
     private var stepTwoSyncFolder: some View {
-        let isCustomPicked = store.syncDestinationKind == .customFolder && store.syncFolderDisplayName != nil
-        let folderTitle = isCustomPicked ? (store.syncFolderDisplayName ?? l10n.onb2ICloud) : l10n.onb2ICloud
-        let folderSub = isCustomPicked ? l10n.onb2CustomSub : l10n.onb2ICloudSub
+        let customSub = (store.syncDestinationKind == .customFolder ? store.syncFolderDisplayName : nil)
+            ?? l10n.onb2CustomPlaceholderSub
 
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
@@ -185,11 +193,19 @@ struct OnboardingView: View {
 
             VStack(spacing: 12) {
                 CorbaseChoiceCard(
-                    title: folderTitle,
-                    subtitle: folderSub,
-                    isSelected: folderOption == .syncFolder
+                    title: l10n.onb2ICloud,
+                    subtitle: l10n.onb2ICloudSub,
+                    isSelected: folderOption == .iCloud
                 ) {
-                    folderOption = .syncFolder
+                    folderOption = .iCloud
+                }
+
+                CorbaseChoiceCard(
+                    title: l10n.storageCustomFolder,
+                    subtitle: customSub,
+                    isSelected: folderOption == .customFolder
+                ) {
+                    store.showFolderPicker = true
                 }
 
                 CorbaseChoiceCard(
@@ -200,24 +216,11 @@ struct OnboardingView: View {
                     folderOption = .manual
                 }
             }
-
-            Button {
-                folderOption = .syncFolder
-                store.showFolderPicker = true
-            } label: {
-                Text(l10n.onb2ChooseOther)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(CorbaseTheme.textSecondary)
-                    .frame(minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 4)
         }
     }
 
     private var stepThreeAutoExport: some View {
-        let canAutoSave = folderOption == .syncFolder && store.hasSyncFolder
+        let canAutoSave = folderOption != .manual && store.hasSyncFolder
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(l10n.onb3Title)
@@ -271,12 +274,17 @@ struct OnboardingView: View {
             advanceToStep(1)
 
         case 1:
-            if folderOption == .manual {
+            switch folderOption {
+            case .manual:
                 store.selectManualDelivery()
                 advanceToStep(2)
-            } else if store.syncDestinationKind == .customFolder && store.hasSyncFolder {
-                advanceToStep(2)
-            } else {
+            case .customFolder:
+                if store.syncDestinationKind == .customFolder && store.hasSyncFolder {
+                    advanceToStep(2)
+                } else {
+                    store.showFolderPicker = true
+                }
+            case .iCloud:
                 let connected = await store.selectICloudContainer()
                 if connected {
                     advanceToStep(2)

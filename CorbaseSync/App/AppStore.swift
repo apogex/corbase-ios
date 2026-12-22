@@ -61,6 +61,7 @@ final class AppStore {
     var showDestinationActionSheet = false
     var showShareSheet = false
     var showFolderPicker = false
+    var lastFolderPickToken = 0
     var toastMessage: String?
     var toastIsError = false
     var sidebarDestination: SidebarDestination? = .settings
@@ -298,6 +299,7 @@ final class AppStore {
         do {
             syncFolderDisplayName = try SyncFolderManager.saveBookmark(for: url, defaults: defaults)
             syncDestinationKind = .customFolder
+            lastFolderPickToken += 1
             showToast(l10n.toastFolderSaved)
         } catch {
             showToast(error.localizedDescription, isError: true)

@@ -78,40 +78,76 @@ struct SettingsView: View {
     }
 
     private var storageSection: some View {
-        section(l10n.secStorage) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(store.syncFolderDisplayName ?? l10n.statusDestManual)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(CorbaseTheme.textPrimary)
-                    .lineLimit(2)
-
-                HStack(spacing: 8) {
-                    if store.syncDestinationKind != .iCloudContainer {
-                        CorbaseSecondaryButton(title: l10n.folderUseICloud) {
-                            Task { _ = await store.selectICloudContainer() }
-                        }
-                    }
-
-                    CorbaseSecondaryButton(title: l10n.folderChange) {
-                        store.showFolderPicker = true
-                    }
+        let customSub = store.syncDestinationKind == .customFolder ? store.syncFolderDisplayName : nil
+        return section(l10n.secStorage) {
+            VStack(spacing: 0) {
+                storageRow(
+                    title: l10n.onb2ICloud,
+                    subtitle: nil,
+                    active: store.syncDestinationKind == .iCloudContainer
+                ) {
+                    guard store.syncDestinationKind != .iCloudContainer else { return }
+                    Task { _ = await store.selectICloudContainer() }
                 }
-
-                if store.hasSyncFolder {
-                    Button {
-                        store.unlinkSyncFolder()
-                    } label: {
-                        Text(l10n.folderClear)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(CorbaseTheme.textSecondary)
-                            .frame(minHeight: 32, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
+                Divider().overlay(CorbaseTheme.border).padding(.leading, 16)
+                storageRow(
+                    title: l10n.storageCustomFolder,
+                    subtitle: customSub,
+                    active: store.syncDestinationKind == .customFolder
+                ) {
+                    store.showFolderPicker = true
+                }
+                Divider().overlay(CorbaseTheme.border).padding(.leading, 16)
+                storageRow(
+                    title: l10n.onb2Manual,
+                    subtitle: nil,
+                    active: store.syncDestinationKind == .manual
+                ) {
+                    guard store.syncDestinationKind != .manual else { return }
+                    store.unlinkSyncFolder()
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func storageRow(
+        title: String,
+        subtitle: String?,
+        active: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(active ? .medium : .regular))
+                        .foregroundStyle(active ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
+                        .multilineTextAlignment(.leading)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(CorbaseTheme.textMuted)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 8)
+                if active {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(CorbaseTheme.accent)
+                } else {
+                    Circle()
+                        .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
+                        .frame(width: 20, height: 20)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, subtitle == nil ? 0 : 8)
+            .frame(minHeight: CorbaseTheme.minTouchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: active)
     }
 
     private var appearanceSection: some View {
