@@ -22,9 +22,11 @@
 		76A7D8291B0E339DE88B4E9F /* DocumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2CEE40E3CCCD0F86A692A6C /* DocumentPicker.swift */; };
 		76F844F7929ADA89ECF4543E /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 902880166CED2122AD48CE20 /* InfoPlist.strings */; };
 		88FE458FFFAB63FE8633BE89 /* HealthKitExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969BB73B54BD9761D0A65641 /* HealthKitExporter.swift */; };
+		8A6C57D0037377A2E83BECC7 /* CorbaseComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2497751DABF79B79E29BF9 /* CorbaseComponents.swift */; };
 		A00F951513249E9221B7740C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F43687379523A771FD1A219E /* PrivacyInfo.xcprivacy */; };
 		A71C8C13509FDC8478FD0229 /* ExportHealthDataIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35E9231BF2637D3744E617F /* ExportHealthDataIntent.swift */; };
 		A843B823C16938214CF904CF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 277E9F0E9FE1D50545CF4876 /* Assets.xcassets */; };
+		B915BD3AB5C92578219686F9 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3C3522C798AAB8B5D563FA31 /* Localizable.strings */; };
 		CF9BA79699C018A0A8ECE10D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B417A1FBD129508C31CB051 /* SettingsView.swift */; };
 		D522DA7DFBB420F978D96D14 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BF3824C292181499EC6C0E1 /* AppStore.swift */; };
 		D5F8DEBA4C3F2493D8262FE5 /* MetricsPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0AB16F64D734FA5F49D8CF5 /* MetricsPickerView.swift */; };
@@ -51,6 +53,7 @@
 		19F7DA47B73138F73366BCD2 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		237207B7405F80AFC1A43DEF /* CorbaseSync.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CorbaseSync.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		277E9F0E9FE1D50545CF4876 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		3A2497751DABF79B79E29BF9 /* CorbaseComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorbaseComponents.swift; sourceTree = "<group>"; };
 		41221B5103C7BBAC24B840F3 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
 		474216E378804274020FEB62 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		65CD732D2B6FF0154DCCDCDF /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
@@ -58,11 +61,13 @@
 		6D67FEF4C9BE0CD5A8AED18F /* CorbaseSyncApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorbaseSyncApp.swift; sourceTree = "<group>"; };
 		79F76EDD57599F7C8709633D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		8A323001B50BA242AB39C858 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		8ADB79804B94412409011C98 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		8D266A2502B2F05FD5CA3C83 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
 		969BB73B54BD9761D0A65641 /* HealthKitExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitExporter.swift; sourceTree = "<group>"; };
 		98A47FF39D7530189C1B8A25 /* CorbaseSyncCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CorbaseSyncCore; path = Packages/CorbaseSyncCore; sourceTree = SOURCE_ROOT; };
 		A2CEE40E3CCCD0F86A692A6C /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
 		A35E9231BF2637D3744E617F /* ExportHealthDataIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportHealthDataIntent.swift; sourceTree = "<group>"; };
+		A521902A74396D3EA86CD215 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
 		BB5F90985C8A4C7CAA17F3C4 /* CorbaseSyncTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CorbaseSyncTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0AB16F64D734FA5F49D8CF5 /* MetricsPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricsPickerView.swift; sourceTree = "<group>"; };
 		DDD947A72603D79E2B8E54D3 /* CorbaseSyncAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorbaseSyncAppTests.swift; sourceTree = "<group>"; };
@@ -112,6 +117,7 @@
 				277E9F0E9FE1D50545CF4876 /* Assets.xcassets */,
 				F43687379523A771FD1A219E /* PrivacyInfo.xcprivacy */,
 				902880166CED2122AD48CE20 /* InfoPlist.strings */,
+				3C3522C798AAB8B5D563FA31 /* Localizable.strings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -141,6 +147,7 @@
 			isa = PBXGroup;
 			children = (
 				4F81E22F42DEDFB1759B1403 /* App */,
+				8588B22F053A710C85D17A20 /* Components */,
 				840B9BD2F8FC9F2576F68259 /* HealthKit */,
 				9D6E219D045B6B0586AC9AC8 /* Intents */,
 				1BB9AC7648D1F75EDCE732F4 /* Resources */,
@@ -168,6 +175,14 @@
 				969BB73B54BD9761D0A65641 /* HealthKitExporter.swift */,
 			);
 			path = HealthKit;
+			sourceTree = "<group>";
+		};
+		8588B22F053A710C85D17A20 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				3A2497751DABF79B79E29BF9 /* CorbaseComponents.swift */,
+			);
+			path = Components;
 			sourceTree = "<group>";
 		};
 		9CA67F7B71F095E85CF9EFD6 /* Views */ = {
@@ -303,6 +318,7 @@
 			files = (
 				A843B823C16938214CF904CF /* Assets.xcassets in Resources */,
 				76F844F7929ADA89ECF4543E /* InfoPlist.strings in Resources */,
+				B915BD3AB5C92578219686F9 /* Localizable.strings in Resources */,
 				A00F951513249E9221B7740C /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -324,6 +340,7 @@
 			files = (
 				70929A0804C28A0C8023742A /* ActivityShareSheet.swift in Sources */,
 				D522DA7DFBB420F978D96D14 /* AppStore.swift in Sources */,
+				8A6C57D0037377A2E83BECC7 /* CorbaseComponents.swift in Sources */,
 				41060C3F95BF368166901369 /* CorbaseSyncApp.swift in Sources */,
 				76A7D8291B0E339DE88B4E9F /* DocumentPicker.swift in Sources */,
 				A71C8C13509FDC8478FD0229 /* ExportHealthDataIntent.swift in Sources */,
@@ -351,6 +368,15 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
+		3C3522C798AAB8B5D563FA31 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				8ADB79804B94412409011C98 /* en */,
+				A521902A74396D3EA86CD215 /* ru */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
 		902880166CED2122AD48CE20 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (

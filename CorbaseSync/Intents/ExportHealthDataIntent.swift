@@ -124,6 +124,11 @@ struct ExportHealthDataIntent: AppIntent {
                 value: nil,
                 dialog: "iPhone is locked. Unlock your device to allow Apple Health export."
             )
+        } catch SyncFolderError.iCloudUnavailable {
+            return .result(
+                value: nil,
+                dialog: "iCloud Drive is unavailable. Enable iCloud Drive in iOS Settings."
+            )
         } catch SyncFolderError.missingBookmark, SyncFolderError.accessDenied {
             return .result(
                 value: nil,

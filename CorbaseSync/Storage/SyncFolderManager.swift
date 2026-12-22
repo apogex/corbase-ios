@@ -1,13 +1,45 @@
 import Foundation
 
+enum SyncDestinationKind: String, Codable, Sendable {
+    case iCloudContainer
+    case customFolder
+    case manual
+}
+
 enum SyncFolderError: Error, Sendable {
     case missingBookmark
     case accessDenied
+    case iCloudUnavailable
 }
 
 enum SyncFolderManager {
+    static let iCloudContainerIdentifier = "iCloud.com.apogex.corbase.companion"
+    static let iCloudDisplayName = "iCloud Drive · Corbase Sync"
+
+    private static let kindKey = "syncDestinationKind"
     private static let bookmarkKey = "syncFolderBookmarkData"
     private static let displayNameKey = "syncFolderDisplayName"
+
+    static func currentKind(defaults: UserDefaults = .standard) -> SyncDestinationKind {
+        if let raw = defaults.string(forKey: kindKey), let kind = SyncDestinationKind(rawValue: raw) {
+            return kind
+        }
+        return defaults.data(forKey: bookmarkKey) != nil ? .customFolder : .manual
+    }
+
+    /// Resolves and initializes the app's own public iCloud Documents container
+    /// (`iCloud Drive / Corbase Sync` with the app's icon) without opening a folder picker.
+    static func enableICloudContainer(defaults: UserDefaults = .standard) throws -> String {
+        let docsURL = try resolveICloudDocumentsURL()
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: docsURL.path) {
+            try fm.createDirectory(at: docsURL, withIntermediateDirectories: true)
+        }
+        defaults.removeObject(forKey: bookmarkKey)
+        defaults.set(SyncDestinationKind.iCloudContainer.rawValue, forKey: kindKey)
+        defaults.set(iCloudDisplayName, forKey: displayNameKey)
+        return iCloudDisplayName
+    }
 
     static func saveBookmark(for folderURL: URL, defaults: UserDefaults = .standard) throws -> String {
         let didAccess = folderURL.startAccessingSecurityScopedResource()
@@ -22,25 +54,34 @@ enum SyncFolderManager {
             relativeTo: nil
         )
         defaults.set(bookmark, forKey: bookmarkKey)
+        defaults.set(SyncDestinationKind.customFolder.rawValue, forKey: kindKey)
         let display = makeDisplayName(for: folderURL)
         defaults.set(display, forKey: displayNameKey)
         return display
     }
 
-    static func clearBookmark(defaults: UserDefaults = .standard) {
+    static func setManual(defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: bookmarkKey)
+        defaults.set(SyncDestinationKind.manual.rawValue, forKey: kindKey)
         defaults.removeObject(forKey: displayNameKey)
     }
 
     static func savedDisplayName(defaults: UserDefaults = .standard) -> String? {
-        defaults.string(forKey: displayNameKey)
+        switch currentKind(defaults: defaults) {
+        case .iCloudContainer:
+            return iCloudDisplayName
+        case .customFolder:
+            return defaults.string(forKey: displayNameKey)
+        case .manual:
+            return nil
+        }
     }
 
     static func hasBookmark(defaults: UserDefaults = .standard) -> Bool {
         defaults.data(forKey: bookmarkKey) != nil
     }
 
-    /// Atomically writes an archive into the bookmarked sync folder using a hidden
+    /// Atomically writes an archive into the configured sync destination using a hidden
     /// `.corbase-tmp-<uuid>` staging file followed by a rename into `corbase-YYYYMMDD-HHMMSS.zip`.
     @discardableResult
     static func writeAtomically(
@@ -48,35 +89,66 @@ enum SyncFolderManager {
         filename: String,
         defaults: UserDefaults = .standard
     ) throws -> URL {
-        guard let bookmarkData = defaults.data(forKey: bookmarkKey) else {
+        switch currentKind(defaults: defaults) {
+        case .iCloudContainer:
+            let docsURL = try resolveICloudDocumentsURL()
+            let fm = FileManager.default
+            if !fm.fileExists(atPath: docsURL.path) {
+                try fm.createDirectory(at: docsURL, withIntermediateDirectories: true)
+            }
+            return try atomicCopyAndRename(sourceURL: sourceURL, into: docsURL, filename: filename)
+
+        case .customFolder:
+            guard let bookmarkData = defaults.data(forKey: bookmarkKey) else {
+                throw SyncFolderError.missingBookmark
+            }
+
+            var isStale = false
+            let folderURL = try URL(
+                resolvingBookmarkData: bookmarkData,
+                options: [],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            )
+
+            let accessed = folderURL.startAccessingSecurityScopedResource()
+            guard accessed else {
+                throw SyncFolderError.accessDenied
+            }
+            defer {
+                folderURL.stopAccessingSecurityScopedResource()
+            }
+
+            if isStale {
+                let refreshed = try folderURL.bookmarkData(
+                    options: [],
+                    includingResourceValuesForKeys: nil,
+                    relativeTo: nil
+                )
+                defaults.set(refreshed, forKey: bookmarkKey)
+            }
+
+            return try atomicCopyAndRename(sourceURL: sourceURL, into: folderURL, filename: filename)
+
+        case .manual:
             throw SyncFolderError.missingBookmark
         }
+    }
 
-        var isStale = false
-        let folderURL = try URL(
-            resolvingBookmarkData: bookmarkData,
-            options: [],
-            relativeTo: nil,
-            bookmarkDataIsStale: &isStale
-        )
-
-        let accessed = folderURL.startAccessingSecurityScopedResource()
-        guard accessed else {
-            throw SyncFolderError.accessDenied
+    private static func resolveICloudDocumentsURL() throws -> URL {
+        let fm = FileManager.default
+        guard fm.ubiquityIdentityToken != nil,
+              let containerURL = fm.url(forUbiquityContainerIdentifier: iCloudContainerIdentifier) else {
+            throw SyncFolderError.iCloudUnavailable
         }
-        defer {
-            folderURL.stopAccessingSecurityScopedResource()
-        }
+        return containerURL.appendingPathComponent("Documents", isDirectory: true)
+    }
 
-        if isStale {
-            let refreshed = try folderURL.bookmarkData(
-                options: [],
-                includingResourceValuesForKeys: nil,
-                relativeTo: nil
-            )
-            defaults.set(refreshed, forKey: bookmarkKey)
-        }
-
+    private static func atomicCopyAndRename(
+        sourceURL: URL,
+        into folderURL: URL,
+        filename: String
+    ) throws -> URL {
         let fm = FileManager.default
         let tempName = ".corbase-tmp-\(UUID().uuidString)"
         let tempDestURL = folderURL.appendingPathComponent(tempName)
@@ -99,7 +171,7 @@ enum SyncFolderManager {
         if path.contains("com~apple~CloudDocs") {
             let suffix = path.components(separatedBy: "com~apple~CloudDocs/").last ?? url.lastPathComponent
             let clean = suffix.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            return clean.isEmpty ? "iCloud Drive" : "iCloud Drive / \(clean.replacingOccurrences(of: "/", with: " / "))"
+            return clean.isEmpty ? "iCloud Drive" : "iCloud Drive · \(clean.replacingOccurrences(of: "/", with: " / "))"
         }
         return url.lastPathComponent.isEmpty ? "Files" : url.lastPathComponent
     }

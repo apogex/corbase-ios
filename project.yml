@@ -43,6 +43,11 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         NSHealthShareUsageDescription: "Corbase Sync reads your selected Apple Health metrics only to create a local export archive that you save or share to your own computer. No data is sent to any external server."
+        NSUbiquitousContainers:
+          iCloud.com.apogex.corbase.companion:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Corbase Sync
+            NSUbiquitousContainerSupportedFolderLevels: Any
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UILaunchScreen:
@@ -55,6 +60,12 @@ targets:
       path: CorbaseSync/Resources/CorbaseSync.entitlements
       properties:
         com.apple.developer.healthkit: true
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.apogex.corbase.companion
+        com.apple.developer.icloud-services:
+          - CloudDocuments
+        com.apple.developer.ubiquity-container-identifiers:
+          - iCloud.com.apogex.corbase.companion
     dependencies:
       - package: CorbaseSyncCore
         product: CorbaseSyncCore

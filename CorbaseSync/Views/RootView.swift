@@ -14,7 +14,7 @@ struct RootView: View {
                 } else if horizontalSizeClass == .regular {
                     NavigationSplitView {
                         HomeView(store: store, isSplitSidebar: true)
-                            .navigationSplitViewColumnWidth(min: 340, ideal: 400, max: 480)
+                            .navigationSplitViewColumnWidth(min: 340, ideal: 400, max: 440)
                     } detail: {
                         switch store.sidebarDestination ?? .settings {
                         case .metrics:
@@ -42,7 +42,7 @@ struct RootView: View {
             .background(CorbaseTheme.canvas.ignoresSafeArea())
 
             if let toast = store.toastMessage {
-                ToastBanner(message: toast)
+                ToastBanner(message: toast, isError: store.toastIsError)
                     .padding(.top, 10)
                     .padding(.horizontal, 16)
                     .transition(.move(edge: .top).combined(with: .opacity))
@@ -78,7 +78,7 @@ struct RootView: View {
             titleVisibility: .visible
         ) {
             Button(store.l10n.sheetSave) {
-                store.savePendingToSyncFolder()
+                Task { await store.savePendingToSyncFolder() }
             }
             Button(store.l10n.sheetShare) {
                 store.openShareForPending()
@@ -108,24 +108,29 @@ struct RootView: View {
 
 private struct ToastBanner: View {
     let message: String
+    let isError: Bool
 
     var body: some View {
+        let color = isError ? CorbaseTheme.error : CorbaseTheme.success
         HStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(CorbaseTheme.success)
+            Image(systemName: isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(color)
                 .font(.subheadline)
             Text(message)
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(CorbaseTheme.textPrimary)
-                .lineLimit(2)
+                .lineLimit(3)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(CorbaseTheme.card, in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusPanel, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: CorbaseTheme.radiusPanel, style: .continuous)
-                .strokeBorder(CorbaseTheme.success.opacity(0.6), lineWidth: 1)
+        .background(
+            CorbaseTheme.elevated,
+            in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusCallout, style: .continuous)
         )
-        .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+        .overlay(
+            RoundedRectangle(cornerRadius: CorbaseTheme.radiusCallout, style: .continuous)
+                .strokeBorder(color.opacity(0.65), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
     }
 }

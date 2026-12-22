@@ -49,6 +49,7 @@ final class AppStore {
         didSet { defaults.set(lastSuccessfulExportAt, forKey: Self.lastExportKey) }
     }
     var exportHistory: [ExportHistoryEntry]
+    var syncDestinationKind: SyncDestinationKind
     var syncFolderDisplayName: String?
 
     // Scene-scoped UI state (preserved across iPhone Duo fold/unfold)
@@ -61,9 +62,11 @@ final class AppStore {
     var showShareSheet = false
     var showFolderPicker = false
     var toastMessage: String?
+    var toastIsError = false
     var sidebarDestination: SidebarDestination? = .settings
     var compactPath: [SidebarDestination] = []
     var shouldPromptPermissionRefresh = false
+    var hasCustomizedMetricsInOnboarding = false
 
     private let defaults: UserDefaults
     private let exporter = HealthKitExporter()
@@ -83,7 +86,14 @@ final class AppStore {
     }
 
     var hasSyncFolder: Bool {
-        syncFolderDisplayName != nil && SyncFolderManager.hasBookmark(defaults: defaults)
+        switch syncDestinationKind {
+        case .iCloudContainer:
+            return true
+        case .customFolder:
+            return syncFolderDisplayName != nil && SyncFolderManager.hasBookmark(defaults: defaults)
+        case .manual:
+            return false
+        }
     }
 
     var resolvedWindowResult: Result<ResolvedExportWindow, DateRangeValidationError> {
@@ -159,6 +169,7 @@ final class AppStore {
         self.gpxManualOverride = defaults.bool(forKey: Self.gpxManualKey)
         self.lastSuccessfulExportAt = defaults.object(forKey: Self.lastExportKey) as? Date
         self.exportHistory = Self.loadHistory(defaults: defaults)
+        self.syncDestinationKind = SyncFolderManager.currentKind(defaults: defaults)
         self.syncFolderDisplayName = SyncFolderManager.savedDisplayName(defaults: defaults)
 
         let now = Date()
@@ -196,6 +207,7 @@ final class AppStore {
     }
 
     func toggleMetric(_ id: String) {
+        hasCustomizedMetricsInOnboarding = true
         if selectedMetricIDs.contains(id) {
             selectedMetricIDs.remove(id)
         } else {
@@ -205,6 +217,7 @@ final class AppStore {
     }
 
     func toggleCategory(_ category: MetricCategoryID) {
+        hasCustomizedMetricsInOnboarding = true
         let defs = MetricCatalog.metrics(in: category)
         let ids = defs.map(\.id)
         let allOn = ids.allSatisfy { selectedMetricIDs.contains($0) }
@@ -223,6 +236,7 @@ final class AppStore {
     }
 
     func resetMetrics() {
+        hasCustomizedMetricsInOnboarding = true
         selectedMetricIDs = []
     }
 
@@ -235,7 +249,7 @@ final class AppStore {
         }
     }
 
-    func requestHealthKitPermissions(all: Bool) async {
+    func requestHealthKitPermissions(all: Bool, showConfirmationToast: Bool = true) async {
         let targetIDs = all ? MetricCatalog.allMetricIDs : selectedMetricIDs
         if all {
             selectedMetricIDs = MetricCatalog.allMetricIDs
@@ -245,29 +259,58 @@ final class AppStore {
             var requested = Set(defaults.stringArray(forKey: Self.requestedCodesKey) ?? [])
             requested.formUnion(MetricCatalog.hkCodes(for: targetIDs))
             defaults.set(Array(requested).sorted(), forKey: Self.requestedCodesKey)
-            showToast(l10n.toastAuthUpdated)
+            if showConfirmationToast {
+                showToast(l10n.toastAuthUpdated)
+            }
         } catch HealthKitExportError.healthDataUnavailable {
-            showToast(l10n.toastHealthUnavailable)
+            showToast(l10n.toastHealthUnavailable, isError: true)
         } catch {
-            showToast(error.localizedDescription)
+            showToast(error.localizedDescription, isError: true)
+        }
+    }
+
+    @discardableResult
+    func selectICloudContainer() async -> Bool {
+        let result = await Task.detached(priority: .userInitiated) {
+            Result { try SyncFolderManager.enableICloudContainer() }
+        }.value
+
+        switch result {
+        case let .success(displayName):
+            syncDestinationKind = .iCloudContainer
+            syncFolderDisplayName = displayName
+            showToast(l10n.toastICloudConnected)
+            return true
+        case .failure(SyncFolderError.iCloudUnavailable):
+            showToast(l10n.toastICloudUnavailable, isError: true)
+            return false
+        case let .failure(error):
+            showToast(error.localizedDescription, isError: true)
+            return false
         }
     }
 
     func selectSyncFolder(url: URL) {
         do {
             syncFolderDisplayName = try SyncFolderManager.saveBookmark(for: url, defaults: defaults)
+            syncDestinationKind = .customFolder
             showToast(l10n.toastFolderSaved)
         } catch {
-            showToast(error.localizedDescription)
+            showToast(error.localizedDescription, isError: true)
         }
     }
 
-    func unlinkSyncFolder() {
-        SyncFolderManager.clearBookmark(defaults: defaults)
+    func selectManualDelivery() {
+        SyncFolderManager.setManual(defaults: defaults)
+        syncDestinationKind = .manual
         syncFolderDisplayName = nil
         if autoExportMode == .save {
             autoExportMode = .ask
         }
+    }
+
+    func unlinkSyncFolder() {
+        selectManualDelivery()
         showToast(l10n.toastFolderUnlinked)
     }
 
@@ -276,7 +319,6 @@ final class AppStore {
         guard !didAttemptAutoExportThisActivation else { return }
         didAttemptAutoExportThisActivation = true
 
-        // Refresh history if Shortcuts wrote an export while app was backgrounded
         exportHistory = Self.loadHistory(defaults: defaults)
         lastSuccessfulExportAt = defaults.object(forKey: Self.lastExportKey) as? Date
 
@@ -330,7 +372,7 @@ final class AppStore {
 
             pendingResult = result
             if auto && autoExportMode == .save && hasSyncFolder {
-                savePendingToSyncFolder()
+                await savePendingToSyncFolder()
             } else if hasSyncFolder {
                 phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
                 showDestinationActionSheet = true
@@ -340,35 +382,40 @@ final class AppStore {
             }
         } catch HealthKitExportError.healthDataUnavailable {
             phase = .failed(l10n.toastHealthUnavailable)
-            showToast(l10n.toastHealthUnavailable)
+            showToast(l10n.toastHealthUnavailable, isError: true)
         } catch HealthKitExportError.deviceLocked {
             phase = .failed(l10n.toastDeviceLocked)
-            showToast(l10n.toastDeviceLocked)
+            showToast(l10n.toastDeviceLocked, isError: true)
         } catch {
             phase = .failed(error.localizedDescription)
-            showToast(error.localizedDescription)
+            showToast(error.localizedDescription, isError: true)
         }
     }
 
-    func savePendingToSyncFolder() {
+    func savePendingToSyncFolder() async {
         guard let result = pendingResult else { return }
         showDestinationActionSheet = false
-        do {
-            try SyncFolderManager.writeAtomically(
-                sourceURL: result.archive.fileURL,
-                filename: result.archive.filename,
-                defaults: defaults
-            )
-            recordSuccessfulExport(result: result, destination: syncFolderDisplayName ?? "Files")
+        let sourceURL = result.archive.fileURL
+        let filename = result.archive.filename
+
+        let writeResult = await Task.detached(priority: .userInitiated) {
+            Result { try SyncFolderManager.writeAtomically(sourceURL: sourceURL, filename: filename) }
+        }.value
+
+        switch writeResult {
+        case .success:
+            recordSuccessfulExport(result: result, destination: syncFolderDisplayName ?? "iCloud Drive")
             cleanupPendingFile()
             phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
             showToast(l10n.toastSaved)
-        } catch SyncFolderError.missingBookmark {
-            showToast(l10n.toastFolderMissing)
-        } catch SyncFolderError.accessDenied {
-            showToast(l10n.toastFolderAccessLost)
-        } catch {
-            showToast(error.localizedDescription)
+        case .failure(SyncFolderError.iCloudUnavailable):
+            showToast(l10n.toastICloudUnavailable, isError: true)
+        case .failure(SyncFolderError.missingBookmark):
+            showToast(l10n.toastFolderMissing, isError: true)
+        case .failure(SyncFolderError.accessDenied):
+            showToast(l10n.toastFolderAccessLost, isError: true)
+        case let .failure(error):
+            showToast(error.localizedDescription, isError: true)
         }
     }
 
@@ -418,11 +465,12 @@ final class AppStore {
         try? FileManager.default.removeItem(at: url)
     }
 
-    func showToast(_ message: String) {
+    func showToast(_ message: String, isError: Bool = false) {
         toastTask?.cancel()
+        toastIsError = isError
         toastMessage = message
         toastTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2.6))
+            try? await Task.sleep(for: .seconds(2.8))
             guard !Task.isCancelled else { return }
             self?.toastMessage = nil
         }

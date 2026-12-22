@@ -11,6 +11,9 @@ struct L10n: Sendable {
         case .ru:
             return L10n(isRussian: true)
         case .system:
+            if let bundleLang = Bundle.main.preferredLocalizations.first?.lowercased() {
+                return L10n(isRussian: bundleLang.hasPrefix("ru"))
+            }
             let preferred = Locale.preferredLanguages.first?.lowercased() ?? "en"
             return L10n(isRussian: preferred.hasPrefix("ru"))
         }
@@ -27,20 +30,22 @@ struct L10n: Sendable {
     var getStarted: String { isRussian ? "Начать" : "Get Started" }
     var back: String { isRussian ? "Назад" : "Back" }
     var cancel: String { isRussian ? "Отмена" : "Cancel" }
+    var save: String { isRussian ? "Сохранить" : "Save" }
+    var saveAndAllow: String { isRussian ? "Сохранить и разрешить" : "Save & Allow Access" }
     var all: String { isRussian ? "Все" : "All" }
     var reset: String { isRussian ? "Сбросить" : "Reset" }
     var done: String { isRussian ? "Готово" : "Done" }
     var share: String { isRussian ? "Поделиться" : "Share" }
     var retry: String { isRussian ? "Повторить" : "Run again" }
 
-    // Onboarding
+    // Onboarding Step 1
     var onb1Title: String { isRussian ? "Доступ к Apple Health" : "Apple Health Access" }
     var onb1Desc: String {
         isRussian
-            ? "Выберите, какие данные читать для локального экспорта на компьютер. Приложение ничего не отправляет в интернет."
+            ? "Выберите данные для локального экспорта на компьютер. Приложение не отправляет данные в интернет."
             : "Choose what to read for local export to your computer. The app never sends data to any server."
     }
-    var onb1All: String { isRussian ? "Выбрать всё для Corbase" : "Select all for Corbase" }
+    var onb1All: String { isRussian ? "Все метрики Corbase" : "All Corbase metrics" }
     var onb1AllSub: String {
         isRussian
             ? "Сэмплы, сон, кольца, тренировки и GPS-маршруты"
@@ -54,51 +59,83 @@ struct L10n: Sendable {
     }
     var onb1Note: String {
         isRussian
-            ? "Apple намеренно скрывает статус прав на чтение (Read). Доступ можно изменить в любой момент в «Здоровье -> Приложения -> Corbase Sync»."
-            : "Apple intentionally hides Read permission status. You can edit access anytime in Health -> Apps -> Corbase Sync."
+            ? "Apple скрывает статус прав на чтение. Изменить доступ можно в любой момент: Здоровье → Приложения → Corbase Sync."
+            : "Apple hides Read permission status. You can edit access anytime in Health → Apps → Corbase Sync."
     }
 
+    // Onboarding Step 2
     var onb2Title: String { isRussian ? "Папка синхронизации" : "Sync Folder" }
     var onb2Desc: String {
         isRussian
-            ? "Выберите папку в «Файлах» - iCloud Drive, Syncthing или Nextcloud. Архив сохраняется атомарно."
-            : "Pick a folder in Files - iCloud Drive, Syncthing, or Nextcloud. Archives are written atomically."
+            ? "Выберите, куда сохранять выгрузки, чтобы Corbase на компьютере забирал их автоматически."
+            : "Choose where to save exports so Corbase on your Mac picks them up automatically."
     }
-    var onb2Icloud: String { "iCloud Drive / Corbase / Sync Data" }
-    var onb2IcloudSub: String {
+    var onb2ICloud: String { "iCloud Drive · Corbase Sync" }
+    var onb2ICloudSub: String {
         isRussian
-            ? "Рекомендуется для автоматического импорта"
-            : "Recommended for automatic desktop import"
+            ? "Автоматическая синхронизация с Corbase на Mac"
+            : "Automatic sync with Corbase on your Mac"
     }
-    var onb2Manual: String { isRussian ? "Пропустить - отправлять вручную" : "Skip - share manually" }
+    var onb2CustomSub: String {
+        isRussian
+            ? "Выбранная вами папка для выгрузок"
+            : "Your selected folder for exports"
+    }
+    var onb2Manual: String { isRussian ? "Отправлять вручную" : "Send manually" }
     var onb2ManualSub: String {
         isRussian
-            ? "AirDrop, LocalSend или Taildrop через Share Sheet"
-            : "AirDrop, LocalSend, or Taildrop via Share Sheet"
+            ? "Отправлять каждый архив через AirDrop или «Файлы»"
+            : "Send each export yourself via AirDrop or Files"
+    }
+    var onb2ChooseOther: String {
+        isRussian
+            ? "Или выбрать другую папку в «Файлах»…"
+            : "Or choose another folder in Files…"
     }
 
-    var onb3Title: String { isRussian ? "Автовыгрузка при открытии" : "Auto-Export on Launch" }
+    // Onboarding Step 3
+    var onb3Title: String { isRussian ? "Автовыгрузка" : "Auto-Export" }
     var onb3Desc: String {
         isRussian
-            ? "При запуске приложение возьмёт период с прошлого экспорта (с перекрытием -1 день ради ночного сна и HRV)."
-            : "On open, exports since your last sync (with a -1 day overlap so overnight sleep and HRV are never missed)."
+            ? "При открытии приложение берёт период с прошлой выгрузки (с перекрытием −1 день ради ночного сна и HRV)."
+            : "On open, exports since your last sync (with a −1 day overlap so overnight sleep and HRV are never missed)."
     }
-    var autoOff: String { isRussian ? "Выкл (только вручную)" : "Off (manual only)" }
-    var autoSave: String { isRussian ? "Сохранять сразу в папку синка" : "Save directly to sync folder" }
-    var autoAsk: String { isRussian ? "Спрашивать (открывать «Поделиться»)" : "Ask every time (open Share Sheet)" }
+    var autoOffTitle: String { isRussian ? "Только вручную" : "Manual only" }
+    var autoOffSub: String {
+        isRussian
+            ? "Выгрузка только по нажатию кнопки"
+            : "Export only when you tap the button"
+    }
+    var autoSaveTitle: String { isRussian ? "Сохранять в папку" : "Save automatically" }
+    var autoSaveSub: String {
+        isRussian
+            ? "Тихо сохраняет архив в папку при запуске"
+            : "Saves silently to your sync folder on open"
+    }
+    var autoSaveDisabledSub: String {
+        isRussian
+            ? "Сначала выберите папку на прошлом шаге"
+            : "Select a sync folder in the previous step"
+    }
+    var autoAskTitle: String { isRussian ? "Готовить и делиться" : "Export and share" }
+    var autoAskSub: String {
+        isRussian
+            ? "Собирает архив и открывает меню отправки"
+            : "Prepares archive and opens Share Sheet"
+    }
     var shortcutTipTitle: String {
-        isRussian ? "Совет · Быстрые команды (Shortcuts)" : "Tip · Apple Shortcuts"
+        isRussian ? "Быстрые команды" : "Apple Shortcuts"
     }
     var shortcutTipBody: String {
         isRussian
-            ? "Привяжите действие Export Health Data to Corbase к выключению утреннего будильника для почти полной автоматизации."
+            ? "Привяжите действие Export Health Data to Corbase к выключению будильника для утренней выгрузки."
             : "Bind Export Health Data to Corbase to your morning alarm for nearly hands-free syncing."
     }
 
     // Home
     var statusFresh: String { isRussian ? "Всё актуально (<15 мин)" : "Up to date (<15 min)" }
-    var statusSyncing: String { isRussian ? "Экспорт Apple Health..." : "Exporting Apple Health..." }
-    var statusDestManual: String { isRussian ? "Ручная отправка" : "Manual share" }
+    var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
+    var statusDestManual: String { isRussian ? "Отправка вручную" : "Manual share" }
     var statusNoExportYet: String { isRussian ? "Экспортов ещё не было" : "No exports yet" }
     var syncSteps: [String] {
         isRussian
@@ -106,7 +143,7 @@ struct L10n: Sendable {
             : ["Samples", "Sleep", "Workouts", "ZIP"]
     }
     var periodSection: String { isRussian ? "ПЕРИОД" : "RANGE" }
-    var overlapShort: String { isRussian ? "-1д" : "-1d" }
+    var overlapShort: String { isRussian ? "−1д" : "−1d" }
     var daysShort: String { isRussian ? "дн." : "d" }
     var periodSinceLast: String { isRussian ? "С прошлого" : "Since last" }
     var period7d: String { isRussian ? "7 дней" : "7 days" }
@@ -127,18 +164,18 @@ struct L10n: Sendable {
     var metricsRow: String { isRussian ? "Метрики" : "Metrics" }
     var allCategories: String { isRussian ? "Все категории" : "All categories" }
     var exportButton: String { isRussian ? "Экспортировать" : "Export" }
-    var packingButton: String { isRussian ? "Упаковка .zip..." : "Packing .zip..." }
+    var packingButton: String { isRussian ? "Упаковка .zip…" : "Packing .zip…" }
 
     // Action Sheet & Toasts
     var sheetTitle: String { isRussian ? "Архив готов" : "Archive ready" }
     var sheetSave: String { isRussian ? "Сохранить в папку синка" : "Save to sync folder" }
     var sheetShare: String {
         isRussian
-            ? "Поделиться (AirDrop / LocalSend / Файлы)..."
-            : "Share (AirDrop / LocalSend / Files)..."
+            ? "Поделиться (AirDrop / LocalSend / Файлы)…"
+            : "Share (AirDrop / LocalSend / Files)…"
     }
     var toastSaved: String {
-        isRussian ? "Сохранено атомарно в папку синка" : "Saved atomically to sync folder"
+        isRussian ? "Сохранено в папку синка" : "Saved to sync folder"
     }
     var toastShared: String { isRussian ? "Отправлено через Share Sheet" : "Sent via Share Sheet" }
     var toastAuthUpdated: String {
@@ -147,8 +184,16 @@ struct L10n: Sendable {
     var toastFolderSaved: String {
         isRussian ? "Папка синхронизации сохранена" : "Sync folder linked"
     }
+    var toastICloudConnected: String {
+        isRussian ? "iCloud Drive подключён" : "iCloud Drive connected"
+    }
+    var toastICloudUnavailable: String {
+        isRussian
+            ? "Включите iCloud Drive в настройках iOS, чтобы использовать папку Corbase Sync."
+            : "Enable iCloud Drive in iOS Settings to use the Corbase Sync folder."
+    }
     var toastFolderUnlinked: String {
-        isRussian ? "Папка отвязана" : "Sync folder unlinked"
+        isRussian ? "Включена ручная отправка" : "Switched to manual share"
     }
     var toastHealthUnavailable: String {
         isRussian
@@ -173,7 +218,7 @@ struct L10n: Sendable {
 
     // Metrics
     var metricsTitle: String { isRussian ? "Метрики" : "Metrics" }
-    var searchPlaceholder: String { isRussian ? "Поиск метрики..." : "Search metric..." }
+    var searchPlaceholder: String { isRussian ? "Поиск метрики…" : "Search metric…" }
     var gpxLabel: String {
         isRussian ? "GPS-треки тренировок (GPX)" : "Workout GPS tracks (GPX)"
     }
@@ -197,6 +242,10 @@ struct L10n: Sendable {
     }
     var requestNow: String { isRussian ? "Запросить" : "Request" }
 
+    func selectedCountSummary(selected: Int, total: Int) -> String {
+        isRussian ? "Выбрано \(selected) из \(total)" : "\(selected) of \(total) selected"
+    }
+
     func categoryName(_ id: MetricCategoryID) -> String {
         switch id {
         case .heart: return isRussian ? "Сердце" : "Heart"
@@ -213,14 +262,14 @@ struct L10n: Sendable {
     var secAuto: String { isRussian ? "АВТОЭКСПОРТ" : "AUTO-EXPORT" }
     var secStorage: String { isRussian ? "ХРАНИЛИЩЕ" : "STORAGE" }
     var secAppearance: String { isRussian ? "ИНТЕРФЕЙС" : "APPEARANCE" }
-    var secAutomation: String { isRussian ? "АВТОМАТИЗАЦИЯ (СОВЕТ)" : "AUTOMATION (TIP)" }
+    var secAutomation: String { isRussian ? "АВТОМАТИЗАЦИЯ" : "AUTOMATION" }
     var secData: String { isRussian ? "ДАННЫЕ И ПРАВА" : "DATA & PERMISSIONS" }
     var secHistory: String { isRussian ? "ИСТОРИЯ ЭКСПОРТОВ" : "EXPORT HISTORY" }
     var secAbout: String { isRussian ? "О ПРИЛОЖЕНИИ" : "ABOUT" }
 
-    var folderChange: String { isRussian ? "Изменить" : "Change" }
-    var folderChoose: String { isRussian ? "Выбрать папку" : "Choose folder" }
-    var folderClear: String { isRussian ? "Отвязать" : "Unlink" }
+    var folderUseICloud: String { isRussian ? "Использовать iCloud Drive" : "Use iCloud Drive" }
+    var folderChange: String { isRussian ? "Изменить папку" : "Change folder" }
+    var folderClear: String { isRussian ? "Отправлять вручную" : "Use manual share" }
     var langTitle: String { isRussian ? "Язык" : "Language" }
     var langSystem: String { isRussian ? "Системный" : "System" }
     var displayTitle: String { isRussian ? "Оформление" : "Display mode" }
@@ -232,8 +281,8 @@ struct L10n: Sendable {
     }
     var shortcutsSteps: String {
         isRussian
-            ? "1. Откройте «Быстрые команды» -> Автоматизация\n2. Триггер: «Выключение будильника» (или 09:00)\n3. Действие: Export Health Data to Corbase"
-            : "1. Open Shortcuts -> Automation\n2. Trigger: When alarm stops (or 09:00)\n3. Action: Export Health Data to Corbase"
+            ? "1. Откройте «Быстрые команды» → Автоматизация\n2. Триггер: «Выключение будильника» (или 09:00)\n3. Действие: Export Health Data to Corbase"
+            : "1. Open Shortcuts → Automation\n2. Trigger: When alarm stops (or 09:00)\n3. Action: Export Health Data to Corbase"
     }
     var shortcutsOpen: String {
         isRussian ? "Открыть Быстрые команды" : "Open Shortcuts"
@@ -247,6 +296,7 @@ struct L10n: Sendable {
     var privacyPolicy: String { "Privacy Policy" }
     var rateApp: String { isRussian ? "Оценить в App Store" : "Rate on the App Store" }
     var websiteLabel: String { isRussian ? "Сайт corbase.app" : "corbase.app" }
+
     func aboutFooter(version: String) -> String {
         isRussian
             ? "Corbase Sync v\(version) · Только локальный экспорт. Не является медицинским прибором."

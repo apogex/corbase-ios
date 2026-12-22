@@ -4,15 +4,24 @@ import SwiftUI
 struct MetricsPickerView: View {
     @Bindable var store: AppStore
     let isEmbeddedInSplit: Bool
+    var isOnboarding: Bool = false
+    var onOnboardingComplete: (() -> Void)? = nil
 
     @State private var searchText = ""
     @State private var expandedCategories: Set<MetricCategoryID> = [.heart, .activity]
+    @State private var isRequestingPermissions = false
+
+    @Environment(\.dismiss) private var dismiss
 
     private var l10n: L10n { store.l10n }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
+                CorbaseSearchField(text: $searchText, placeholder: l10n.searchPlaceholder)
+
+                utilityRow
+
                 gpxToggleCard
 
                 ForEach(MetricCategoryID.allCases) { category in
@@ -24,25 +33,25 @@ struct MetricsPickerView: View {
             }
             .frame(maxWidth: CorbaseTheme.maxReadableWidth)
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
         .background(CorbaseTheme.canvas.ignoresSafeArea())
-        .navigationTitle(l10n.metricsTitle)
-        .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $searchText, prompt: l10n.searchPlaceholder)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button(l10n.all) {
-                    store.selectAllMetrics()
+        .safeAreaInset(edge: .bottom) {
+            if !isEmbeddedInSplit || isOnboarding {
+                CorbaseBottomActionBar {
+                    CorbasePrimaryButton(
+                        title: isOnboarding ? l10n.saveAndAllow : l10n.save,
+                        isEnabled: !isRequestingPermissions
+                    ) {
+                        Task { await handleSaveTap() }
+                    }
                 }
-                .foregroundStyle(CorbaseTheme.accent)
-                Button(l10n.reset) {
-                    store.resetMetrics()
-                }
-                .foregroundStyle(CorbaseTheme.textSecondary)
             }
         }
+        .navigationTitle(l10n.metricsTitle)
+        .navigationBarTitleDisplayMode(.inline)
         .alert(l10n.requestMissingPermsTitle, isPresented: $store.shouldPromptPermissionRefresh) {
             Button(l10n.requestNow) {
                 Task { await store.requestHealthKitPermissions(all: false) }
@@ -53,35 +62,50 @@ struct MetricsPickerView: View {
         }
     }
 
+    private var utilityRow: some View {
+        HStack(spacing: 8) {
+            Text(l10n.selectedCountSummary(selected: store.selectedMetricIDs.count, total: MetricCatalog.totalCount))
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(CorbaseTheme.textMuted)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            CorbaseSecondaryButton(title: l10n.all, height: 30) {
+                store.selectAllMetrics()
+            }
+            CorbaseSecondaryButton(title: l10n.reset, height: 30) {
+                store.resetMetrics()
+            }
+        }
+        .frame(minHeight: 36)
+        .padding(.horizontal, 2)
+    }
+
     private var gpxToggleCard: some View {
         let isShortRange = DateRangeValidator.shouldAutoEnableGPX(daysCount: max(1, store.estimatedDaysCount))
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(l10n.gpxLabel)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CorbaseTheme.textPrimary)
-                Text(isShortRange ? l10n.gpxHintOn : l10n.gpxHintOff)
-                    .font(.caption)
-                    .foregroundStyle(CorbaseTheme.textSecondary)
-            }
-            Spacer(minLength: 8)
-            Toggle(
-                "",
-                isOn: Binding(
-                    get: { store.includeGPX },
-                    set: { store.setIncludeGPXManually($0) }
+        return CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.gpxLabel)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                    Text(isShortRange ? l10n.gpxHintOn : l10n.gpxHintOff)
+                        .font(.caption)
+                        .foregroundStyle(CorbaseTheme.textSecondary)
+                }
+                Spacer(minLength: 8)
+                Toggle(
+                    "",
+                    isOn: Binding(
+                        get: { store.includeGPX },
+                        set: { store.setIncludeGPXManually($0) }
+                    )
                 )
-            )
-            .labelsHidden()
-            .tint(CorbaseTheme.accent)
+                .labelsHidden()
+                .tint(CorbaseTheme.accent)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(CorbaseTheme.card, in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusPanel, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: CorbaseTheme.radiusPanel, style: .continuous)
-                .strokeBorder(CorbaseTheme.border, lineWidth: 1)
-        )
     }
 
     private func categoryCard(_ category: MetricCategoryID, metrics: [MetricDefinition]) -> some View {
@@ -90,86 +114,98 @@ struct MetricsPickerView: View {
         let allOn = selectedCount == allCategoryMetrics.count && !allCategoryMetrics.isEmpty
         let isOpen = expandedCategories.contains(category) || !searchText.trimmingCharacters(in: .whitespaces).isEmpty
 
-        return VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Button {
-                    if expandedCategories.contains(category) {
-                        expandedCategories.remove(category)
-                    } else {
-                        expandedCategories.insert(category)
+        return CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Button {
+                        if expandedCategories.contains(category) {
+                            expandedCategories.remove(category)
+                        } else {
+                            expandedCategories.insert(category)
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(CorbaseTheme.textMuted)
+                                .rotationEffect(.degrees(isOpen ? 90 : 0))
+                            Text(l10n.categoryName(category))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(CorbaseTheme.textPrimary)
+                                .lineLimit(1)
+                            Text("\(selectedCount)/\(allCategoryMetrics.count)")
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(CorbaseTheme.textMuted)
+                            Spacer(minLength: 4)
+                        }
+                        .contentShape(Rectangle())
                     }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(CorbaseTheme.textMuted)
-                            .rotationEffect(.degrees(isOpen ? 90 : 0))
-                        Text(l10n.categoryName(category))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(CorbaseTheme.textPrimary)
-                            .lineLimit(1)
-                        Text("\(selectedCount)/\(allCategoryMetrics.count)")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(CorbaseTheme.textMuted)
-                        Spacer(minLength: 4)
-                    }
-                }
-                .buttonStyle(.plain)
+                    .buttonStyle(.plain)
 
-                Toggle(
-                    "",
-                    isOn: Binding(
-                        get: { allOn },
-                        set: { _ in store.toggleCategory(category) }
+                    Toggle(
+                        "",
+                        isOn: Binding(
+                            get: { allOn },
+                            set: { _ in store.toggleCategory(category) }
+                        )
                     )
-                )
-                .labelsHidden()
-                .tint(CorbaseTheme.accent)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+                    .labelsHidden()
+                    .tint(CorbaseTheme.accent)
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
 
-            if isOpen {
-                Divider().overlay(CorbaseTheme.border)
+                if isOpen {
+                    Divider().overlay(CorbaseTheme.border)
 
-                VStack(spacing: 0) {
-                    ForEach(Array(metrics.enumerated()), id: \.element.id) { idx, metric in
-                        let isSelected = store.selectedMetricIDs.contains(metric.id)
-                        Button {
-                            store.toggleMetric(metric.id)
-                        } label: {
-                            HStack(spacing: 10) {
-                                Text(metric.title(isRussian: l10n.isRussian))
-                                    .font(.caption)
-                                    .foregroundStyle(isSelected ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
-                                    .multilineTextAlignment(.leading)
-                                Spacer(minLength: 8)
-                                Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                                    .font(.body)
-                                    .foregroundStyle(isSelected ? CorbaseTheme.accent : CorbaseTheme.borderStrong)
+                    VStack(spacing: 0) {
+                        ForEach(Array(metrics.enumerated()), id: \.element.id) { idx, metric in
+                            let isSelected = store.selectedMetricIDs.contains(metric.id)
+                            Button {
+                                store.toggleMetric(metric.id)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text(metric.title(isRussian: l10n.isRussian))
+                                        .font(.subheadline)
+                                        .foregroundStyle(isSelected ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
+                                        .multilineTextAlignment(.leading)
+                                    Spacer(minLength: 8)
+                                    if isSelected {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 14, weight: .semibold))
+                                            .foregroundStyle(CorbaseTheme.accent)
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: CorbaseTheme.minTouchTarget)
+                                .contentShape(Rectangle())
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+                            .buttonStyle(.plain)
+                            .sensoryFeedback(.selection, trigger: isSelected)
 
-                        if idx < metrics.count - 1 {
-                            Divider()
-                                .overlay(CorbaseTheme.border)
-                                .padding(.leading, 14)
+                            if idx < metrics.count - 1 {
+                                Divider()
+                                    .overlay(CorbaseTheme.border)
+                                    .padding(.leading, 16)
+                            }
                         }
                     }
+                    .background(CorbaseTheme.canvas.opacity(0.6))
                 }
-                .background(CorbaseTheme.canvas)
             }
         }
-        .background(CorbaseTheme.card, in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusPanel, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: CorbaseTheme.radiusPanel, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: CorbaseTheme.radiusPanel, style: .continuous)
-                .strokeBorder(CorbaseTheme.border, lineWidth: 1)
-        )
+    }
+
+    private func handleSaveTap() async {
+        if isOnboarding {
+            isRequestingPermissions = true
+            defer { isRequestingPermissions = false }
+            await store.requestHealthKitPermissions(all: false, showConfirmationToast: false)
+            dismiss()
+            onOnboardingComplete?()
+        } else {
+            dismiss()
+        }
     }
 
     private func filteredMetrics(in category: MetricCategoryID) -> [MetricDefinition] {
