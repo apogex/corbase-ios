@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CorbaseBrandIcon: View {
     var size: CGFloat = 32
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Image("BrandIcon")
@@ -12,7 +13,15 @@ struct CorbaseBrandIcon: View {
             .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                    .strokeBorder(
+                        colorScheme == .dark ? CorbaseTheme.accent.opacity(0.28) : Color.black.opacity(0.08),
+                        lineWidth: 0.75
+                    )
+            )
+            .shadow(
+                color: colorScheme == .dark ? CorbaseTheme.accent.opacity(0.22) : .clear,
+                radius: 6,
+                y: 0
             )
     }
 }
