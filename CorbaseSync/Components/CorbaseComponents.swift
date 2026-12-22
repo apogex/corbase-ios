@@ -1,16 +1,18 @@
 import SwiftUI
 
 struct CorbaseBrandIcon: View {
-    var size: CGFloat = 28
+    var size: CGFloat = 32
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-            .fill(CorbaseTheme.accent)
+        Image("BrandIcon")
+            .resizable()
+            .interpolation(.high)
+            .scaledToFill()
             .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
             .overlay(
-                Image(systemName: "waveform.path.ecg")
-                    .font(.system(size: size * 0.5, weight: .bold))
-                    .foregroundStyle(CorbaseTheme.accentForeground)
+                RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
             )
     }
 }
