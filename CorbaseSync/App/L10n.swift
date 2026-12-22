@@ -68,13 +68,13 @@ struct L10n: Sendable {
     var onb2Desc: String {
         isRussian
             ? "Выберите, куда сохранять выгрузки, чтобы Corbase на компьютере забирал их автоматически."
-            : "Choose where to save exports so Corbase on your Mac picks them up automatically."
+            : "Choose where to save exports so Corbase on your computer picks them up automatically."
     }
     var onb2ICloud: String { "iCloud Drive · Corbase Sync" }
     var onb2ICloudSub: String {
         isRussian
-            ? "Автоматическая синхронизация с Corbase на Mac"
-            : "Automatic sync with Corbase on your Mac"
+            ? "Автоматическая синхронизация через iCloud Drive"
+            : "Automatic sync with Corbase via iCloud Drive"
     }
     var onb2CustomSub: String {
         isRussian
@@ -84,8 +84,8 @@ struct L10n: Sendable {
     var onb2Manual: String { isRussian ? "Отправлять вручную" : "Send manually" }
     var onb2ManualSub: String {
         isRussian
-            ? "Отправлять каждый архив через AirDrop или «Файлы»"
-            : "Send each export yourself via AirDrop or Files"
+            ? "Отправлять каждый архив через меню «Поделиться»"
+            : "Send each export yourself via the Share menu"
     }
     var onb2ChooseOther: String {
         isRussian
@@ -97,8 +97,8 @@ struct L10n: Sendable {
     var onb3Title: String { isRussian ? "Автовыгрузка" : "Auto-Export" }
     var onb3Desc: String {
         isRussian
-            ? "При открытии приложение берёт период с прошлой выгрузки (с перекрытием −1 день ради ночного сна и HRV)."
-            : "On open, exports since your last sync (with a −1 day overlap so overnight sleep and HRV are never missed)."
+            ? "Выберите, что должно происходить при открытии приложения."
+            : "Choose what happens when you open the app."
     }
     var autoOffTitle: String { isRussian ? "Только вручную" : "Manual only" }
     var autoOffSub: String {
@@ -143,6 +143,7 @@ struct L10n: Sendable {
             : ["Samples", "Sleep", "Workouts", "ZIP"]
     }
     var periodSection: String { isRussian ? "ПЕРИОД" : "RANGE" }
+    var dateRangeSection: String { isRussian ? "ДАТЫ" : "DATE RANGE" }
     var overlapShort: String { isRussian ? "−1д" : "−1d" }
     var daysShort: String { isRussian ? "дн." : "d" }
     var periodSinceLast: String { isRussian ? "С прошлого" : "Since last" }

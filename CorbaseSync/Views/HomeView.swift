@@ -15,6 +15,9 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 18) {
                 statusStrip
                 periodCard
+                if store.period == .custom {
+                    dateRangeCard
+                }
                 metricsRow
             }
             .frame(maxWidth: CorbaseTheme.maxReadableWidth, alignment: .leading)
@@ -67,11 +70,11 @@ struct HomeView: View {
     }
 
     private var brandHeader: some View {
-        HStack(spacing: 10) {
-            CorbaseBrandIcon(size: 28)
+        HStack(spacing: 11) {
+            CorbaseBrandIcon(size: 32)
             Text(l10n.appTitle)
-                .font(.system(size: 20, weight: .bold))
-                .tracking(-0.3)
+                .font(.system(size: 24, weight: .bold))
+                .tracking(-0.4)
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .fixedSize(horizontal: true, vertical: false)
         }
@@ -228,8 +231,8 @@ struct HomeView: View {
                                     Text(parts.start)
                                         .font(.subheadline.weight(.semibold).monospacedDigit())
                                         .foregroundStyle(CorbaseTheme.textPrimary)
-                                    Image(systemName: "arrow.right")
-                                        .font(.system(size: 11, weight: .semibold))
+                                    Text("\u{2013}")
+                                        .font(.subheadline.weight(.medium))
                                         .foregroundStyle(CorbaseTheme.textMuted)
                                     Text(parts.end)
                                         .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -275,10 +278,6 @@ struct HomeView: View {
                         periodButton(.thirtyDays)
                         periodButton(.custom, systemImage: "calendar")
                     }
-
-                    if store.period == .custom {
-                        customDatePickers
-                    }
                 }
                 .padding(16)
             }
@@ -321,57 +320,67 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    private var customDatePickers: some View {
+    private var dateRangeCard: some View {
         let now = Date()
         let maxStart = min(store.customEndDate, now)
         let minEnd = min(store.customStartDate, now)
 
-        return VStack(alignment: .leading, spacing: 0) {
-            Divider()
-                .overlay(CorbaseTheme.border)
-                .padding(.bottom, 4)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(l10n.dateRangeSection)
+                .font(.caption.weight(.semibold))
+                .tracking(0.8)
+                .foregroundStyle(CorbaseTheme.textMuted)
+                .padding(.horizontal, 4)
 
-            HStack {
-                Text(l10n.dateFrom)
-                    .font(.subheadline)
-                    .foregroundStyle(CorbaseTheme.textSecondary)
-                Spacer()
-                DatePicker(
-                    l10n.dateFrom,
-                    selection: Binding(
-                        get: { store.customStartDate },
-                        set: { store.updateCustomDates(start: $0, end: store.customEndDate) }
-                    ),
-                    in: ...maxStart,
-                    displayedComponents: .date
-                )
-                .labelsHidden()
-                .datePickerStyle(.compact)
-                .tint(CorbaseTheme.accent)
+            CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(l10n.dateFrom)
+                            .font(.body)
+                            .foregroundStyle(CorbaseTheme.textPrimary)
+                        Spacer()
+                        DatePicker(
+                            l10n.dateFrom,
+                            selection: Binding(
+                                get: { store.customStartDate },
+                                set: { store.updateCustomDates(start: $0, end: store.customEndDate) }
+                            ),
+                            in: ...maxStart,
+                            displayedComponents: .date
+                        )
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+                        .tint(CorbaseTheme.accent)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 54)
+
+                    Divider()
+                        .overlay(CorbaseTheme.border)
+                        .padding(.leading, 16)
+
+                    HStack {
+                        Text(l10n.dateTo)
+                            .font(.body)
+                            .foregroundStyle(CorbaseTheme.textPrimary)
+                        Spacer()
+                        DatePicker(
+                            l10n.dateTo,
+                            selection: Binding(
+                                get: { store.customEndDate },
+                                set: { store.updateCustomDates(start: store.customStartDate, end: $0) }
+                            ),
+                            in: minEnd...now,
+                            displayedComponents: .date
+                        )
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+                        .tint(CorbaseTheme.accent)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 54)
+                }
             }
-            .frame(minHeight: 44)
-
-            Divider().overlay(CorbaseTheme.border)
-
-            HStack {
-                Text(l10n.dateTo)
-                    .font(.subheadline)
-                    .foregroundStyle(CorbaseTheme.textSecondary)
-                Spacer()
-                DatePicker(
-                    l10n.dateTo,
-                    selection: Binding(
-                        get: { store.customEndDate },
-                        set: { store.updateCustomDates(start: store.customStartDate, end: $0) }
-                    ),
-                    in: minEnd...now,
-                    displayedComponents: .date
-                )
-                .labelsHidden()
-                .datePickerStyle(.compact)
-                .tint(CorbaseTheme.accent)
-            }
-            .frame(minHeight: 44)
 
             if case let .failure(error) = store.resolvedWindowResult {
                 HStack(spacing: 6) {
@@ -382,7 +391,7 @@ struct HomeView: View {
                         .font(.caption)
                         .foregroundStyle(CorbaseTheme.error)
                 }
-                .padding(.top, 6)
+                .padding(.horizontal, 4)
             }
         }
     }

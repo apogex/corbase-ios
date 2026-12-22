@@ -17,7 +17,6 @@ struct SettingsView: View {
                 autoExportSection
                 storageSection
                 appearanceSection
-                automationSection
                 permissionsSection
                 historySection
                 aboutSection
@@ -148,23 +147,6 @@ struct SettingsView: View {
                 }
             }
             .padding(16)
-        }
-    }
-
-    private var automationSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            sectionHeader(l10n.secAutomation)
-            CorbaseQuietTip(
-                title: l10n.shortcutsTitle,
-                bodyText: l10n.shortcutsSteps,
-                showTopDivider: false,
-                buttonTitle: l10n.shortcutsOpen,
-                onButtonTap: {
-                    if let url = URL(string: "shortcuts://") {
-                        openURL(url)
-                    }
-                }
-            )
         }
     }
 

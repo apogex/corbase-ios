@@ -257,12 +257,6 @@ struct OnboardingView: View {
                     store.autoExportMode = .ask
                 }
             }
-
-            CorbaseQuietTip(
-                title: l10n.shortcutTipTitle,
-                bodyText: l10n.shortcutTipBody
-            )
-            .padding(.top, 4)
         }
     }
 

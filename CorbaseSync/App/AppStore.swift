@@ -232,12 +232,16 @@ final class AppStore {
     func selectAllMetrics() {
         let allIDs = MetricCatalog.allMetricIDs
         selectedMetricIDs = allIDs
+        gpxManualOverride = false
+        includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: max(1, estimatedDaysCount))
         checkIfNewPermissionsNeeded(for: allIDs)
     }
 
     func resetMetrics() {
         hasCustomizedMetricsInOnboarding = true
         selectedMetricIDs = []
+        includeGPX = false
+        gpxManualOverride = true
     }
 
     private func checkIfNewPermissionsNeeded(for ids: Set<String>) {

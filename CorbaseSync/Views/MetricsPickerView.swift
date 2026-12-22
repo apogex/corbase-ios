@@ -8,7 +8,7 @@ struct MetricsPickerView: View {
     var onOnboardingComplete: (() -> Void)? = nil
 
     @State private var searchText = ""
-    @State private var expandedCategories: Set<MetricCategoryID> = [.heart, .activity]
+    @State private var expandedCategories: Set<MetricCategoryID> = []
     @State private var isRequestingPermissions = false
 
     @Environment(\.dismiss) private var dismiss
@@ -43,7 +43,7 @@ struct MetricsPickerView: View {
                 CorbaseBottomActionBar {
                     CorbasePrimaryButton(
                         title: isOnboarding ? l10n.saveAndAllow : l10n.save,
-                        isEnabled: !isRequestingPermissions
+                        isEnabled: !isRequestingPermissions && !(isOnboarding && store.selectedMetricIDs.isEmpty)
                     ) {
                         Task { await handleSaveTap() }
                     }
@@ -69,15 +69,38 @@ struct MetricsPickerView: View {
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            CorbaseSecondaryButton(title: l10n.all, height: 30) {
+            utilityButton(title: l10n.all) {
                 store.selectAllMetrics()
             }
-            CorbaseSecondaryButton(title: l10n.reset, height: 30) {
+            utilityButton(title: l10n.reset) {
                 store.resetMetrics()
             }
         }
-        .frame(minHeight: 36)
+        .frame(minHeight: 44)
         .padding(.horizontal, 2)
+    }
+
+    private func utilityButton(title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.footnote.weight(.medium))
+                .lineLimit(1)
+                .foregroundStyle(CorbaseTheme.textPrimary)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 64)
+                .frame(height: 38)
+                .background(
+                    CorbaseTheme.secondaryButtonBg,
+                    in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
+                        .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
+                )
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var gpxToggleCard: some View {
@@ -171,9 +194,13 @@ struct MetricsPickerView: View {
                                         .multilineTextAlignment(.leading)
                                     Spacer(minLength: 8)
                                     if isSelected {
-                                        Image(systemName: "checkmark")
-                                            .font(.system(size: 14, weight: .semibold))
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 20))
                                             .foregroundStyle(CorbaseTheme.accent)
+                                    } else {
+                                        Circle()
+                                            .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
+                                            .frame(width: 20, height: 20)
                                     }
                                 }
                                 .padding(.horizontal, 16)
