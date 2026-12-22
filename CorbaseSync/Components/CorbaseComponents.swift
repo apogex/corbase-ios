@@ -11,17 +11,10 @@ struct CorbaseBrandIcon: View {
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                    .strokeBorder(
-                        colorScheme == .dark ? CorbaseTheme.accent.opacity(0.28) : Color.black.opacity(0.08),
-                        lineWidth: 0.75
-                    )
-            )
             .shadow(
-                color: colorScheme == .dark ? CorbaseTheme.accent.opacity(0.22) : .clear,
+                color: colorScheme == .dark ? Color.orange.opacity(0.30) : CorbaseTheme.cardShadowBase.opacity(0.12),
                 radius: 6,
-                y: 0
+                y: 2
             )
     }
 }
