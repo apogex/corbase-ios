@@ -86,6 +86,10 @@ final class HealthKitExporter: @unchecked Sendable {
         let fm = FileManager.default
         let stageDir = fm.temporaryDirectory.appendingPathComponent("corbase-stage-\(UUID().uuidString)")
         try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
+        try? fm.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: stageDir.path
+        )
         defer { try? fm.removeItem(at: stageDir) }
 
         let samplesCSVURL = stageDir.appendingPathComponent("samples.csv")
@@ -93,13 +97,22 @@ final class HealthKitExporter: @unchecked Sendable {
 
         let hkCodes = MetricCatalog.hkCodes(for: selectedMetricIDs)
         let deviceTZ = TimeZone.current
+        var tzCache: [String: TimeZone] = [:]
         let chunks = DateRangeValidator.dateChunks(from: start, to: end, chunkDays: 90)
         let isMultiChunk = chunks.count > 1
 
-        let quantityCodes = hkCodes.filter { $0.hasPrefix("HKQuantityTypeIdentifier") }.sorted()
-        let categoryCodes = hkCodes.filter {
-            $0.hasPrefix("HKCategoryTypeIdentifier") && $0 != "HKCategoryTypeIdentifierSleepAnalysis"
-        }.sorted()
+        let quantitySpecs: [(String, QuantityTypeSpec)] = hkCodes
+            .filter { $0.hasPrefix("HKQuantityTypeIdentifier") }
+            .sorted()
+            .compactMap { code in
+                HealthKitCatalog.quantityType(for: code).map { (code, $0) }
+            }
+        let categorySpecs: [(String, HKCategoryType)] = hkCodes
+            .filter { $0.hasPrefix("HKCategoryTypeIdentifier") && $0 != "HKCategoryTypeIdentifierSleepAnalysis" }
+            .sorted()
+            .compactMap { code in
+                HealthKitCatalog.categoryType(for: code).map { (code, $0) }
+            }
 
         // Phase 0: Quantity & non-sleep Category samples streamed to disk in 90-day chunks
         progress(0, 0.05)
@@ -108,6 +121,7 @@ final class HealthKitExporter: @unchecked Sendable {
         var sampleCount = 0
 
         for (chunkIdx, chunk) in chunks.enumerated() {
+            try Task.checkCancellation()
             let isLastChunk = chunkIdx == chunks.count - 1
             let predEnd = isMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
             let predicate = HKQuery.predicateForSamples(
@@ -116,29 +130,32 @@ final class HealthKitExporter: @unchecked Sendable {
                 options: isMultiChunk ? .strictStartDate : []
             )
 
-            for code in quantityCodes {
-                guard let spec = HealthKitCatalog.quantityType(for: code) else { continue }
+            for (code, spec) in quantitySpecs {
                 let fetched = try await queryQuantitySamples(spec: spec, predicate: predicate)
                 try autoreleasepool {
                     var block = ""
-                    block.reserveCapacity(min(fetched.count * 128, 256 * 1024))
+                    block.reserveCapacity(min(fetched.count * 100, 128 * 1024))
                     for sample in fetched {
-                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
+                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ, cache: &tzCache)
+                        let startISO = ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz)
+                        let endISO = sample.endDate == sample.startDate
+                            ? startISO
+                            : ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz)
                         var val = sample.quantity.doubleValue(for: spec.unit)
                         if spec.scaleToPercent {
                             val *= 100.0
                         }
                         let row = SampleRow(
                             metricCode: code,
-                            startAt: ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz),
-                            endAt: ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz),
+                            startAt: startISO,
+                            endAt: endISO,
                             valueNum: val,
                             valueText: "",
                             unit: spec.unitLabel,
                             sourceName: sample.sourceRevision.source.name,
                             device: formatDevice(sample.device)
                         )
-                        block.append(CSVWriter.formatSampleRow(row))
+                        CSVWriter.appendSampleRow(row, to: &block)
                         sampleCount += 1
                         if block.utf8.count >= 64 * 1024 {
                             try samplesWriter.append(block)
@@ -151,15 +168,16 @@ final class HealthKitExporter: @unchecked Sendable {
                 }
             }
 
-            for code in categoryCodes {
-                guard let cType = HealthKitCatalog.categoryType(for: code) else { continue }
+            for (code, cType) in categorySpecs {
                 let fetched = try await queryCategorySamples(type: cType, predicate: predicate)
                 try autoreleasepool {
                     var block = ""
                     for sample in fetched {
-                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
+                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ, cache: &tzCache)
                         let startISO = ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz)
-                        let endISO = ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz)
+                        let endISO = sample.endDate == sample.startDate
+                            ? startISO
+                            : ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz)
                         let row: SampleRow
                         if code == "HKCategoryTypeIdentifierMindfulSession" {
                             let minutes = max(0, sample.endDate.timeIntervalSince(sample.startDate) / 60.0)
@@ -185,7 +203,7 @@ final class HealthKitExporter: @unchecked Sendable {
                                 device: formatDevice(sample.device)
                             )
                         }
-                        block.append(CSVWriter.formatSampleRow(row))
+                        CSVWriter.appendSampleRow(row, to: &block)
                         sampleCount += 1
                         if block.utf8.count >= 64 * 1024 {
                             try samplesWriter.append(block)
@@ -212,6 +230,7 @@ final class HealthKitExporter: @unchecked Sendable {
         if hkCodes.contains("HKCategoryTypeIdentifierSleepAnalysis"),
            let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) {
             for (chunkIdx, chunk) in chunks.enumerated() {
+                try Task.checkCancellation()
                 let isLastChunk = chunkIdx == chunks.count - 1
                 let predEnd = isMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
                 let predicate = HKQuery.predicateForSamples(
@@ -224,14 +243,18 @@ final class HealthKitExporter: @unchecked Sendable {
                     var block = ""
                     for sample in fetched {
                         guard let stage = HealthKitCatalog.sleepStage(from: sample.value) else { continue }
-                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
+                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ, cache: &tzCache)
+                        let startISO = ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz)
+                        let endISO = sample.endDate == sample.startDate
+                            ? startISO
+                            : ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz)
                         let row = SleepRow(
-                            startAt: ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz),
-                            endAt: ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz),
+                            startAt: startISO,
+                            endAt: endISO,
                             stage: stage,
                             sourceName: sample.sourceRevision.source.name
                         )
-                        block.append(CSVWriter.formatSleepRow(row))
+                        CSVWriter.appendSleepRow(row, to: &block)
                         sleepCount += 1
                         if block.utf8.count >= 64 * 1024 {
                             try sleepWriter.append(block)
@@ -258,6 +281,7 @@ final class HealthKitExporter: @unchecked Sendable {
 
         if hkCodes.contains("HKWorkoutTypeIdentifier") {
             for (chunkIdx, chunk) in chunks.enumerated() {
+                try Task.checkCancellation()
                 let isLastChunk = chunkIdx == chunks.count - 1
                 let predEnd = isMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
                 let predicate = HKQuery.predicateForSamples(
@@ -269,7 +293,7 @@ final class HealthKitExporter: @unchecked Sendable {
                 for workout in workouts {
                     let uuid = workout.uuid.uuidString
                     guard seenWorkoutIDs.insert(uuid).inserted else { continue }
-                    let tz = sampleTimeZone(from: workout.metadata, fallback: deviceTZ)
+                    let tz = sampleTimeZone(from: workout.metadata, fallback: deviceTZ, cache: &tzCache)
                     var routeFile: String?
                     if includeGPX {
                         let pts = try await queryWorkoutRoutePoints(for: workout)
@@ -612,9 +636,20 @@ final class HealthKitExporter: @unchecked Sendable {
         }
     }
 
-    private func sampleTimeZone(from metadata: [String: Any]?, fallback: TimeZone) -> TimeZone {
-        let tzName = metadata?[HKMetadataKeyTimeZone] as? String
-        return ISO8601OffsetFormatter.resolveTimeZone(identifier: tzName)
+    private func sampleTimeZone(
+        from metadata: [String: Any]?,
+        fallback: TimeZone,
+        cache: inout [String: TimeZone]
+    ) -> TimeZone {
+        guard let tzName = metadata?[HKMetadataKeyTimeZone] as? String, !tzName.isEmpty else {
+            return fallback
+        }
+        if let cached = cache[tzName] {
+            return cached
+        }
+        let resolved = ISO8601OffsetFormatter.resolveTimeZone(identifier: tzName, fallback: fallback)
+        cache[tzName] = resolved
+        return resolved
     }
 
     private func formatDevice(_ device: HKDevice?) -> String? {

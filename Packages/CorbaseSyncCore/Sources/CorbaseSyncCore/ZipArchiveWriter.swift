@@ -1,10 +1,11 @@
 import Foundation
 import zlib
 
-public enum ZipWriterError: Error, Sendable {
+public enum ZipWriterError: Error, Equatable, Sendable {
     case compressionFailed(Int32)
     case entryTooLarge
     case archiveTooLarge
+    case invalidEntryPath
 }
 
 /// Minimal pure-Swift + `zlib` ZIP archive writer with deflate compression and UTF-8 filenames.
@@ -34,7 +35,7 @@ public final class ZipArchiveWriter {
             throw ZipWriterError.archiveTooLarge
         }
 
-        let normalizedPath = path.replacingOccurrences(of: "\\", with: "/")
+        let normalizedPath = try ZipArchiveWriter.sanitizeEntryPath(path)
         let nameData = Data(normalizedPath.utf8)
         let checksum = computeCRC32(data)
         let (dosTime, dosDate) = Self.dosTimestamp(from: modifiedAt)
@@ -196,6 +197,20 @@ public final class ZipArchiveWriter {
         return output
     }
 
+    fileprivate static func sanitizeEntryPath(_ path: String) throws -> String {
+        let normalized = path.replacingOccurrences(of: "\\", with: "/")
+        guard !normalized.isEmpty,
+              !normalized.hasPrefix("/"),
+              !normalized.utf8.contains(0) else {
+            throw ZipWriterError.invalidEntryPath
+        }
+        let segments = normalized.split(separator: "/", omittingEmptySubsequences: false)
+        guard !segments.contains("..") else {
+            throw ZipWriterError.invalidEntryPath
+        }
+        return normalized
+    }
+
     fileprivate static func dosTimestamp(from date: Date) -> (UInt16, UInt16) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
@@ -253,7 +268,7 @@ public final class StreamingZipArchiveWriter {
             throw ZipWriterError.archiveTooLarge
         }
 
-        let normalizedPath = path.replacingOccurrences(of: "\\", with: "/")
+        let normalizedPath = try ZipArchiveWriter.sanitizeEntryPath(path)
         let nameData = Data(normalizedPath.utf8)
         let checksum = computeCRC32(data)
         let (dosTime, dosDate) = ZipArchiveWriter.dosTimestamp(from: modifiedAt)
@@ -331,7 +346,7 @@ public final class StreamingZipArchiveWriter {
         let readHandle = try FileHandle(forReadingFrom: fileURL)
         defer { try? readHandle.close() }
 
-        let normalizedPath = path.replacingOccurrences(of: "\\", with: "/")
+        let normalizedPath = try ZipArchiveWriter.sanitizeEntryPath(path)
         let nameData = Data(normalizedPath.utf8)
         let (dosTime, dosDate) = ZipArchiveWriter.dosTimestamp(from: modifiedAt)
         let headerOffset = currentOffset

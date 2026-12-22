@@ -399,10 +399,7 @@ struct L10n: Sendable {
 
     func todayLabel(for date: Date, now: Date = Date()) -> String {
         let cal = Calendar.current
-        let timeFmt = DateFormatter()
-        timeFmt.locale = locale
-        timeFmt.dateFormat = "HH:mm"
-        let timeStr = timeFmt.string(from: date)
+        let timeStr = DateFormatterCache.shared.string(from: date, format: "HH:mm", localeIdentifier: locale.identifier)
         if cal.isDate(date, inSameDayAs: now) {
             return isRussian ? "Сегодня, \(timeStr)" : "Today, \(timeStr)"
         }
@@ -410,30 +407,45 @@ struct L10n: Sendable {
            cal.isDate(date, inSameDayAs: yesterday) {
             return isRussian ? "Вчера, \(timeStr)" : "Yesterday, \(timeStr)"
         }
-        let dateFmt = DateFormatter()
-        dateFmt.locale = locale
-        dateFmt.dateFormat = "d MMM, HH:mm"
-        return dateFmt.string(from: date)
+        return DateFormatterCache.shared.string(from: date, format: "d MMM, HH:mm", localeIdentifier: locale.identifier)
     }
 
     func shortDate(_ date: Date, includeYear: Bool = false) -> String {
-        let fmt = DateFormatter()
-        fmt.locale = locale
-        fmt.dateFormat = includeYear ? "d MMM yyyy" : "d MMM"
-        return fmt.string(from: date)
+        let format = includeYear ? "d MMM yyyy" : "d MMM"
+        return DateFormatterCache.shared.string(from: date, format: format, localeIdentifier: locale.identifier)
     }
 
     func pickerDate(_ date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.locale = locale
-        fmt.dateFormat = "dd MMM yyyy"
-        return fmt.string(from: date).replacingOccurrences(of: ".", with: "")
+        DateFormatterCache.shared
+            .string(from: date, format: "dd MMM yyyy", localeIdentifier: locale.identifier)
+            .replacingOccurrences(of: ".", with: "")
     }
 
     func shortDateTime(_ date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.locale = locale
-        fmt.dateFormat = "d MMM, HH:mm"
-        return fmt.string(from: date)
+        DateFormatterCache.shared.string(from: date, format: "d MMM, HH:mm", localeIdentifier: locale.identifier)
+    }
+}
+
+private final class DateFormatterCache: @unchecked Sendable {
+    static let shared = DateFormatterCache()
+
+    private let lock = NSLock()
+    private var formatters: [String: DateFormatter] = [:]
+
+    func string(from date: Date, format: String, localeIdentifier: String) -> String {
+        let key = "\(localeIdentifier)|\(format)"
+        lock.lock()
+        defer { lock.unlock() }
+        let formatter: DateFormatter
+        if let existing = formatters[key] {
+            formatter = existing
+        } else {
+            let created = DateFormatter()
+            created.locale = Locale(identifier: localeIdentifier)
+            created.dateFormat = format
+            formatters[key] = created
+            formatter = created
+        }
+        return formatter.string(from: date)
     }
 }

@@ -96,7 +96,20 @@ enum SyncFolderManager {
             if !fm.fileExists(atPath: docsURL.path) {
                 try fm.createDirectory(at: docsURL, withIntermediateDirectories: true)
             }
-            return try atomicCopyAndRename(sourceURL: sourceURL, into: docsURL, filename: filename)
+            let finalURL = docsURL.appendingPathComponent(filename)
+            var coordError: NSError?
+            var writeError: Error?
+            let coordinator = NSFileCoordinator()
+            coordinator.coordinate(writingItemAt: finalURL, options: .forReplacing, error: &coordError) { _ in
+                do {
+                    _ = try atomicCopyAndRename(sourceURL: sourceURL, into: docsURL, filename: filename)
+                } catch {
+                    writeError = error
+                }
+            }
+            if let coordError { throw coordError }
+            if let writeError { throw writeError }
+            return finalURL
 
         case .customFolder:
             guard let bookmarkData = defaults.data(forKey: bookmarkKey) else {
@@ -163,7 +176,38 @@ enum SyncFolderManager {
             try fm.removeItem(at: finalDestURL)
         }
         try fm.moveItem(at: tempDestURL, to: finalDestURL)
+        applyFileProtection(to: finalDestURL)
         return finalDestURL
+    }
+
+    static func applyFileProtection(to url: URL) {
+        try? FileManager.default.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: url.path
+        )
+    }
+
+    static func purgeOrphanedTempExports(excluding activeURL: URL? = nil) {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory
+        guard let items = try? fm.contentsOfDirectory(
+            at: tmp,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else {
+            return
+        }
+        let activePath = activeURL?.standardizedFileURL.path
+        for item in items {
+            let name = item.lastPathComponent
+            let isExportTemp = (name.hasPrefix("corbase-") && name.hasSuffix(".zip"))
+                || name.hasPrefix("corbase-stage-")
+            guard isExportTemp else { continue }
+            if let activePath, item.standardizedFileURL.path == activePath {
+                continue
+            }
+            try? fm.removeItem(at: item)
+        }
     }
 
     private static func makeDisplayName(for url: URL) -> String {

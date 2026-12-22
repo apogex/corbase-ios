@@ -415,4 +415,91 @@ struct CorbaseSyncCoreTests {
             try data.write(to: URL(fileURLWithPath: outPath))
         }
     }
+
+    @Test("ISO-8601 fast formatter matches Gregorian Calendar across DST, negative, half-hour, and leap dates")
+    func iso8601FormatterParity() {
+        let zones = [
+            TimeZone(secondsFromGMT: 0)!,
+            TimeZone(identifier: "Europe/Berlin")!,
+            TimeZone(identifier: "America/New_York")!,
+            TimeZone(identifier: "Asia/Kolkata")!,
+        ]
+        let dates = [
+            Date(timeIntervalSince1970: 1_709_164_800.9), // 2024-02-29T00:00:00.9Z (leap day)
+            Date(timeIntervalSince1970: 1_719_792_000.25), // 2024-07-01T00:00:00.25Z (summer DST)
+            Date(timeIntervalSince1970: 1_734_687_660.0), // 2024-12-20T09:41:00Z (winter)
+            Date(timeIntervalSince1970: 1_766_440_800.7), // 2025-12-22T22:00:00.7Z
+        ]
+        for tz in zones {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = tz
+            for date in dates {
+                let comps = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+                let offset = tz.secondsFromGMT(for: date)
+                let sign = offset >= 0 ? "+" : "-"
+                let absOff = abs(offset)
+                let expected = String(
+                    format: "%04d-%02d-%02dT%02d:%02d:%02d%@%02d:%02d",
+                    comps.year!, comps.month!, comps.day!,
+                    comps.hour!, comps.minute!, comps.second!,
+                    sign, absOff / 3600, (absOff % 3600) / 60
+                )
+                #expect(ISO8601OffsetFormatter.string(from: date, timeZone: tz) == expected)
+                let expectedDay = String(format: "%04d-%02d-%02d", comps.year!, comps.month!, comps.day!)
+                #expect(ISO8601OffsetFormatter.dayString(from: date, timeZone: tz) == expectedDay)
+            }
+        }
+    }
+
+    @Test("ZIP writers reject path traversal, absolute paths, NUL bytes, and empty paths")
+    func zipWritersRejectInvalidPaths() throws {
+        let badPaths = ["", "/etc/passwd", "../escape.txt", "routes/../../evil.gpx", "bad\0name.csv", "..\\win.txt"]
+        let memWriter = ZipArchiveWriter()
+        let outURL = FileManager.default.temporaryDirectory.appendingPathComponent("corbase-sec-\(UUID().uuidString).zip")
+        defer { try? FileManager.default.removeItem(at: outURL) }
+        let streamWriter = try StreamingZipArchiveWriter(outputURL: outURL)
+        let dummyFile = FileManager.default.temporaryDirectory.appendingPathComponent("corbase-sec-\(UUID().uuidString).csv")
+        try Data("a,b\n".utf8).write(to: dummyFile)
+        defer { try? FileManager.default.removeItem(at: dummyFile) }
+
+        for bad in badPaths {
+            #expect(throws: ZipWriterError.invalidEntryPath) {
+                try memWriter.addEntry(path: bad, data: Data("x".utf8))
+            }
+            #expect(throws: ZipWriterError.invalidEntryPath) {
+                try streamWriter.addEntry(path: bad, data: Data("x".utf8))
+            }
+            #expect(throws: ZipWriterError.invalidEntryPath) {
+                try streamWriter.addEntry(path: bad, fileURL: dummyFile)
+            }
+        }
+        try streamWriter.finalize()
+    }
+
+    @Test("CSVWriter handles edge numbers, escaping, and high-throughput streaming appends")
+    func csvWriterEdgeCasesAndThroughput() {
+        #expect(CSVWriter.formatNumber(nil) == "")
+        #expect(CSVWriter.formatNumber(.nan) == "")
+        #expect(CSVWriter.formatNumber(.infinity) == "")
+        #expect(CSVWriter.formatNumber(0.0) == "0")
+        #expect(CSVWriter.formatNumber(-42.0) == "-42")
+        #expect(CSVWriter.formatNumber(98.5) == "98.5")
+
+        var out = ""
+        out.reserveCapacity(50_000 * 96)
+        let sample = SampleRow(
+            metricCode: "HKQuantityTypeIdentifierHeartRate",
+            startAt: "2026-12-22T10:00:00+01:00",
+            endAt: "2026-12-22T10:00:00+01:00",
+            valueNum: 64.0,
+            valueText: "",
+            unit: "bpm",
+            sourceName: "Watch",
+            device: "Device"
+        )
+        for _ in 0..<50_000 {
+            CSVWriter.appendSampleRow(sample, to: &out)
+        }
+        #expect(out.utf8.count == 50_000 * CSVWriter.formatSampleRow(sample).utf8.count)
+    }
 }

@@ -363,6 +363,15 @@ final class AppStore {
         exportHistory = Self.loadHistory(defaults: defaults)
         lastSuccessfulExportAt = defaults.object(forKey: Self.lastExportKey) as? Date
 
+        if case .running = phase {
+            // Keep active staging files untouched
+        } else {
+            let activeURL = pendingResult?.archive.fileURL
+            Task.detached(priority: .background) {
+                SyncFolderManager.purgeOrphanedTempExports(excluding: activeURL)
+            }
+        }
+
         guard autoExportMode != .off else { return }
         if DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
             phase = .fresh
@@ -379,12 +388,17 @@ final class AppStore {
     }
 
     func startExport(auto: Bool, force: Bool) async {
+        if case .running = phase { return }
         guard !selectedMetricIDs.isEmpty else { return }
 
         if auto && !force && DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
             phase = .fresh
             return
         }
+
+        cleanupPendingFile()
+        pendingResult = nil
+        phase = .running(stepIndex: 0, progress: 0.02)
 
         UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = false }
@@ -418,6 +432,7 @@ final class AppStore {
                 }
             }
 
+            SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
             pendingResult = result
             if auto && autoExportMode == .save && hasSyncFolder {
                 await savePendingToSyncFolder()
@@ -496,6 +511,9 @@ final class AppStore {
         }
         let dest = (activityName?.isEmpty == false) ? activityName! : "Share Sheet"
         recordSuccessfulExport(result: result, destination: dest)
+        cleanupPendingFile()
+        pendingResult = nil
+        phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
         showToast(l10n.toastShared)
     }
 

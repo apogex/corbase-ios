@@ -9,10 +9,27 @@ public enum CSVWriter {
         return value
     }
 
+    public static func appendEscaped(_ value: String, to out: inout String) {
+        if value.utf8.contains(where: { $0 == 0x2C || $0 == 0x22 || $0 == 0x0A || $0 == 0x0D }) {
+            out.append("\"")
+            for ch in value {
+                if ch == "\"" {
+                    out.append("\"\"")
+                } else {
+                    out.append(ch)
+                }
+            }
+            out.append("\"")
+        } else {
+            out.append(value)
+        }
+    }
+
     public static func formatNumber(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "" }
-        if abs(value.rounded() - value) < 1e-9, abs(value) < 1e12 {
-            return String(format: "%.0f", value)
+        let rounded = value.rounded()
+        if abs(rounded - value) < 1e-9, abs(rounded) < 1e12 {
+            return String(Int64(rounded))
         }
         let formatted = String(format: "%.6f", value)
         var end = formatted.endIndex
@@ -29,58 +46,99 @@ public enum CSVWriter {
     public static let sleepHeader = "start_at,end_at,stage,source_name\n"
     public static let activitySummariesHeader = "day,active_energy,active_goal,exercise_min,exercise_goal,stand_hours,stand_goal\n"
 
+    public static func appendSampleRow(_ row: SampleRow, to out: inout String) {
+        appendEscaped(row.metricCode, to: &out)
+        out.append(",")
+        appendEscaped(row.startAt, to: &out)
+        out.append(",")
+        appendEscaped(row.endAt, to: &out)
+        out.append(",")
+        out.append(formatNumber(row.valueNum))
+        out.append(",")
+        appendEscaped(row.valueText, to: &out)
+        out.append(",")
+        appendEscaped(row.unit, to: &out)
+        out.append(",")
+        appendEscaped(row.sourceName, to: &out)
+        out.append(",")
+        if let device = row.device {
+            appendEscaped(device, to: &out)
+        }
+        out.append("\n")
+    }
+
+    public static func appendSleepRow(_ row: SleepRow, to out: inout String) {
+        appendEscaped(row.startAt, to: &out)
+        out.append(",")
+        appendEscaped(row.endAt, to: &out)
+        out.append(",")
+        out.append(row.stage.rawValue)
+        out.append(",")
+        appendEscaped(row.sourceName, to: &out)
+        out.append("\n")
+    }
+
+    public static func appendActivitySummaryRow(_ row: ActivitySummaryRow, to out: inout String) {
+        appendEscaped(row.day, to: &out)
+        out.append(",")
+        out.append(formatNumber(row.activeEnergy))
+        out.append(",")
+        out.append(formatNumber(row.activeGoal))
+        out.append(",")
+        out.append(formatNumber(row.exerciseMin))
+        out.append(",")
+        out.append(formatNumber(row.exerciseGoal))
+        out.append(",")
+        out.append(formatNumber(row.standHours))
+        out.append(",")
+        out.append(formatNumber(row.standGoal))
+        out.append("\n")
+    }
+
     public static func formatSampleRow(_ row: SampleRow) -> String {
-        let fields = [
-            row.metricCode,
-            row.startAt,
-            row.endAt,
-            formatNumber(row.valueNum),
-            row.valueText,
-            row.unit,
-            row.sourceName,
-            row.device ?? "",
-        ]
-        return fields.map(escapeField).joined(separator: ",") + "\n"
+        var out = ""
+        out.reserveCapacity(128)
+        appendSampleRow(row, to: &out)
+        return out
     }
 
     public static func formatSleepRow(_ row: SleepRow) -> String {
-        let fields = [row.startAt, row.endAt, row.stage.rawValue, row.sourceName]
-        return fields.map(escapeField).joined(separator: ",") + "\n"
+        var out = ""
+        out.reserveCapacity(96)
+        appendSleepRow(row, to: &out)
+        return out
     }
 
     public static func formatActivitySummaryRow(_ row: ActivitySummaryRow) -> String {
-        let fields = [
-            row.day,
-            formatNumber(row.activeEnergy),
-            formatNumber(row.activeGoal),
-            formatNumber(row.exerciseMin),
-            formatNumber(row.exerciseGoal),
-            formatNumber(row.standHours),
-            formatNumber(row.standGoal),
-        ]
-        return fields.map(escapeField).joined(separator: ",") + "\n"
+        var out = ""
+        out.reserveCapacity(64)
+        appendActivitySummaryRow(row, to: &out)
+        return out
     }
 
     public static func makeSamplesCSV(rows: [SampleRow]) -> Data {
         var result = samplesHeader
+        result.reserveCapacity(samplesHeader.utf8.count + rows.count * 96)
         for row in rows {
-            result.append(formatSampleRow(row))
+            appendSampleRow(row, to: &result)
         }
         return Data(result.utf8)
     }
 
     public static func makeSleepCSV(rows: [SleepRow]) -> Data {
         var result = sleepHeader
+        result.reserveCapacity(sleepHeader.utf8.count + rows.count * 64)
         for row in rows {
-            result.append(formatSleepRow(row))
+            appendSleepRow(row, to: &result)
         }
         return Data(result.utf8)
     }
 
     public static func makeActivitySummariesCSV(rows: [ActivitySummaryRow]) -> Data {
         var result = activitySummariesHeader
+        result.reserveCapacity(activitySummariesHeader.utf8.count + rows.count * 48)
         for row in rows {
-            result.append(formatActivitySummaryRow(row))
+            appendActivitySummaryRow(row, to: &result)
         }
         return Data(result.utf8)
     }
