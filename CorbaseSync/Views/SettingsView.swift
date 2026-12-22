@@ -250,7 +250,7 @@ struct SettingsView: View {
                 }
             }
 
-            Text(l10n.aboutFooter)
+            Text(l10n.aboutFooter(version: store.appVersionString))
                 .font(.caption2)
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .multilineTextAlignment(.center)

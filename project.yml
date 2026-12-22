@@ -33,8 +33,28 @@ targets:
           - "Resources/CorbaseSync.entitlements"
     info:
       path: CorbaseSync/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Corbase Sync
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations:
+          - en
+          - ru
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        NSHealthShareUsageDescription: "Corbase Sync reads your selected Apple Health metrics only to create a local export archive that you save or share to your own computer. No data is sent to any external server."
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     entitlements:
       path: CorbaseSync/Resources/CorbaseSync.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     dependencies:
       - package: CorbaseSyncCore
         product: CorbaseSyncCore

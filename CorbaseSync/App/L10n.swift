@@ -247,10 +247,10 @@ struct L10n: Sendable {
     var privacyPolicy: String { "Privacy Policy" }
     var rateApp: String { isRussian ? "Оценить в App Store" : "Rate on the App Store" }
     var websiteLabel: String { isRussian ? "Сайт corbase.app" : "corbase.app" }
-    var aboutFooter: String {
+    func aboutFooter(version: String) -> String {
         isRussian
-            ? "Corbase Sync v1.0.0 (1) · Только локальный экспорт. Не является медицинским прибором."
-            : "Corbase Sync v1.0.0 (1) · Local export only. Not a medical device."
+            ? "Corbase Sync v\(version) · Только локальный экспорт. Не является медицинским прибором."
+            : "Corbase Sync v\(version) · Local export only. Not a medical device."
     }
 
     var privacyURL: URL {
