@@ -245,4 +245,162 @@ struct CorbaseSyncCoreTests {
             #expect(!MetricCatalog.metrics(in: cat).isEmpty)
         }
     }
+
+    @Test("Ninety-day and All-Time windows plus dateChunks cover multi-year spans cleanly")
+    func ninetyDaysAllTimeAndChunks() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = berlinTZ
+        let now = makeDate(2026, 12, 22, 18, 0, 0)
+
+        let qRes = DateRangeValidator.resolveWindow(
+            period: .ninetyDays,
+            lastSuccessfulExportAt: nil,
+            customStart: now,
+            customEnd: now,
+            now: now,
+            calendar: cal
+        )
+        guard case let .success(qWin) = qRes else {
+            Issue.record("Expected 90d window")
+            return
+        }
+        #expect(qWin.daysCount == 90)
+        #expect(!qWin.isOverlap)
+        #expect(!qWin.isAllTime)
+        #expect(!DateRangeValidator.shouldAutoEnableGPX(daysCount: qWin.daysCount))
+
+        let earliest = makeDate(2022, 5, 10, 8, 30, 0)
+        let allRes = DateRangeValidator.resolveWindow(
+            period: .allTime,
+            lastSuccessfulExportAt: nil,
+            customStart: now,
+            customEnd: now,
+            earliestHealthSampleDate: earliest,
+            now: now,
+            calendar: cal
+        )
+        guard case let .success(allWin) = allRes else {
+            Issue.record("Expected all-time window")
+            return
+        }
+        #expect(allWin.isAllTime)
+        #expect(allWin.start == cal.startOfDay(for: earliest))
+        let chunks = DateRangeValidator.dateChunks(from: allWin.start, to: allWin.end, chunkDays: 90, calendar: cal)
+        #expect(chunks.count > 1)
+        #expect(chunks.first?.start == allWin.start)
+        #expect(chunks.last?.end == allWin.end)
+        for idx in 0..<(chunks.count - 1) {
+            #expect(chunks[idx].end == chunks[idx + 1].start)
+        }
+
+        let fallbackRes = DateRangeValidator.resolveWindow(
+            period: .allTime,
+            lastSuccessfulExportAt: nil,
+            customStart: now,
+            customEnd: now,
+            earliestHealthSampleDate: nil,
+            now: now,
+            calendar: cal
+        )
+        guard case let .success(fallbackWin) = fallbackRes else {
+            Issue.record("Expected all-time fallback window")
+            return
+        }
+        #expect(fallbackWin.isAllTime)
+        #expect(fallbackWin.start == DateRangeValidator.allTimeFallbackStart)
+    }
+
+    @Test("Streamed archive builder produces valid ZIP from disk-backed CSV files")
+    func streamedArchiveBuilderCreatesValidZip() throws {
+        let fm = FileManager.default
+        let stageDir = fm.temporaryDirectory.appendingPathComponent("corbase-core-test-\(UUID().uuidString)")
+        try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: stageDir) }
+
+        let samplesURL = stageDir.appendingPathComponent("samples.csv")
+        let sleepURL = stageDir.appendingPathComponent("sleep.csv")
+
+        var samplesText = CSVWriter.samplesHeader
+        for i in 0..<500 {
+            samplesText.append(
+                CSVWriter.formatSampleRow(
+                    SampleRow(
+                        metricCode: "HKQuantityTypeIdentifierHeartRate",
+                        startAt: "2026-12-20T06:00:00+01:00",
+                        endAt: "2026-12-20T06:00:00+01:00",
+                        valueNum: Double(55 + (i % 40)),
+                        valueText: "",
+                        unit: "count/min",
+                        sourceName: "Apple Watch",
+                        device: "Watch"
+                    )
+                )
+            )
+        }
+        try Data(samplesText.utf8).write(to: samplesURL)
+
+        var sleepText = CSVWriter.sleepHeader
+        sleepText.append(
+            CSVWriter.formatSleepRow(
+                SleepRow(
+                    startAt: "2026-12-20T01:00:00+01:00",
+                    endAt: "2026-12-20T02:15:00+01:00",
+                    stage: .deep,
+                    sourceName: "Apple Watch"
+                )
+            )
+        )
+        try Data(sleepText.utf8).write(to: sleepURL)
+
+        let exportedAt = makeDate(2026, 12, 22, 22, 0, 0)
+        let streamed = StreamedExportFiles(
+            appVersion: "1.0.0",
+            exportedAt: exportedAt,
+            rangeStart: makeDate(2025, 1, 1, 0, 0, 0),
+            rangeEnd: exportedAt,
+            deviceTimeZone: berlinTZ,
+            counts: ExportCounts(samples: 500, sleep: 1, workouts: 1, activitySummaries: 1, routes: 1),
+            samplesCSVURL: samplesURL,
+            sleepCSVURL: sleepURL,
+            workouts: [
+                WorkoutExportRecord(
+                    uuid: "STREAM-TEST-1",
+                    activityType: "HKWorkoutActivityTypeRunning",
+                    startAt: "2026-12-20T07:00:00+01:00",
+                    endAt: "2026-12-20T07:30:00+01:00",
+                    durationMin: 30.0,
+                    routeFile: "routes/workout_STREAM-TEST-1.gpx",
+                    sourceName: "Apple Watch"
+                ),
+            ],
+            activitySummaries: [
+                ActivitySummaryRow(
+                    day: "2026-12-20",
+                    activeEnergy: 600,
+                    activeGoal: 500,
+                    exerciseMin: 40,
+                    exerciseGoal: 30,
+                    standHours: 12,
+                    standGoal: 12
+                ),
+            ],
+            routes: [
+                "routes/workout_STREAM-TEST-1.gpx": [
+                    GPXTrackPoint(latitude: 52.52, longitude: 13.405, elevation: 34.5, timestamp: makeDate(2026, 12, 20, 7, 0, 0)),
+                    GPXTrackPoint(latitude: 52.521, longitude: 13.406, elevation: 35.0, timestamp: makeDate(2026, 12, 20, 7, 1, 0)),
+                ],
+            ]
+        )
+
+        let built = try CorbaseArchiveBuilder.buildArchive(streamed: streamed, outputDirectory: stageDir)
+        #expect(built.sizeBytes > 0)
+        #expect(built.manifest.counts == ExportCounts(samples: 500, sleep: 1, workouts: 1, activitySummaries: 1, routes: 1))
+
+        let data = try Data(contentsOf: built.fileURL)
+        #expect(Array(data.prefix(4)) == [0x50, 0x4B, 0x03, 0x04])
+
+        if let outPath = ProcessInfo.processInfo.environment["CORBASE_TEST_STREAM_ZIP_OUT"] {
+            try data.write(to: URL(fileURLWithPath: outPath))
+        }
+    }
 }

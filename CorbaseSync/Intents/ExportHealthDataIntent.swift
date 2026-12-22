@@ -102,7 +102,8 @@ struct ExportHealthDataIntent: AppIntent {
                 AppStore.appendHistoryEntry(
                     ExportHistoryEntry(
                         exportedAt: now,
-                        rangeLabel: period == .sinceLast ? "Since last (-1d)" : "\(window.daysCount)d",
+                        rangeLabel: period.corePeriod.rawValue,
+                        period: period.corePeriod,
                         sampleCount: counts.samples,
                         workoutCount: counts.workouts,
                         sizeBytes: result.archive.sizeBytes,

@@ -155,7 +155,11 @@ struct L10n: Sendable {
     var periodSinceLast: String { isRussian ? "С прошлого" : "Since last" }
     var period7d: String { isRussian ? "7 дней" : "7 days" }
     var period30d: String { isRussian ? "1 месяц" : "1 month" }
+    var period90d: String { isRussian ? "3 месяца" : "3 months" }
+    var periodAll: String { isRussian ? "Всё время" : "All time" }
     var periodCustom: String { isRussian ? "Выбрать даты" : "Pick dates" }
+    var allTimeRangePlaceholder: String { isRussian ? "Все доступные данные" : "All available data" }
+    var allTimeShort: String { isRussian ? "Всё" : "All" }
     var dateFrom: String { isRussian ? "С" : "From" }
     var dateTo: String { isRussian ? "По" : "To" }
     var errDateOrder: String {
@@ -322,6 +326,8 @@ struct L10n: Sendable {
         case .sinceLast: return periodSinceLast
         case .sevenDays: return period7d
         case .thirtyDays: return period30d
+        case .ninetyDays: return period90d
+        case .allTime: return periodAll
         case .custom: return periodCustom
         }
     }
@@ -340,6 +346,10 @@ struct L10n: Sendable {
             return period7d
         case "1 month", "1 месяц":
             return period30d
+        case "3 months", "3 месяца":
+            return period90d
+        case "All time", "Всё время":
+            return periodAll
         case "Pick dates", "Выбрать даты":
             return periodCustom
         default:

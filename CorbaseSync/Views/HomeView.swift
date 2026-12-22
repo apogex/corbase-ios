@@ -237,24 +237,35 @@ struct HomeView: View {
                         HStack(alignment: .center, spacing: 8) {
                             switch store.resolvedWindowResult {
                             case let .success(window):
-                                let parts = rangeDisplayParts(window)
-                                HStack(spacing: 6) {
-                                    Text(parts.start)
-                                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                                if store.period == .allTime && store.earliestHealthDate == nil {
+                                    Text(l10n.allTimeRangePlaceholder)
+                                        .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(CorbaseTheme.textPrimary)
-                                    Text("\u{2013}")
-                                        .font(.subheadline.weight(.medium))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                    Text(l10n.allTimeShort)
+                                        .font(.caption)
                                         .foregroundStyle(CorbaseTheme.textMuted)
-                                    Text(parts.end)
-                                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                                        .foregroundStyle(CorbaseTheme.textPrimary)
+                                } else {
+                                    let parts = rangeDisplayParts(window)
+                                    HStack(spacing: 6) {
+                                        Text(parts.start)
+                                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(CorbaseTheme.textPrimary)
+                                        Text("\u{2013}")
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundStyle(CorbaseTheme.textMuted)
+                                        Text(parts.end)
+                                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(CorbaseTheme.textPrimary)
+                                    }
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                    Spacer(minLength: 4)
+                                    Text(window.isOverlap ? l10n.overlapShort : "\(window.daysCount) \(l10n.daysShort)")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(CorbaseTheme.textMuted)
                                 }
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                                Spacer(minLength: 4)
-                                Text(window.isOverlap ? l10n.overlapShort : "\(window.daysCount) \(l10n.daysShort)")
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(CorbaseTheme.textMuted)
                             case let .failure(error):
                                 HStack(spacing: 6) {
                                     Image(systemName: "exclamationmark.circle.fill")
@@ -276,7 +287,7 @@ struct HomeView: View {
                     Divider()
                         .overlay(CorbaseTheme.border)
 
-                    // Neutral 2 x 2 period grid (Quiet Precision: no orange fill here)
+                    // Neutral 2 x 3 period grid (Quiet Precision: no orange fill here)
                     LazyVGrid(
                         columns: [
                             GridItem(.flexible(), spacing: 10),
@@ -287,6 +298,8 @@ struct HomeView: View {
                         periodButton(.sinceLast)
                         periodButton(.sevenDays)
                         periodButton(.thirtyDays)
+                        periodButton(.ninetyDays)
+                        periodButton(.allTime)
                         periodButton(.custom, systemImage: "calendar")
                     }
                 }
@@ -468,7 +481,7 @@ struct HomeView: View {
             return (l10n.shortDateTime(window.start), l10n.shortDateTime(window.end))
         case .sevenDays, .thirtyDays:
             return (l10n.shortDate(window.start), l10n.shortDate(window.end, includeYear: true))
-        case .custom:
+        case .ninetyDays, .allTime, .custom:
             return (l10n.shortDate(window.start, includeYear: true), l10n.shortDate(window.end, includeYear: true))
         }
     }
@@ -521,7 +534,7 @@ struct HomeView: View {
         let buttonText: String
         if isPacking {
             buttonText = l10n.packingButton
-        } else if !store.isCustomDateValid {
+        } else if !store.isCustomDateValid || (store.period == .allTime && store.earliestHealthDate == nil) {
             buttonText = l10n.exportButton
         } else if store.isSinceLastFresh {
             buttonText = "\(l10n.exportButton) (0 KB)"

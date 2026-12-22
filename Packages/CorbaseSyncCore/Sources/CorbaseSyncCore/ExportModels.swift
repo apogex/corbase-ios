@@ -4,6 +4,8 @@ public enum ExportPeriod: String, CaseIterable, Codable, Identifiable, Sendable 
     case sinceLast = "since_last"
     case sevenDays = "7d"
     case thirtyDays = "30d"
+    case ninetyDays = "90d"
+    case allTime = "all"
     case custom = "custom"
 
     public var id: String { rawValue }

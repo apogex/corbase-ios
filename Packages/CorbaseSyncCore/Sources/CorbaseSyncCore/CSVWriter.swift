@@ -25,53 +25,63 @@ public enum CSVWriter {
         return String(formatted[..<end])
     }
 
+    public static let samplesHeader = "metric_code,start_at,end_at,value_num,value_text,unit,source_name,device\n"
+    public static let sleepHeader = "start_at,end_at,stage,source_name\n"
+    public static let activitySummariesHeader = "day,active_energy,active_goal,exercise_min,exercise_goal,stand_hours,stand_goal\n"
+
+    public static func formatSampleRow(_ row: SampleRow) -> String {
+        let fields = [
+            row.metricCode,
+            row.startAt,
+            row.endAt,
+            formatNumber(row.valueNum),
+            row.valueText,
+            row.unit,
+            row.sourceName,
+            row.device ?? "",
+        ]
+        return fields.map(escapeField).joined(separator: ",") + "\n"
+    }
+
+    public static func formatSleepRow(_ row: SleepRow) -> String {
+        let fields = [row.startAt, row.endAt, row.stage.rawValue, row.sourceName]
+        return fields.map(escapeField).joined(separator: ",") + "\n"
+    }
+
+    public static func formatActivitySummaryRow(_ row: ActivitySummaryRow) -> String {
+        let fields = [
+            row.day,
+            formatNumber(row.activeEnergy),
+            formatNumber(row.activeGoal),
+            formatNumber(row.exerciseMin),
+            formatNumber(row.exerciseGoal),
+            formatNumber(row.standHours),
+            formatNumber(row.standGoal),
+        ]
+        return fields.map(escapeField).joined(separator: ",") + "\n"
+    }
+
     public static func makeSamplesCSV(rows: [SampleRow]) -> Data {
-        var lines: [String] = []
-        lines.reserveCapacity(rows.count + 1)
-        lines.append("metric_code,start_at,end_at,value_num,value_text,unit,source_name,device")
+        var result = samplesHeader
         for row in rows {
-            let fields = [
-                row.metricCode,
-                row.startAt,
-                row.endAt,
-                formatNumber(row.valueNum),
-                row.valueText,
-                row.unit,
-                row.sourceName,
-                row.device ?? "",
-            ]
-            lines.append(fields.map(escapeField).joined(separator: ","))
+            result.append(formatSampleRow(row))
         }
-        return Data((lines.joined(separator: "\n") + "\n").utf8)
+        return Data(result.utf8)
     }
 
     public static func makeSleepCSV(rows: [SleepRow]) -> Data {
-        var lines: [String] = []
-        lines.reserveCapacity(rows.count + 1)
-        lines.append("start_at,end_at,stage,source_name")
+        var result = sleepHeader
         for row in rows {
-            let fields = [row.startAt, row.endAt, row.stage.rawValue, row.sourceName]
-            lines.append(fields.map(escapeField).joined(separator: ","))
+            result.append(formatSleepRow(row))
         }
-        return Data((lines.joined(separator: "\n") + "\n").utf8)
+        return Data(result.utf8)
     }
 
     public static func makeActivitySummariesCSV(rows: [ActivitySummaryRow]) -> Data {
-        var lines: [String] = []
-        lines.reserveCapacity(rows.count + 1)
-        lines.append("day,active_energy,active_goal,exercise_min,exercise_goal,stand_hours,stand_goal")
+        var result = activitySummariesHeader
         for row in rows {
-            let fields = [
-                row.day,
-                formatNumber(row.activeEnergy),
-                formatNumber(row.activeGoal),
-                formatNumber(row.exerciseMin),
-                formatNumber(row.exerciseGoal),
-                formatNumber(row.standHours),
-                formatNumber(row.standGoal),
-            ]
-            lines.append(fields.map(escapeField).joined(separator: ","))
+            result.append(formatActivitySummaryRow(row))
         }
-        return Data((lines.joined(separator: "\n") + "\n").utf8)
+        return Data(result.utf8)
     }
 }

@@ -2,6 +2,7 @@ import CorbaseSyncCore
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 
 enum SidebarDestination: String, Hashable, Sendable {
     case metrics
@@ -68,6 +69,8 @@ final class AppStore {
     var compactPath: [SidebarDestination] = []
     var shouldPromptPermissionRefresh = false
     var hasCustomizedMetricsInOnboarding = false
+    var earliestHealthDate: Date? = nil
+    var isLoadingEarliestDate = false
 
     private let defaults: UserDefaults
     private let exporter = HealthKitExporter()
@@ -102,7 +105,8 @@ final class AppStore {
             period: period,
             lastSuccessfulExportAt: lastSuccessfulExportAt,
             customStart: customStartDate,
-            customEnd: customEndDate
+            customEnd: customEndDate,
+            earliestHealthSampleDate: earliestHealthDate
         )
     }
 
@@ -187,7 +191,24 @@ final class AppStore {
         period = newPeriod
         if case .fresh = phase { phase = .idle }
         if case .done = phase { phase = .idle }
+        if newPeriod == .allTime && earliestHealthDate == nil {
+            Task { await loadEarliestHealthDateIfNeeded() }
+        }
         if !gpxManualOverride {
+            let days = estimatedDaysCount
+            if days > 0 {
+                includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: days)
+            }
+        }
+    }
+
+    func loadEarliestHealthDateIfNeeded() async {
+        guard earliestHealthDate == nil, !isLoadingEarliestDate else { return }
+        isLoadingEarliestDate = true
+        defer { isLoadingEarliestDate = false }
+        let found = await exporter.findEarliestSampleDate(selectedMetricIDs: selectedMetricIDs)
+        earliestHealthDate = found
+        if !gpxManualOverride && period == .allTime {
             let days = estimatedDaysCount
             if days > 0 {
                 includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: days)
@@ -353,6 +374,13 @@ final class AppStore {
         if auto && !force && DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
             phase = .fresh
             return
+        }
+
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = false }
+
+        if period == .allTime && earliestHealthDate == nil {
+            await loadEarliestHealthDateIfNeeded()
         }
 
         let window: ResolvedExportWindow

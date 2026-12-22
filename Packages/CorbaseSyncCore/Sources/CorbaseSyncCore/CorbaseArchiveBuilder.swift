@@ -51,7 +51,126 @@ public struct BuiltArchive: Equatable, Sendable {
     }
 }
 
+public struct StreamedExportFiles: Sendable {
+    public let appVersion: String
+    public let exportedAt: Date
+    public let rangeStart: Date
+    public let rangeEnd: Date
+    public let deviceTimeZone: TimeZone
+    public let counts: ExportCounts
+    public let samplesCSVURL: URL?
+    public let sleepCSVURL: URL?
+    public let workouts: [WorkoutExportRecord]
+    public let activitySummaries: [ActivitySummaryRow]
+    public let routes: [String: [GPXTrackPoint]]
+
+    public init(
+        appVersion: String,
+        exportedAt: Date = Date(),
+        rangeStart: Date,
+        rangeEnd: Date,
+        deviceTimeZone: TimeZone = .current,
+        counts: ExportCounts,
+        samplesCSVURL: URL? = nil,
+        sleepCSVURL: URL? = nil,
+        workouts: [WorkoutExportRecord] = [],
+        activitySummaries: [ActivitySummaryRow] = [],
+        routes: [String: [GPXTrackPoint]] = [:]
+    ) {
+        self.appVersion = appVersion
+        self.exportedAt = exportedAt
+        self.rangeStart = rangeStart
+        self.rangeEnd = rangeEnd
+        self.deviceTimeZone = deviceTimeZone
+        self.counts = counts
+        self.samplesCSVURL = samplesCSVURL
+        self.sleepCSVURL = sleepCSVURL
+        self.workouts = workouts
+        self.activitySummaries = activitySummaries
+        self.routes = routes
+    }
+}
+
 public enum CorbaseArchiveBuilder {
+    public static func buildArchive(
+        streamed: StreamedExportFiles,
+        outputDirectory: URL = FileManager.default.temporaryDirectory
+    ) throws -> BuiltArchive {
+        let filename = ISO8601OffsetFormatter.archiveFilename(
+            from: streamed.exportedAt,
+            timeZone: streamed.deviceTimeZone
+        )
+        let outputURL = outputDirectory.appendingPathComponent(filename)
+
+        let sortedRouteKeys = streamed.routes.keys.sorted()
+        var nonEmptyRoutes: [(String, [GPXTrackPoint])] = []
+        for key in sortedRouteKeys {
+            if let pts = streamed.routes[key], !pts.isEmpty {
+                nonEmptyRoutes.append((key, pts))
+            }
+        }
+
+        let manifest = ExportManifest(
+            schemaVersion: 1,
+            format: "corbase-ios",
+            appVersion: streamed.appVersion,
+            exportedAt: ISO8601OffsetFormatter.string(from: streamed.exportedAt, timeZone: streamed.deviceTimeZone),
+            rangeStart: ISO8601OffsetFormatter.string(from: streamed.rangeStart, timeZone: streamed.deviceTimeZone),
+            rangeEnd: ISO8601OffsetFormatter.string(from: streamed.rangeEnd, timeZone: streamed.deviceTimeZone),
+            deviceTZ: streamed.deviceTimeZone.identifier,
+            counts: ExportCounts(
+                samples: streamed.counts.samples,
+                sleep: streamed.counts.sleep,
+                workouts: streamed.workouts.count,
+                activitySummaries: streamed.activitySummaries.count,
+                routes: nonEmptyRoutes.count
+            )
+        )
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+
+        let writer = try StreamingZipArchiveWriter(outputURL: outputURL)
+        let manifestData = try encoder.encode(manifest)
+        try writer.addEntry(path: "manifest.json", data: manifestData, modifiedAt: streamed.exportedAt)
+
+        if streamed.counts.samples > 0, let samplesURL = streamed.samplesCSVURL {
+            try writer.addEntry(path: "samples.csv", fileURL: samplesURL, modifiedAt: streamed.exportedAt)
+        }
+
+        if streamed.counts.sleep > 0, let sleepURL = streamed.sleepCSVURL {
+            try writer.addEntry(path: "sleep.csv", fileURL: sleepURL, modifiedAt: streamed.exportedAt)
+        }
+
+        if !streamed.workouts.isEmpty {
+            let json = try encoder.encode(streamed.workouts)
+            try writer.addEntry(path: "workouts.json", data: json, modifiedAt: streamed.exportedAt)
+        }
+
+        if !streamed.activitySummaries.isEmpty {
+            let csv = CSVWriter.makeActivitySummariesCSV(rows: streamed.activitySummaries)
+            try writer.addEntry(path: "activity_summaries.csv", data: csv, modifiedAt: streamed.exportedAt)
+        }
+
+        for (routeFile, points) in nonEmptyRoutes {
+            let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
+            let gpx = GPXWriter.makeGPX(
+                name: normalizedName,
+                points: points,
+                timeZone: streamed.deviceTimeZone
+            )
+            try writer.addEntry(path: normalizedName, data: gpx, modifiedAt: streamed.exportedAt)
+        }
+
+        let sizeBytes = try writer.finalize()
+        return BuiltArchive(
+            fileURL: outputURL,
+            filename: filename,
+            sizeBytes: sizeBytes,
+            manifest: manifest
+        )
+    }
+
     public static func buildArchive(
         payload: ExportPayload,
         outputDirectory: URL = FileManager.default.temporaryDirectory

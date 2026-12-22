@@ -10,12 +10,14 @@ public struct ResolvedExportWindow: Equatable, Sendable {
     public let end: Date
     public let daysCount: Int
     public let isOverlap: Bool
+    public let isAllTime: Bool
 
-    public init(start: Date, end: Date, daysCount: Int, isOverlap: Bool) {
+    public init(start: Date, end: Date, daysCount: Int, isOverlap: Bool, isAllTime: Bool = false) {
         self.start = start
         self.end = end
         self.daysCount = daysCount
         self.isOverlap = isOverlap
+        self.isAllTime = isAllTime
     }
 }
 
@@ -24,6 +26,11 @@ public enum DateRangeValidator {
     public static let incrementalOverlapSeconds: TimeInterval = 24 * 60 * 60
     public static let maxIncrementalLookbackDays: Int = 90
     public static let autoGPXMaxDays: Int = 30
+    public static let allTimeFallbackStart: Date = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        return cal.date(from: DateComponents(year: 2014, month: 1, day: 1)) ?? Date(timeIntervalSince1970: 1_388_534_400)
+    }()
 
     public static func validateCustomRange(
         startDay: Date,
@@ -57,6 +64,7 @@ public enum DateRangeValidator {
         lastSuccessfulExportAt: Date?,
         customStart: Date,
         customEnd: Date,
+        earliestHealthSampleDate: Date? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> Result<ResolvedExportWindow, DateRangeValidationError> {
@@ -88,6 +96,17 @@ public enum DateRangeValidator {
                 ?? now.addingTimeInterval(-30 * 86_400)
             return .success(ResolvedExportWindow(start: start, end: now, daysCount: 30, isOverlap: false))
 
+        case .ninetyDays:
+            let start = calendar.date(byAdding: .day, value: -89, to: calendar.startOfDay(for: now))
+                ?? now.addingTimeInterval(-90 * 86_400)
+            return .success(ResolvedExportWindow(start: start, end: now, daysCount: 90, isOverlap: false))
+
+        case .allTime:
+            let start = earliestHealthSampleDate.map { calendar.startOfDay(for: $0) } ?? allTimeFallbackStart
+            let clampedStart = min(start, now)
+            let days = inclusiveDays(from: clampedStart, to: now, calendar: calendar)
+            return .success(ResolvedExportWindow(start: clampedStart, end: now, daysCount: days, isOverlap: false, isAllTime: true))
+
         case .custom:
             switch validateCustomRange(startDay: customStart, endDay: customEnd, now: now, calendar: calendar) {
             case let .success(range):
@@ -99,6 +118,33 @@ public enum DateRangeValidator {
                 return .failure(error)
             }
         }
+    }
+
+    public static func dateChunks(
+        from start: Date,
+        to end: Date,
+        chunkDays: Int = 90,
+        calendar: Calendar = .current
+    ) -> [(start: Date, end: Date)] {
+        guard start < end, chunkDays > 0 else {
+            return [(start: start, end: end)]
+        }
+        let totalDays = inclusiveDays(from: start, to: end, calendar: calendar)
+        if totalDays <= chunkDays {
+            return [(start: start, end: end)]
+        }
+        var chunks: [(start: Date, end: Date)] = []
+        var cursor = start
+        while cursor < end {
+            let nextBoundary = calendar.date(byAdding: .day, value: chunkDays, to: cursor) ?? end
+            let chunkEnd = min(nextBoundary, end)
+            chunks.append((start: cursor, end: chunkEnd))
+            if chunkEnd >= end {
+                break
+            }
+            cursor = chunkEnd
+        }
+        return chunks
     }
 
     public static func inclusiveDays(from start: Date, to end: Date, calendar: Calendar = .current) -> Int {

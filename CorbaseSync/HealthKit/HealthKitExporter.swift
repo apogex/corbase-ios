@@ -33,6 +33,28 @@ final class HealthKitExporter: @unchecked Sendable {
         try await healthStore.requestAuthorization(toShare: [], read: readTypes)
     }
 
+    func findEarliestSampleDate(selectedMetricIDs: Set<String>) async -> Date? {
+        guard HKHealthStore.isHealthDataAvailable() else { return nil }
+        var sampleTypes: [HKSampleType] = []
+        if let step = HKQuantityType.quantityType(forIdentifier: .stepCount) { sampleTypes.append(step) }
+        if let hr = HKQuantityType.quantityType(forIdentifier: .heartRate) { sampleTypes.append(hr) }
+        if let energy = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) { sampleTypes.append(energy) }
+        if let sleep = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) { sampleTypes.append(sleep) }
+        sampleTypes.append(HKObjectType.workoutType())
+
+        var earliest: Date?
+        for sType in sampleTypes {
+            if let found = await queryEarliestStartDate(for: sType) {
+                if let current = earliest {
+                    if found < current { earliest = found }
+                } else {
+                    earliest = found
+                }
+            }
+        }
+        return earliest
+    }
+
     func export(
         start: Date,
         end: Date,
@@ -48,145 +70,243 @@ final class HealthKitExporter: @unchecked Sendable {
             throw HealthKitExportError.emptySelection
         }
 
+        let fm = FileManager.default
+        let stageDir = fm.temporaryDirectory.appendingPathComponent("corbase-stage-\(UUID().uuidString)")
+        try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: stageDir) }
+
+        let samplesCSVURL = stageDir.appendingPathComponent("samples.csv")
+        let sleepCSVURL = stageDir.appendingPathComponent("sleep.csv")
+
         let hkCodes = MetricCatalog.hkCodes(for: selectedMetricIDs)
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
         let deviceTZ = TimeZone.current
+        let chunks = DateRangeValidator.dateChunks(from: start, to: end, chunkDays: 90)
+        let isMultiChunk = chunks.count > 1
 
-        // Phase 0: Quantity & non-sleep Category samples
-        progress(0, 0.1)
-        var samples: [SampleRow] = []
         let quantityCodes = hkCodes.filter { $0.hasPrefix("HKQuantityTypeIdentifier") }.sorted()
-        for code in quantityCodes {
-            guard let spec = HealthKitCatalog.quantityType(for: code) else { continue }
-            let fetched = try await queryQuantitySamples(spec: spec, predicate: predicate)
-            samples.reserveCapacity(samples.count + fetched.count)
-            for sample in fetched {
-                let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
-                var val = sample.quantity.doubleValue(for: spec.unit)
-                if spec.scaleToPercent {
-                    val *= 100.0
-                }
-                samples.append(
-                    SampleRow(
-                        metricCode: code,
-                        startAt: ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz),
-                        endAt: ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz),
-                        valueNum: val,
-                        valueText: "",
-                        unit: spec.unitLabel,
-                        sourceName: sample.sourceRevision.source.name,
-                        device: formatDevice(sample.device)
-                    )
-                )
-            }
-        }
-
         let categoryCodes = hkCodes.filter {
             $0.hasPrefix("HKCategoryTypeIdentifier") && $0 != "HKCategoryTypeIdentifierSleepAnalysis"
         }.sorted()
-        for code in categoryCodes {
-            guard let cType = HealthKitCatalog.categoryType(for: code) else { continue }
-            let fetched = try await queryCategorySamples(type: cType, predicate: predicate)
-            for sample in fetched {
-                let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
-                let startISO = ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz)
-                let endISO = ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz)
-                if code == "HKCategoryTypeIdentifierMindfulSession" {
-                    let minutes = max(0, sample.endDate.timeIntervalSince(sample.startDate) / 60.0)
-                    samples.append(
-                        SampleRow(
+
+        // Phase 0: Quantity & non-sleep Category samples streamed to disk in 90-day chunks
+        progress(0, 0.05)
+        let samplesWriter = try BufferedFileWriter(url: samplesCSVURL)
+        try samplesWriter.append(CSVWriter.samplesHeader)
+        var sampleCount = 0
+
+        for (chunkIdx, chunk) in chunks.enumerated() {
+            let isLastChunk = chunkIdx == chunks.count - 1
+            let predEnd = isMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
+            let predicate = HKQuery.predicateForSamples(
+                withStart: chunk.start,
+                end: predEnd,
+                options: isMultiChunk ? .strictStartDate : []
+            )
+
+            for code in quantityCodes {
+                guard let spec = HealthKitCatalog.quantityType(for: code) else { continue }
+                let fetched = try await queryQuantitySamples(spec: spec, predicate: predicate)
+                try autoreleasepool {
+                    var block = ""
+                    block.reserveCapacity(min(fetched.count * 128, 256 * 1024))
+                    for sample in fetched {
+                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
+                        var val = sample.quantity.doubleValue(for: spec.unit)
+                        if spec.scaleToPercent {
+                            val *= 100.0
+                        }
+                        let row = SampleRow(
                             metricCode: code,
-                            startAt: startISO,
-                            endAt: endISO,
-                            valueNum: minutes,
+                            startAt: ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz),
+                            endAt: ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz),
+                            valueNum: val,
                             valueText: "",
-                            unit: "min",
+                            unit: spec.unitLabel,
                             sourceName: sample.sourceRevision.source.name,
                             device: formatDevice(sample.device)
                         )
-                    )
-                } else {
-                    samples.append(
-                        SampleRow(
-                            metricCode: code,
-                            startAt: startISO,
-                            endAt: endISO,
-                            valueNum: nil,
-                            valueText: HealthKitCatalog.categoryText(code: code, rawValue: sample.value),
-                            unit: "",
-                            sourceName: sample.sourceRevision.source.name,
-                            device: formatDevice(sample.device)
-                        )
-                    )
-                }
-            }
-        }
-
-        // Phase 1: Sleep segments
-        progress(1, 0.35)
-        var sleepRows: [SleepRow] = []
-        if hkCodes.contains("HKCategoryTypeIdentifierSleepAnalysis"),
-           let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) {
-            let fetched = try await queryCategorySamples(type: sleepType, predicate: predicate)
-            sleepRows.reserveCapacity(fetched.count)
-            for sample in fetched {
-                guard let stage = HealthKitCatalog.sleepStage(from: sample.value) else { continue }
-                let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
-                sleepRows.append(
-                    SleepRow(
-                        startAt: ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz),
-                        endAt: ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz),
-                        stage: stage,
-                        sourceName: sample.sourceRevision.source.name
-                    )
-                )
-            }
-        }
-
-        // Phase 2: Workouts + GPX routes + Activity Rings
-        progress(2, 0.65)
-        var workoutRecords: [WorkoutExportRecord] = []
-        var routes: [String: [GPXTrackPoint]] = [:]
-        if hkCodes.contains("HKWorkoutTypeIdentifier") {
-            let workouts = try await queryWorkouts(predicate: predicate)
-            for workout in workouts {
-                let tz = sampleTimeZone(from: workout.metadata, fallback: deviceTZ)
-                let uuid = workout.uuid.uuidString
-                var routeFile: String?
-                if includeGPX {
-                    let pts = try await queryWorkoutRoutePoints(for: workout)
-                    if !pts.isEmpty {
-                        let relPath = "routes/workout_\(uuid).gpx"
-                        routes[relPath] = pts
-                        routeFile = relPath
+                        block.append(CSVWriter.formatSampleRow(row))
+                        sampleCount += 1
+                        if block.utf8.count >= 64 * 1024 {
+                            try samplesWriter.append(block)
+                            block.removeAll(keepingCapacity: true)
+                        }
+                    }
+                    if !block.isEmpty {
+                        try samplesWriter.append(block)
                     }
                 }
-                workoutRecords.append(
-                    buildWorkoutRecord(workout: workout, timeZone: tz, routeFile: routeFile)
+            }
+
+            for code in categoryCodes {
+                guard let cType = HealthKitCatalog.categoryType(for: code) else { continue }
+                let fetched = try await queryCategorySamples(type: cType, predicate: predicate)
+                try autoreleasepool {
+                    var block = ""
+                    for sample in fetched {
+                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
+                        let startISO = ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz)
+                        let endISO = ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz)
+                        let row: SampleRow
+                        if code == "HKCategoryTypeIdentifierMindfulSession" {
+                            let minutes = max(0, sample.endDate.timeIntervalSince(sample.startDate) / 60.0)
+                            row = SampleRow(
+                                metricCode: code,
+                                startAt: startISO,
+                                endAt: endISO,
+                                valueNum: minutes,
+                                valueText: "",
+                                unit: "min",
+                                sourceName: sample.sourceRevision.source.name,
+                                device: formatDevice(sample.device)
+                            )
+                        } else {
+                            row = SampleRow(
+                                metricCode: code,
+                                startAt: startISO,
+                                endAt: endISO,
+                                valueNum: nil,
+                                valueText: HealthKitCatalog.categoryText(code: code, rawValue: sample.value),
+                                unit: "",
+                                sourceName: sample.sourceRevision.source.name,
+                                device: formatDevice(sample.device)
+                            )
+                        }
+                        block.append(CSVWriter.formatSampleRow(row))
+                        sampleCount += 1
+                        if block.utf8.count >= 64 * 1024 {
+                            try samplesWriter.append(block)
+                            block.removeAll(keepingCapacity: true)
+                        }
+                    }
+                    if !block.isEmpty {
+                        try samplesWriter.append(block)
+                    }
+                }
+            }
+
+            let frac = Double(chunkIdx + 1) / Double(max(1, chunks.count))
+            progress(0, 0.05 + 0.55 * frac)
+        }
+        try samplesWriter.finish()
+
+        // Phase 1: Sleep segments streamed to disk
+        progress(1, 0.60)
+        let sleepWriter = try BufferedFileWriter(url: sleepCSVURL)
+        try sleepWriter.append(CSVWriter.sleepHeader)
+        var sleepCount = 0
+
+        if hkCodes.contains("HKCategoryTypeIdentifierSleepAnalysis"),
+           let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) {
+            for (chunkIdx, chunk) in chunks.enumerated() {
+                let isLastChunk = chunkIdx == chunks.count - 1
+                let predEnd = isMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
+                let predicate = HKQuery.predicateForSamples(
+                    withStart: chunk.start,
+                    end: predEnd,
+                    options: isMultiChunk ? .strictStartDate : []
                 )
+                let fetched = try await queryCategorySamples(type: sleepType, predicate: predicate)
+                try autoreleasepool {
+                    var block = ""
+                    for sample in fetched {
+                        guard let stage = HealthKitCatalog.sleepStage(from: sample.value) else { continue }
+                        let tz = sampleTimeZone(from: sample.metadata, fallback: deviceTZ)
+                        let row = SleepRow(
+                            startAt: ISO8601OffsetFormatter.string(from: sample.startDate, timeZone: tz),
+                            endAt: ISO8601OffsetFormatter.string(from: sample.endDate, timeZone: tz),
+                            stage: stage,
+                            sourceName: sample.sourceRevision.source.name
+                        )
+                        block.append(CSVWriter.formatSleepRow(row))
+                        sleepCount += 1
+                        if block.utf8.count >= 64 * 1024 {
+                            try sleepWriter.append(block)
+                            block.removeAll(keepingCapacity: true)
+                        }
+                    }
+                    if !block.isEmpty {
+                        try sleepWriter.append(block)
+                    }
+                }
+                let frac = Double(chunkIdx + 1) / Double(max(1, chunks.count))
+                progress(1, 0.60 + 0.12 * frac)
+            }
+        }
+        try sleepWriter.finish()
+
+        // Phase 2: Workouts + GPX routes + Activity Rings
+        progress(2, 0.72)
+        var workoutRecords: [WorkoutExportRecord] = []
+        var seenWorkoutIDs = Set<String>()
+        var routes: [String: [GPXTrackPoint]] = [:]
+
+        if hkCodes.contains("HKWorkoutTypeIdentifier") {
+            for (chunkIdx, chunk) in chunks.enumerated() {
+                let isLastChunk = chunkIdx == chunks.count - 1
+                let predEnd = isMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
+                let predicate = HKQuery.predicateForSamples(
+                    withStart: chunk.start,
+                    end: predEnd,
+                    options: isMultiChunk ? .strictStartDate : []
+                )
+                let workouts = try await queryWorkouts(predicate: predicate)
+                for workout in workouts {
+                    let uuid = workout.uuid.uuidString
+                    guard seenWorkoutIDs.insert(uuid).inserted else { continue }
+                    let tz = sampleTimeZone(from: workout.metadata, fallback: deviceTZ)
+                    var routeFile: String?
+                    if includeGPX {
+                        let pts = try await queryWorkoutRoutePoints(for: workout)
+                        if !pts.isEmpty {
+                            let relPath = "routes/workout_\(uuid).gpx"
+                            routes[relPath] = pts
+                            routeFile = relPath
+                        }
+                    }
+                    workoutRecords.append(
+                        buildWorkoutRecord(workout: workout, timeZone: tz, routeFile: routeFile)
+                    )
+                }
+                let frac = Double(chunkIdx + 1) / Double(max(1, chunks.count))
+                progress(2, 0.72 + 0.12 * frac)
             }
         }
 
-        var activityRows: [ActivitySummaryRow] = []
+        var activityByDay: [String: ActivitySummaryRow] = [:]
         if hkCodes.contains("HKActivitySummary") {
-            activityRows = try await queryActivitySummaries(start: start, end: end, timeZone: deviceTZ)
+            for chunk in chunks {
+                let rows = try await queryActivitySummaries(start: chunk.start, end: chunk.end, timeZone: deviceTZ)
+                for row in rows {
+                    activityByDay[row.day] = row
+                }
+            }
         }
+        let activityRows = activityByDay.values.sorted { $0.day < $1.day }
 
-        // Phase 3: Build ZIP archive
+        // Phase 3: Stream final ZIP archive from disk
         progress(3, 0.88)
-        let payload = ExportPayload(
+        let counts = ExportCounts(
+            samples: sampleCount,
+            sleep: sleepCount,
+            workouts: workoutRecords.count,
+            activitySummaries: activityRows.count,
+            routes: routes.count
+        )
+        let streamed = StreamedExportFiles(
             appVersion: appVersion,
             exportedAt: Date(),
             rangeStart: start,
             rangeEnd: end,
             deviceTimeZone: deviceTZ,
-            samples: samples,
-            sleep: sleepRows,
+            counts: counts,
+            samplesCSVURL: sampleCount > 0 ? samplesCSVURL : nil,
+            sleepCSVURL: sleepCount > 0 ? sleepCSVURL : nil,
             workouts: workoutRecords,
             activitySummaries: activityRows,
             routes: routes
         )
-        let archive = try CorbaseArchiveBuilder.buildArchive(payload: payload)
+        let archive = try CorbaseArchiveBuilder.buildArchive(streamed: streamed)
         let daysCount = DateRangeValidator.inclusiveDays(from: start, to: end)
         progress(3, 1.0)
 
@@ -293,6 +413,21 @@ final class HealthKitExporter: @unchecked Sendable {
             sourceName: workout.sourceRevision.source.name,
             stats: extraStats.isEmpty ? nil : extraStats
         )
+    }
+
+    private func queryEarliestStartDate(for sampleType: HKSampleType) async -> Date? {
+        await withCheckedContinuation { continuation in
+            let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+            let query = HKSampleQuery(
+                sampleType: sampleType,
+                predicate: nil,
+                limit: 1,
+                sortDescriptors: [sort]
+            ) { _, samples, _ in
+                continuation.resume(returning: samples?.first?.startDate)
+            }
+            healthStore.execute(query)
+        }
     }
 
     private func queryQuantitySamples(
@@ -479,5 +614,45 @@ private final class RoutePointCollector: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return points
+    }
+}
+
+private final class BufferedFileWriter {
+    private static let flushThreshold = 64 * 1024
+    private let fileHandle: FileHandle
+    private var buffer = Data()
+    private var isClosed = false
+
+    init(url: URL) throws {
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        self.fileHandle = try FileHandle(forWritingTo: url)
+        self.buffer.reserveCapacity(Self.flushThreshold)
+    }
+
+    deinit {
+        if !isClosed {
+            try? fileHandle.close()
+        }
+    }
+
+    func append(_ string: String) throws {
+        buffer.append(contentsOf: string.utf8)
+        if buffer.count >= Self.flushThreshold {
+            try flush()
+        }
+    }
+
+    func flush() throws {
+        guard !buffer.isEmpty else { return }
+        try fileHandle.write(contentsOf: buffer)
+        buffer.removeAll(keepingCapacity: true)
+    }
+
+    func finish() throws {
+        try flush()
+        if !isClosed {
+            try fileHandle.close()
+            isClosed = true
+        }
     }
 }
