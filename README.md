@@ -39,4 +39,4 @@ corbase-YYYYMMDD-HHMMSS.zip
 
 ## Privacy & Licensing
 
-This repository is private and contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet.
+This project is licensed under the [Apache License 2.0](LICENSE) (SPDX: `Apache-2.0`). The repository is currently kept private during pre-release testing and will be opened ahead of App Store Review for `v1.0.0`. It contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet.
