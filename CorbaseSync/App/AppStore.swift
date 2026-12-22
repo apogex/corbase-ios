@@ -77,6 +77,8 @@ final class AppStore {
     private let exporter = HealthKitExporter()
     private var didAttemptAutoExportThisActivation = false
     private var toastTask: Task<Void, Never>?
+    private var destinationChoiceTaken = false
+    private var openShareAfterDestinationDismiss = false
 
     var l10n: L10n {
         L10n.resolve(preference: languagePreference)
@@ -421,6 +423,8 @@ final class AppStore {
                 await savePendingToSyncFolder()
             } else if hasSyncFolder {
                 phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
+                destinationChoiceTaken = false
+                openShareAfterDestinationDismiss = false
                 showDestinationActionSheet = true
             } else {
                 phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
@@ -440,6 +444,7 @@ final class AppStore {
 
     func savePendingToSyncFolder() async {
         guard let result = pendingResult else { return }
+        destinationChoiceTaken = true
         showDestinationActionSheet = false
         let sourceURL = result.archive.fileURL
         let filename = result.archive.filename
@@ -466,9 +471,21 @@ final class AppStore {
     }
 
     func openShareForPending() {
+        destinationChoiceTaken = true
+        openShareAfterDestinationDismiss = true
         showDestinationActionSheet = false
-        if pendingResult != nil {
-            showShareSheet = true
+    }
+
+    func handleDestinationSheetDismissed() {
+        if openShareAfterDestinationDismiss {
+            openShareAfterDestinationDismiss = false
+            if pendingResult != nil {
+                showShareSheet = true
+            }
+            return
+        }
+        if !destinationChoiceTaken {
+            cancelPendingArchive()
         }
     }
 
@@ -483,6 +500,8 @@ final class AppStore {
     }
 
     func cancelPendingArchive() {
+        destinationChoiceTaken = true
+        openShareAfterDestinationDismiss = false
         showDestinationActionSheet = false
         cleanupPendingFile()
         pendingResult = nil

@@ -182,8 +182,14 @@ struct L10n: Sendable {
     var sheetSave: String { isRussian ? "Сохранить в папку синка" : "Save to sync folder" }
     var sheetShare: String {
         isRussian
-            ? "Поделиться (AirDrop / LocalSend / Файлы)…"
-            : "Share (AirDrop / LocalSend / Files)…"
+            ? "Поделиться (AirDrop / Файлы)…"
+            : "Share via AirDrop / Files…"
+    }
+
+    func archiveSummary(samples: Int, workouts: Int, size: String) -> String {
+        isRussian
+            ? "\(samples) зап. · \(workouts) трен. · \(size)"
+            : "\(samples) samples · \(workouts) workouts · \(size)"
     }
     var toastSaved: String {
         isRussian ? "Сохранено в папку синка" : "Saved to sync folder"
