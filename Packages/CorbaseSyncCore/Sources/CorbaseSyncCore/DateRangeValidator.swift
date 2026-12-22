@@ -177,18 +177,18 @@ public enum DateRangeValidator {
         let ratio = Double(selectedCount) / Double(totalCount)
         let sampleCount = Double(daysCount) * 1920.0 * ratio
         let sleepCount = hasSleep ? Double(daysCount) * 28.0 : 0.0
-        let workoutCount = hasWorkouts ? max(1.0, (Double(daysCount) * 0.65).rounded()) : 0.0
+        let workoutCount = hasWorkouts ? max(daysCount >= 2 ? 1.0 : 0.0, (Double(daysCount) * 0.45).rounded()) : 0.0
         let routeCount = (hasWorkouts && includeGPX) ? workoutCount : 0.0
         let ringCount = hasRings ? Double(daysCount) : 0.0
 
         let kb = max(
             4.0,
             2.0
-                + sampleCount * 0.022
-                + sleepCount * 0.04
-                + workoutCount * 3.5
-                + routeCount * 68.0
-                + ringCount * 0.2
+                + sampleCount * 0.0084
+                + sleepCount * 0.015
+                + workoutCount * 1.6
+                + routeCount * 30.0
+                + ringCount * 0.08
         )
         return Int((kb * 1024.0).rounded())
     }

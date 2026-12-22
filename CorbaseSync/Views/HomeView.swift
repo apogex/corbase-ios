@@ -15,6 +15,7 @@ struct HomeView: View {
     @State private var exportTrigger = 0
     @State private var activeDateField: ActiveDateField? = nil
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var l10n: L10n { store.l10n }
 
@@ -95,32 +96,43 @@ struct HomeView: View {
     private var statusStrip: some View {
         switch store.phase {
         case let .running(stepIndex, progress):
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                VStack(alignment: .leading, spacing: 8) {
+            let clamped = min(1.0, max(0.0, progress))
+            CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Text(l10n.statusSyncing)
-                            .font(.caption.weight(.semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.accent)
                         Spacer()
-                        Text("\(Int((progress * 100).rounded()))%")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(CorbaseTheme.textSecondary)
+                        Text("\(Int((clamped * 100).rounded()))%")
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(CorbaseTheme.textPrimary)
                     }
-                    ProgressView(value: progress, total: 1.0)
-                        .tint(CorbaseTheme.accent)
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(CorbaseTheme.segmentTrack)
+                            Capsule()
+                                .fill(CorbaseTheme.accent)
+                                .frame(width: max(10, geo.size.width * clamped))
+                                .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: clamped)
+                        }
+                    }
+                    .frame(height: 10)
                     HStack {
                         ForEach(Array(l10n.syncSteps.enumerated()), id: \.offset) { idx, label in
                             Text(label)
-                                .font(.caption2.weight(idx <= stepIndex ? .semibold : .regular))
+                                .font(.footnote.weight(idx <= stepIndex ? .semibold : .regular))
                                 .foregroundStyle(idx <= stepIndex ? CorbaseTheme.textPrimary : CorbaseTheme.textMuted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             if idx < l10n.syncSteps.count - 1 {
                                 Spacer()
                             }
                         }
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(16)
             }
 
         case .fresh:
