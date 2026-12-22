@@ -151,6 +151,10 @@ final class AppStore {
         return !selectedMetricIDs.isEmpty && isCustomDateValid
     }
 
+    var showInlineGPXToggle: Bool {
+        selectedMetricIDs.contains("workout") && estimatedDaysCount > DateRangeValidator.autoGPXMaxDays
+    }
+
     var appVersionString: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
@@ -194,12 +198,6 @@ final class AppStore {
         if newPeriod == .allTime && earliestHealthDate == nil {
             Task { await loadEarliestHealthDateIfNeeded() }
         }
-        if !gpxManualOverride {
-            let days = estimatedDaysCount
-            if days > 0 {
-                includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: days)
-            }
-        }
     }
 
     func loadEarliestHealthDateIfNeeded() async {
@@ -208,23 +206,11 @@ final class AppStore {
         defer { isLoadingEarliestDate = false }
         let found = await exporter.findEarliestSampleDate(selectedMetricIDs: selectedMetricIDs)
         earliestHealthDate = found
-        if !gpxManualOverride && period == .allTime {
-            let days = estimatedDaysCount
-            if days > 0 {
-                includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: days)
-            }
-        }
     }
 
     func updateCustomDates(start: Date, end: Date) {
         customStartDate = start
         customEndDate = end
-        if !gpxManualOverride {
-            let days = estimatedDaysCount
-            if days > 0 {
-                includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: days)
-            }
-        }
     }
 
     func setIncludeGPXManually(_ value: Bool) {
@@ -259,7 +245,7 @@ final class AppStore {
         let allIDs = MetricCatalog.allMetricIDs
         selectedMetricIDs = allIDs
         gpxManualOverride = false
-        includeGPX = DateRangeValidator.shouldAutoEnableGPX(daysCount: max(1, estimatedDaysCount))
+        includeGPX = true
         checkIfNewPermissionsNeeded(for: allIDs)
     }
 

@@ -63,6 +63,7 @@ public struct StreamedExportFiles: Sendable {
     public let workouts: [WorkoutExportRecord]
     public let activitySummaries: [ActivitySummaryRow]
     public let routes: [String: [GPXTrackPoint]]
+    public let routeFileURLs: [String: URL]
 
     public init(
         appVersion: String,
@@ -75,7 +76,8 @@ public struct StreamedExportFiles: Sendable {
         sleepCSVURL: URL? = nil,
         workouts: [WorkoutExportRecord] = [],
         activitySummaries: [ActivitySummaryRow] = [],
-        routes: [String: [GPXTrackPoint]] = [:]
+        routes: [String: [GPXTrackPoint]] = [:],
+        routeFileURLs: [String: URL] = [:]
     ) {
         self.appVersion = appVersion
         self.exportedAt = exportedAt
@@ -88,6 +90,7 @@ public struct StreamedExportFiles: Sendable {
         self.workouts = workouts
         self.activitySummaries = activitySummaries
         self.routes = routes
+        self.routeFileURLs = routeFileURLs
     }
 }
 
@@ -109,6 +112,8 @@ public enum CorbaseArchiveBuilder {
                 nonEmptyRoutes.append((key, pts))
             }
         }
+        let sortedRouteFileKeys = streamed.routeFileURLs.keys.sorted()
+        let totalRoutes = nonEmptyRoutes.count + sortedRouteFileKeys.count
 
         let manifest = ExportManifest(
             schemaVersion: 1,
@@ -123,7 +128,7 @@ public enum CorbaseArchiveBuilder {
                 sleep: streamed.counts.sleep,
                 workouts: streamed.workouts.count,
                 activitySummaries: streamed.activitySummaries.count,
-                routes: nonEmptyRoutes.count
+                routes: totalRoutes
             )
         )
 
@@ -160,6 +165,12 @@ public enum CorbaseArchiveBuilder {
                 timeZone: streamed.deviceTimeZone
             )
             try writer.addEntry(path: normalizedName, data: gpx, modifiedAt: streamed.exportedAt)
+        }
+
+        for routeFile in sortedRouteFileKeys {
+            guard let url = streamed.routeFileURLs[routeFile] else { continue }
+            let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
+            try writer.addEntry(path: normalizedName, fileURL: url, modifiedAt: streamed.exportedAt)
         }
 
         let sizeBytes = try writer.finalize()

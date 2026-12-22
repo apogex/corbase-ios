@@ -352,6 +352,15 @@ struct CorbaseSyncCoreTests {
         )
         try Data(sleepText.utf8).write(to: sleepURL)
 
+        let diskGPXURL = stageDir.appendingPathComponent("workout_STREAM-DISK-2.gpx")
+        var diskGPX = GPXWriter.header(name: "routes/workout_STREAM-DISK-2.gpx")
+        diskGPX.append(GPXWriter.formatPoint(
+            GPXTrackPoint(latitude: 52.53, longitude: 13.41, elevation: 36.0, timestamp: makeDate(2026, 12, 21, 7, 0, 0)),
+            timeZone: berlinTZ
+        ))
+        diskGPX.append(GPXWriter.footer)
+        try Data(diskGPX.utf8).write(to: diskGPXURL)
+
         let exportedAt = makeDate(2026, 12, 22, 22, 0, 0)
         let streamed = StreamedExportFiles(
             appVersion: "1.0.0",
@@ -359,7 +368,7 @@ struct CorbaseSyncCoreTests {
             rangeStart: makeDate(2025, 1, 1, 0, 0, 0),
             rangeEnd: exportedAt,
             deviceTimeZone: berlinTZ,
-            counts: ExportCounts(samples: 500, sleep: 1, workouts: 1, activitySummaries: 1, routes: 1),
+            counts: ExportCounts(samples: 500, sleep: 1, workouts: 1, activitySummaries: 1, routes: 2),
             samplesCSVURL: samplesURL,
             sleepCSVURL: sleepURL,
             workouts: [
@@ -389,12 +398,15 @@ struct CorbaseSyncCoreTests {
                     GPXTrackPoint(latitude: 52.52, longitude: 13.405, elevation: 34.5, timestamp: makeDate(2026, 12, 20, 7, 0, 0)),
                     GPXTrackPoint(latitude: 52.521, longitude: 13.406, elevation: 35.0, timestamp: makeDate(2026, 12, 20, 7, 1, 0)),
                 ],
+            ],
+            routeFileURLs: [
+                "routes/workout_STREAM-DISK-2.gpx": diskGPXURL,
             ]
         )
 
         let built = try CorbaseArchiveBuilder.buildArchive(streamed: streamed, outputDirectory: stageDir)
         #expect(built.sizeBytes > 0)
-        #expect(built.manifest.counts == ExportCounts(samples: 500, sleep: 1, workouts: 1, activitySummaries: 1, routes: 1))
+        #expect(built.manifest.counts == ExportCounts(samples: 500, sleep: 1, workouts: 1, activitySummaries: 1, routes: 2))
 
         let data = try Data(contentsOf: built.fileURL)
         #expect(Array(data.prefix(4)) == [0x50, 0x4B, 0x03, 0x04])

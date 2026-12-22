@@ -235,13 +235,23 @@ struct L10n: Sendable {
     }
     var gpxHintOn: String {
         isRussian
-            ? "Из Apple Health · для карт и рельефа (v1.3+)"
-            : "From Apple Health · maps & GAP (v1.3+)"
+            ? "Карты и маршруты · включены в архив"
+            : "Maps & routes · included in archive"
     }
     var gpxHintOff: String {
         isRussian
-            ? "Авто-выкл. для > 30 дней (экономит размер)"
-            : "Auto-off for > 30 days (keeps archive compact)"
+            ? "Увеличивает размер архива для > 30 дн."
+            : "Increases archive size on > 30 days"
+    }
+    var gpxInlineSubOn: String {
+        isRussian
+            ? "Включены · увеличивают размер архива"
+            : "Included · increases archive size"
+    }
+    var gpxInlineSubOff: String {
+        isRussian
+            ? "Выключены · архив меньше"
+            : "Excluded · smaller archive"
     }
     var requestMissingPermsTitle: String {
         isRussian ? "Запросить доступ в HealthKit?" : "Request HealthKit access?"

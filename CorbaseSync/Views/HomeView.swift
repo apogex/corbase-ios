@@ -28,6 +28,9 @@ struct HomeView: View {
                     dateRangeCard
                 }
                 metricsRow
+                if store.showInlineGPXToggle {
+                    inlineGPXRow
+                }
             }
             .frame(maxWidth: CorbaseTheme.maxReadableWidth, alignment: .leading)
             .padding(.horizontal, 16)
@@ -533,6 +536,34 @@ struct HomeView: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private var inlineGPXRow: some View {
+        CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.gpxLabel)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                    Text(store.includeGPX ? l10n.gpxInlineSubOn : l10n.gpxInlineSubOff)
+                        .font(.caption)
+                        .foregroundStyle(CorbaseTheme.textSecondary)
+                }
+                Spacer(minLength: 8)
+                Toggle(
+                    "",
+                    isOn: Binding(
+                        get: { store.includeGPX },
+                        set: { store.setIncludeGPXManually($0) }
+                    )
+                )
+                .labelsHidden()
+                .tint(CorbaseTheme.accent)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(minHeight: 54)
+        }
     }
 
     private var exportButton: some View {

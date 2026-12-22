@@ -1,33 +1,41 @@
 import Foundation
 
 public enum GPXWriter {
+    public static let footer = "    </trkseg>\n  </trk>\n</gpx>\n"
+
+    public static func header(name: String) -> String {
+        """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <gpx version="1.1" creator="Corbase Sync" xmlns="http://www.topografix.com/GPX/1/1">
+          <trk>
+            <name>\(escapeXML(name))</name>
+            <trkseg>
+
+        """
+    }
+
+    public static func formatPoint(_ pt: GPXTrackPoint, timeZone: TimeZone = .current) -> String {
+        let lat = String(format: "%.7f", pt.latitude)
+        let lon = String(format: "%.7f", pt.longitude)
+        let ts = ISO8601OffsetFormatter.string(from: pt.timestamp, timeZone: timeZone)
+        if let ele = pt.elevation, ele.isFinite {
+            let eleStr = String(format: "%.2f", ele)
+            return "      <trkpt lat=\"\(lat)\" lon=\"\(lon)\">\n        <ele>\(eleStr)</ele>\n        <time>\(ts)</time>\n      </trkpt>\n"
+        }
+        return "      <trkpt lat=\"\(lat)\" lon=\"\(lon)\">\n        <time>\(ts)</time>\n      </trkpt>\n"
+    }
+
     public static func makeGPX(
         name: String,
         points: [GPXTrackPoint],
         timeZone: TimeZone = .current
     ) -> Data {
-        var lines: [String] = []
-        lines.reserveCapacity(points.count * 3 + 8)
-        lines.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-        lines.append("<gpx version=\"1.1\" creator=\"Corbase Sync\" xmlns=\"http://www.topografix.com/GPX/1/1\">")
-        lines.append("  <trk>")
-        lines.append("    <name>\(escapeXML(name))</name>")
-        lines.append("    <trkseg>")
+        var result = header(name: name)
         for pt in points {
-            let lat = String(format: "%.7f", pt.latitude)
-            let lon = String(format: "%.7f", pt.longitude)
-            let ts = ISO8601OffsetFormatter.string(from: pt.timestamp, timeZone: timeZone)
-            lines.append("      <trkpt lat=\"\(lat)\" lon=\"\(lon)\">")
-            if let ele = pt.elevation, ele.isFinite {
-                lines.append("        <ele>\(String(format: "%.2f", ele))</ele>")
-            }
-            lines.append("        <time>\(ts)</time>")
-            lines.append("      </trkpt>")
+            result.append(formatPoint(pt, timeZone: timeZone))
         }
-        lines.append("    </trkseg>")
-        lines.append("  </trk>")
-        lines.append("</gpx>")
-        return Data((lines.joined(separator: "\n") + "\n").utf8)
+        result.append(footer)
+        return Data(result.utf8)
     }
 
     private static func escapeXML(_ value: String) -> String {

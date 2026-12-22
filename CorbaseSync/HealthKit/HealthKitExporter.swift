@@ -235,11 +235,13 @@ final class HealthKitExporter: @unchecked Sendable {
         }
         try sleepWriter.finish()
 
-        // Phase 2: Workouts + GPX routes + Activity Rings
+        // Phase 2: Workouts + GPX routes (streamed to disk per workout) + Activity Rings
         progress(2, 0.72)
         var workoutRecords: [WorkoutExportRecord] = []
         var seenWorkoutIDs = Set<String>()
-        var routes: [String: [GPXTrackPoint]] = [:]
+        let routesDir = stageDir.appendingPathComponent("routes")
+        var didCreateRoutesDir = false
+        var routeFileURLs: [String: URL] = [:]
 
         if hkCodes.contains("HKWorkoutTypeIdentifier") {
             for (chunkIdx, chunk) in chunks.enumerated() {
@@ -259,8 +261,23 @@ final class HealthKitExporter: @unchecked Sendable {
                     if includeGPX {
                         let pts = try await queryWorkoutRoutePoints(for: workout)
                         if !pts.isEmpty {
-                            let relPath = "routes/workout_\(uuid).gpx"
-                            routes[relPath] = pts
+                            if !didCreateRoutesDir {
+                                try fm.createDirectory(at: routesDir, withIntermediateDirectories: true)
+                                didCreateRoutesDir = true
+                            }
+                            let filename = "workout_\(uuid).gpx"
+                            let relPath = "routes/\(filename)"
+                            let gpxURL = routesDir.appendingPathComponent(filename)
+                            try autoreleasepool {
+                                let writer = try BufferedFileWriter(url: gpxURL)
+                                try writer.append(GPXWriter.header(name: relPath))
+                                for pt in pts {
+                                    try writer.append(GPXWriter.formatPoint(pt, timeZone: tz))
+                                }
+                                try writer.append(GPXWriter.footer)
+                                try writer.finish()
+                            }
+                            routeFileURLs[relPath] = gpxURL
                             routeFile = relPath
                         }
                     }
@@ -291,7 +308,7 @@ final class HealthKitExporter: @unchecked Sendable {
             sleep: sleepCount,
             workouts: workoutRecords.count,
             activitySummaries: activityRows.count,
-            routes: routes.count
+            routes: routeFileURLs.count
         )
         let streamed = StreamedExportFiles(
             appVersion: appVersion,
@@ -304,7 +321,7 @@ final class HealthKitExporter: @unchecked Sendable {
             sleepCSVURL: sleepCount > 0 ? sleepCSVURL : nil,
             workouts: workoutRecords,
             activitySummaries: activityRows,
-            routes: routes
+            routeFileURLs: routeFileURLs
         )
         let archive = try CorbaseArchiveBuilder.buildArchive(streamed: streamed)
         let daysCount = DateRangeValidator.inclusiveDays(from: start, to: end)

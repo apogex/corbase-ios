@@ -448,6 +448,13 @@ public enum MetricCatalog {
                 "HKQuantityTypeIdentifierEnvironmentalSoundReduction",
             ]
         ),
+        MetricDefinition(
+            id: "HKQuantityTypeIdentifierNumberOfTimesFallen",
+            category: .body,
+            titleEN: "Number of Times Fallen",
+            titleRU: "Количество падений",
+            hkCodes: ["HKQuantityTypeIdentifierNumberOfTimesFallen"]
+        ),
     ]
 
     public static var totalCount: Int { allMetrics.count }
