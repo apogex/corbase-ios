@@ -41,8 +41,8 @@ enum CorbaseTheme {
 
     // Layout
     static let maxReadableWidth: CGFloat = 520
-    static let minTouchTarget: CGFloat = 48
-    static let primaryButtonHeight: CGFloat = 54
+    static let minTouchTarget: CGFloat = 54
+    static let primaryButtonHeight: CGFloat = 56
     static let cardShadowBase = Color(light: 0x0F172A, dark: 0x000000)
 }
 

@@ -59,7 +59,6 @@ final class AppStore {
     var customEndDate: Date
     var phase: ExportPhase = .idle
     var pendingResult: ExportRunResult?
-    var showDestinationActionSheet = false
     var showShareSheet = false
     var showFolderPicker = false
     var lastFolderPickToken = 0
@@ -77,8 +76,6 @@ final class AppStore {
     private let exporter = HealthKitExporter()
     private var didAttemptAutoExportThisActivation = false
     private var toastTask: Task<Void, Never>?
-    private var destinationChoiceTaken = false
-    private var openShareAfterDestinationDismiss = false
 
     var l10n: L10n {
         L10n.resolve(preference: languagePreference)
@@ -444,13 +441,8 @@ final class AppStore {
 
             SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
             pendingResult = result
-            if auto && autoExportMode == .enabled && hasSyncFolder {
+            if hasSyncFolder {
                 await savePendingToSyncFolder()
-            } else if hasSyncFolder {
-                phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
-                destinationChoiceTaken = false
-                openShareAfterDestinationDismiss = false
-                showDestinationActionSheet = true
             } else {
                 phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
                 showShareSheet = true
@@ -484,8 +476,6 @@ final class AppStore {
 
     func savePendingToSyncFolder() async {
         guard let result = pendingResult else { return }
-        destinationChoiceTaken = true
-        showDestinationActionSheet = false
         let sourceURL = result.archive.fileURL
         let filename = result.archive.filename
 
@@ -497,6 +487,7 @@ final class AppStore {
         case .success:
             recordSuccessfulExport(result: result, destination: syncFolderDisplayName ?? "iCloud Drive")
             cleanupPendingFile()
+            pendingResult = nil
             phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
             showToast(l10n.toastSaved)
         case .failure(SyncFolderError.iCloudUnavailable):
@@ -534,25 +525,6 @@ final class AppStore {
         }
     }
 
-    func openShareForPending() {
-        destinationChoiceTaken = true
-        openShareAfterDestinationDismiss = true
-        showDestinationActionSheet = false
-    }
-
-    func handleDestinationSheetDismissed() {
-        if openShareAfterDestinationDismiss {
-            openShareAfterDestinationDismiss = false
-            if pendingResult != nil {
-                showShareSheet = true
-            }
-            return
-        }
-        if !destinationChoiceTaken {
-            cancelPendingArchive()
-        }
-    }
-
     func completeShare(completed: Bool, activityName: String?) {
         showShareSheet = false
         guard completed, let result = pendingResult else {
@@ -564,17 +536,6 @@ final class AppStore {
         pendingResult = nil
         phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
         showToast(l10n.toastShared)
-    }
-
-    func cancelPendingArchive() {
-        destinationChoiceTaken = true
-        openShareAfterDestinationDismiss = false
-        showDestinationActionSheet = false
-        cleanupPendingFile()
-        pendingResult = nil
-        if case .done = phase {
-            phase = .idle
-        }
     }
 
     private func recordSuccessfulExport(result: ExportRunResult, destination: String) {

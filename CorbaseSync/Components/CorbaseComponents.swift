@@ -209,12 +209,12 @@ struct CorbaseSegmentedControl<Value: Hashable>: View {
                     }
                 } label: {
                     Text(option.title)
-                        .font(.footnote.weight(isSelected ? .semibold : .medium))
+                        .font(.subheadline.weight(isSelected ? .semibold : .medium))
                         .foregroundStyle(isSelected ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 32)
+                        .frame(minHeight: 38)
                         .background {
                             if isSelected {
                                 RoundedRectangle(cornerRadius: CorbaseTheme.radiusSegmentThumb, style: .continuous)
@@ -238,7 +238,7 @@ struct CorbaseSegmentedControl<Value: Hashable>: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(3)
+        .padding(4)
         .background(
             CorbaseTheme.segmentTrack,
             in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusSegmentTrack, style: .continuous)

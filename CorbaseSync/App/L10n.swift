@@ -87,11 +87,11 @@ struct L10n: Sendable {
             ? "Выбранная вами папка для выгрузок"
             : "Your selected folder for exports"
     }
-    var onb2Manual: String { isRussian ? "Отправлять вручную" : "Send manually" }
+    var onb2Manual: String { isRussian ? "Меню «Поделиться»" : "Share menu" }
     var onb2ManualSub: String {
         isRussian
-            ? "Отправлять каждый архив через меню «Поделиться»"
-            : "Send each export yourself via the Share menu"
+            ? "Открывать меню «Поделиться» (AirDrop, LocalSend, Файлы)"
+            : "Open iOS Share menu (AirDrop, LocalSend, Files)"
     }
     var onb2ChooseOther: String {
         isRussian
@@ -135,7 +135,7 @@ struct L10n: Sendable {
     // Home
     var statusFresh: String { isRussian ? "Всё актуально (<15 мин)" : "Up to date (<15 min)" }
     var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
-    var statusDestManual: String { isRussian ? "Отправка вручную" : "Manual share" }
+    var statusDestManual: String { isRussian ? "Поделиться" : "Share menu" }
     var statusNoExportYet: String { isRussian ? "Экспортов ещё не было" : "No exports yet" }
     var syncSteps: [String] {
         isRussian
@@ -204,7 +204,7 @@ struct L10n: Sendable {
             : "Enable iCloud Drive in iOS Settings to use the Corbase Sync folder."
     }
     var toastFolderUnlinked: String {
-        isRussian ? "Включена ручная отправка" : "Switched to manual share"
+        isRussian ? "Выбрано меню «Поделиться»" : "Switched to Share menu"
     }
     var toastHealthUnavailable: String {
         isRussian
@@ -281,7 +281,7 @@ struct L10n: Sendable {
     // Settings
     var settingsTitle: String { isRussian ? "Настройки" : "Settings" }
     var secAuto: String { isRussian ? "АВТОЭКСПОРТ" : "AUTO-EXPORT" }
-    var secStorage: String { isRussian ? "ХРАНИЛИЩЕ" : "STORAGE" }
+    var secStorage: String { isRussian ? "КУДА СОХРАНЯТЬ" : "DESTINATION" }
     var secAppearance: String { isRussian ? "ИНТЕРФЕЙС" : "APPEARANCE" }
     var secAutomation: String { isRussian ? "АВТОМАТИЗАЦИЯ" : "AUTOMATION" }
     var secData: String { isRussian ? "ДАННЫЕ И ПРАВА" : "DATA & PERMISSIONS" }

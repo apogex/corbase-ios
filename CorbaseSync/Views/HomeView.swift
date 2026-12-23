@@ -128,33 +128,33 @@ struct HomeView: View {
 
         case .fresh:
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Circle()
                         .fill(CorbaseTheme.success)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 9, height: 9)
                     Text(l10n.statusFresh)
-                        .font(.footnote.weight(.medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(CorbaseTheme.success)
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     Button(l10n.retry) {
                         Task { await store.startExport(auto: false, force: true) }
                     }
-                    .font(.footnote.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
 
         case let .done(sizeBytes, fileURL):
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Circle()
                         .fill(CorbaseTheme.success)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 9, height: 9)
                     Text("\(l10n.done) · \(DateRangeValidator.formatByteSize(sizeBytes))")
-                        .font(.footnote.weight(.medium).monospacedDigit())
+                        .font(.subheadline.weight(.medium).monospacedDigit())
                         .foregroundStyle(CorbaseTheme.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 8)
@@ -162,52 +162,52 @@ struct HomeView: View {
                         Button(l10n.share) {
                             store.showShareSheet = true
                         }
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CorbaseTheme.accent)
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
 
         case let .failed(message):
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Circle()
                         .fill(CorbaseTheme.error)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 9, height: 9)
                     Text(message)
-                        .font(.footnote.weight(.medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(CorbaseTheme.error)
                         .lineLimit(2)
                     Spacer(minLength: 4)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
 
         case .idle:
             let destShort = shortDestinationLabel
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Circle()
                         .fill(store.lastSuccessfulExportAt != nil ? CorbaseTheme.success : CorbaseTheme.textMuted)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 9, height: 9)
                     if let last = store.lastSuccessfulExportAt {
                         Text("\(l10n.todayLabel(for: last)) · \(destShort)")
-                            .font(.footnote.monospacedDigit())
+                            .font(.subheadline.monospacedDigit())
                             .foregroundStyle(CorbaseTheme.textSecondary)
                             .lineLimit(1)
                     } else {
                         Text("\(l10n.statusNoExportYet) · \(destShort)")
-                            .font(.footnote)
+                            .font(.subheadline)
                             .foregroundStyle(CorbaseTheme.textSecondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
         }
     }
@@ -227,7 +227,7 @@ struct HomeView: View {
     private var periodCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(l10n.periodSection)
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .tracking(0.8)
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .padding(.horizontal, 4)
@@ -242,31 +242,31 @@ struct HomeView: View {
                             case let .success(window):
                                 if store.period == .allTime && store.earliestHealthDate == nil {
                                     Text(l10n.allTimeRangePlaceholder)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.body.weight(.semibold))
                                         .foregroundStyle(CorbaseTheme.textPrimary)
                                         .lineLimit(1)
                                     Spacer(minLength: 4)
                                     Text(l10n.allTimeShort)
-                                        .font(.caption)
+                                        .font(.subheadline)
                                         .foregroundStyle(CorbaseTheme.textMuted)
                                 } else {
                                     let parts = rangeDisplayParts(window)
                                     HStack(spacing: 6) {
                                         Text(parts.start)
-                                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                                            .font(.body.weight(.semibold).monospacedDigit())
                                             .foregroundStyle(CorbaseTheme.textPrimary)
                                         Text("\u{2013}")
-                                            .font(.subheadline.weight(.medium))
+                                            .font(.body.weight(.medium))
                                             .foregroundStyle(CorbaseTheme.textMuted)
                                         Text(parts.end)
-                                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                                            .font(.body.weight(.semibold).monospacedDigit())
                                             .foregroundStyle(CorbaseTheme.textPrimary)
                                     }
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.85)
                                     Spacer(minLength: 4)
                                     Text(window.isOverlap ? l10n.overlapShort : "\(window.daysCount) \(l10n.daysShort)")
-                                        .font(.caption.monospacedDigit())
+                                        .font(.subheadline.monospacedDigit())
                                         .foregroundStyle(CorbaseTheme.textMuted)
                                 }
                             case let .failure(error):
@@ -319,16 +319,16 @@ struct HomeView: View {
             HStack(spacing: 6) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.caption.weight(.medium))
+                        .font(.subheadline.weight(.medium))
                 }
                 Text(l10n.periodLabel(period))
-                    .font(.footnote.weight(active ? .semibold : .medium))
+                    .font(.subheadline.weight(active ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
             .foregroundStyle(active ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
+            .frame(minHeight: 50)
             .padding(.horizontal, 8)
             .background(
                 active ? CorbaseTheme.segmentThumb : CorbaseTheme.canvas,
@@ -350,7 +350,7 @@ struct HomeView: View {
     private var dateRangeCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(l10n.dateRangeSection)
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .tracking(0.8)
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .padding(.horizontal, 4)
@@ -403,10 +403,10 @@ struct HomeView: View {
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 Spacer()
                 Text(dateText)
-                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .font(.body.weight(.medium).monospacedDigit())
                     .foregroundStyle(CorbaseTheme.textPrimary)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
                     .background(CorbaseTheme.secondaryButtonBg, in: Capsule())
                     .overlay(
                         Capsule()
@@ -414,7 +414,7 @@ struct HomeView: View {
                     )
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 54)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -515,12 +515,12 @@ struct HomeView: View {
                             .foregroundStyle(CorbaseTheme.textSecondary)
                             .lineLimit(1)
                         Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textMuted)
                     }
                 }
                 .padding(.horizontal, 16)
-                .frame(minHeight: 54)
+                .frame(minHeight: 58)
             }
         }
         .buttonStyle(.plain)
@@ -531,10 +531,10 @@ struct HomeView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(l10n.gpxLabel)
-                        .font(.subheadline.weight(.medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(CorbaseTheme.textPrimary)
                     Text(store.includeGPX ? l10n.gpxInlineSubOn : l10n.gpxInlineSubOff)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(CorbaseTheme.textSecondary)
                 }
                 Spacer(minLength: 8)
@@ -549,8 +549,8 @@ struct HomeView: View {
                 .tint(CorbaseTheme.accent)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(minHeight: 54)
+            .padding(.vertical, 12)
+            .frame(minHeight: 60)
         }
     }
 

@@ -58,7 +58,7 @@ struct SettingsView: View {
         } label: {
             HStack {
                 Text(label)
-                    .font(.subheadline.weight(active ? .medium : .regular))
+                    .font(.body.weight(active ? .medium : .regular))
                     .foregroundStyle(
                         !enabled
                             ? CorbaseTheme.textMuted
@@ -67,12 +67,12 @@ struct SettingsView: View {
                 Spacer()
                 if active {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20))
+                        .font(.system(size: 22))
                         .foregroundStyle(CorbaseTheme.accent)
                 } else {
                     Circle()
                         .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
-                        .frame(width: 20, height: 20)
+                        .frame(width: 22, height: 22)
                 }
             }
             .padding(.horizontal, 16)
@@ -127,12 +127,12 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.subheadline.weight(active ? .medium : .regular))
+                        .font(.body.weight(active ? .medium : .regular))
                         .foregroundStyle(active ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
                         .multilineTextAlignment(.leading)
                     if let subtitle {
                         Text(subtitle)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(CorbaseTheme.textMuted)
                             .lineLimit(1)
                     }
@@ -140,12 +140,12 @@ struct SettingsView: View {
                 Spacer(minLength: 8)
                 if active {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20))
+                        .font(.system(size: 22))
                         .foregroundStyle(CorbaseTheme.accent)
                 } else {
                     Circle()
                         .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
-                        .frame(width: 20, height: 20)
+                        .frame(width: 22, height: 22)
                 }
             }
             .padding(.horizontal, 16)
@@ -159,11 +159,11 @@ struct SettingsView: View {
 
     private var appearanceSection: some View {
         section(l10n.secAppearance) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 // Language order strictly: System | EN | RU (EN before RU)
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(l10n.langTitle)
-                        .font(.footnote.weight(.medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(CorbaseTheme.textSecondary)
                     CorbaseSegmentedControl(
                         options: [
@@ -175,9 +175,9 @@ struct SettingsView: View {
                     )
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(l10n.displayTitle)
-                        .font(.footnote.weight(.medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(CorbaseTheme.textSecondary)
                     CorbaseSegmentedControl(
                         options: [
@@ -204,11 +204,11 @@ struct SettingsView: View {
                             .font(.body)
                             .foregroundStyle(CorbaseTheme.accent)
                         Text(l10n.reAuthButton)
-                            .font(.subheadline.weight(.medium))
+                            .font(.body.weight(.medium))
                             .foregroundStyle(CorbaseTheme.textPrimary)
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textMuted)
                     }
                     .padding(.horizontal, 16)
@@ -224,14 +224,14 @@ struct SettingsView: View {
                         .font(.body)
                         .foregroundStyle(CorbaseTheme.textSecondary)
                     Text(l10n.lastExportRowTitle)
-                        .font(.subheadline)
+                        .font(.body)
                         .foregroundStyle(CorbaseTheme.textPrimary)
                     Spacer(minLength: 8)
                     Text(
                         store.lastSuccessfulExportAt.map { l10n.todayLabel(for: $0) }
                             ?? l10n.lastExportNever
                     )
-                    .font(.footnote.monospacedDigit())
+                    .font(.subheadline.monospacedDigit())
                     .foregroundStyle(CorbaseTheme.textSecondary)
                     .lineLimit(1)
                 }
@@ -248,16 +248,16 @@ struct SettingsView: View {
                             .font(.body)
                             .foregroundStyle(CorbaseTheme.textSecondary)
                         Text(l10n.historyRowTitle)
-                            .font(.subheadline)
+                            .font(.body)
                             .foregroundStyle(CorbaseTheme.textPrimary)
                         Spacer(minLength: 8)
                         if !store.exportHistory.isEmpty {
                             Text("\(store.exportHistory.count)")
-                                .font(.footnote.monospacedDigit())
+                                .font(.subheadline.monospacedDigit())
                                 .foregroundStyle(CorbaseTheme.textMuted)
                         }
                         Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textMuted)
                     }
                     .padding(.horizontal, 16)
@@ -301,11 +301,11 @@ struct SettingsView: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(CorbaseTheme.textMuted)
             }
             .padding(.horizontal, 16)
@@ -317,7 +317,7 @@ struct SettingsView: View {
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.caption.weight(.semibold))
+            .font(.footnote.weight(.semibold))
             .tracking(0.8)
             .foregroundStyle(CorbaseTheme.textMuted)
             .padding(.horizontal, 4)
