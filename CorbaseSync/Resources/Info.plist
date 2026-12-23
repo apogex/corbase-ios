@@ -31,6 +31,8 @@
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Corbase Sync reads your selected Apple Health metrics only to create a local export archive that you save or share to your own computer. No data is sent to any external server.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Corbase Sync only reads your selected Apple Health metrics to create a local export archive on your device and does not write or modify any Apple Health data.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.com.apogex.corbase.companion</key>
