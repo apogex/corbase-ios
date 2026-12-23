@@ -1,0 +1,5 @@
+// Optional local developer signing overrides (gitignored).
+// Create Config/LocalSigning.xcconfig with:
+//   DEVELOPMENT_TEAM = YOUR_TEAM_ID
+//   CODE_SIGN_STYLE = Automatic
+#include? "LocalSigning.xcconfig"

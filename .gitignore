@@ -12,6 +12,8 @@ build/
 .swiftpm/
 
 # Artifacts & Signing
+Config/LocalSigning.xcconfig
+*.local.xcconfig
 *.ipa
 *.xcarchive
 *.dSYM

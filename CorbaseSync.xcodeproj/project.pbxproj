@@ -56,6 +56,7 @@
 		3A2497751DABF79B79E29BF9 /* CorbaseComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorbaseComponents.swift; sourceTree = "<group>"; };
 		41221B5103C7BBAC24B840F3 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
 		474216E378804274020FEB62 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		5B2C43E8CB428CD896CDB45A /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		65CD732D2B6FF0154DCCDCDF /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
 		69DCE8585162A9A4437B58B3 /* SyncFolderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncFolderManager.swift; sourceTree = "<group>"; };
 		6D67FEF4C9BE0CD5A8AED18F /* CorbaseSyncApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorbaseSyncApp.swift; sourceTree = "<group>"; };
@@ -205,9 +206,18 @@
 			path = Intents;
 			sourceTree = "<group>";
 		};
+		BF63CB5E4CA4267B5CEC67BE /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				5B2C43E8CB428CD896CDB45A /* Signing.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		EFA6DD68F8DB4CA4E97FDA84 = {
 			isa = PBXGroup;
 			children = (
+				BF63CB5E4CA4267B5CEC67BE /* Config */,
 				5AA1F103FCE10445F001C883 /* CorbaseSync */,
 				FF8EA7ED184D3A39C665805C /* CorbaseSyncTests */,
 				130338BBD778B3F31BEA7472 /* Packages */,
@@ -391,23 +401,31 @@
 /* Begin XCBuildConfiguration section */
 		0BE279073BE590D5500D43DD /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5B2C43E8CB428CD896CDB45A /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
 				CODE_SIGN_ENTITLEMENTS = CorbaseSync/Resources/CorbaseSync.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEAD_CODE_STRIPPING = YES;
+				DEPLOYMENT_POSTPROCESSING = YES;
 				INFOPLIST_FILE = CorbaseSync/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion;
 				PRODUCT_NAME = CorbaseSync;
 				SDKROOT = iphoneos;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = all;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
 		91993085A9F6D47799284A20 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5B2C43E8CB428CD896CDB45A /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -419,7 +437,7 @@
 				PRODUCT_NAME = CorbaseSync;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -556,6 +574,7 @@
 		};
 		E8A64F94EBFD4E3455AE4299 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5B2C43E8CB428CD896CDB45A /* Signing.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -566,13 +585,14 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion.tests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/CorbaseSync";
 			};
 			name = Release;
 		};
 		F0502182909EFD2B464070EC /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5B2C43E8CB428CD896CDB45A /* Signing.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -583,7 +603,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.apogex.corbase.companion.tests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CorbaseSync.app/CorbaseSync";
 			};
 			name = Debug;
