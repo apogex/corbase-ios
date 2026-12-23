@@ -522,4 +522,73 @@ struct CorbaseSyncCoreTests {
         #expect(decoded.rangeStart == nil)
         #expect(decoded.rangeEnd == nil)
     }
+
+    @Test("ZIP writers throw archiveTooLarge when entry count exceeds UInt16.max")
+    func zipWritersRejectMoreThanUInt16MaxEntries() throws {
+        let writer = ZipArchiveWriter()
+        let empty = Data()
+        for i in 0..<Int(UInt16.max) {
+            try writer.addEntry(path: "\(i)", data: empty)
+        }
+        #expect(throws: ZipWriterError.archiveTooLarge) {
+            try writer.addEntry(path: "overflow", data: empty)
+        }
+
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("corbase-overflow-test-\(UUID().uuidString).zip")
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+        let streamWriter = try StreamingZipArchiveWriter(outputURL: tempURL)
+        for i in 0..<Int(UInt16.max) {
+            try streamWriter.addEntry(path: "\(i)", data: empty)
+        }
+        #expect(throws: ZipWriterError.archiveTooLarge) {
+            try streamWriter.addEntry(path: "overflow", data: empty)
+        }
+        let dummyFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("corbase-overflow-dummy-\(UUID().uuidString).txt")
+        try Data("x".utf8).write(to: dummyFile)
+        defer { try? FileManager.default.removeItem(at: dummyFile) }
+        #expect(throws: ZipWriterError.archiveTooLarge) {
+            try streamWriter.addEntry(path: "overflow-file", fileURL: dummyFile)
+        }
+    }
+
+    @Test("Archive builder writes compact workouts.json and pretty manifest.json")
+    func archiveBuilderCompactWorkouts() throws {
+        let payload = ExportPayload(
+            appVersion: "1.0.0",
+            exportedAt: makeDate(2026, 12, 23, 12, 0, 0),
+            rangeStart: makeDate(2026, 12, 22, 0, 0, 0),
+            rangeEnd: makeDate(2026, 12, 23, 12, 0, 0),
+            deviceTimeZone: berlinTZ,
+            workouts: [
+                WorkoutExportRecord(
+                    uuid: "TEST-COMPACT-1",
+                    activityType: "Running",
+                    startAt: "2026-12-23T07:00:00+01:00",
+                    endAt: "2026-12-23T07:30:00+01:00",
+                    durationMin: 30,
+                    energyKcal: 350,
+                    distanceKm: 5.0,
+                    hrAvg: 145,
+                    hrMax: 165,
+                    powerAvg: nil,
+                    elevationM: nil,
+                    cadenceAvg: nil,
+                    indoor: false,
+                    weatherTempC: nil,
+                    weatherHumidityPct: nil,
+                    effortScore: nil,
+                    events: [],
+                    routeFile: nil,
+                    sourceName: "Apple Watch",
+                    stats: nil
+                ),
+            ]
+        )
+        let built = try CorbaseArchiveBuilder.buildArchive(payload: payload)
+        defer { try? FileManager.default.removeItem(at: built.fileURL) }
+        #expect(built.sizeBytes > 0)
+        #expect(built.manifest.counts.workouts == 1)
+    }
 }

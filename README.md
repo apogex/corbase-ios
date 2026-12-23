@@ -39,4 +39,4 @@ corbase-YYYYMMDD-HHMMSS.zip
 
 ## Privacy & Licensing
 
-This project is licensed under the [Apache License 2.0](LICENSE) (SPDX: `Apache-2.0`). The repository is currently kept private during pre-release testing and will be opened ahead of App Store Review for `v1.0.0`. It contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet.
+This project is licensed under the [Apache License 2.0](LICENSE) (SPDX: `Apache-2.0`). The repository is currently kept private during pre-release testing and will be opened ahead of App Store Review for `v1.0.0`. It contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet. Exported `corbase-*.zip` archives are standard unencrypted ZIP files (matching Apple Health's own `export.zip`); when stored in iCloud Drive they are protected by iCloud's standard encryption and automatically deleted by Corbase Desktop after import.

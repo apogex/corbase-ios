@@ -132,11 +132,13 @@ public enum CorbaseArchiveBuilder {
             )
         )
 
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let manifestEncoder = JSONEncoder()
+        manifestEncoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let compactEncoder = JSONEncoder()
+        compactEncoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
 
         let writer = try StreamingZipArchiveWriter(outputURL: outputURL)
-        let manifestData = try encoder.encode(manifest)
+        let manifestData = try manifestEncoder.encode(manifest)
         try writer.addEntry(path: "manifest.json", data: manifestData, modifiedAt: streamed.exportedAt)
 
         if streamed.counts.samples > 0, let samplesURL = streamed.samplesCSVURL {
@@ -148,7 +150,7 @@ public enum CorbaseArchiveBuilder {
         }
 
         if !streamed.workouts.isEmpty {
-            let json = try encoder.encode(streamed.workouts)
+            let json = try compactEncoder.encode(streamed.workouts)
             try writer.addEntry(path: "workouts.json", data: json, modifiedAt: streamed.exportedAt)
         }
 
@@ -217,11 +219,13 @@ public enum CorbaseArchiveBuilder {
             )
         )
 
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let manifestEncoder = JSONEncoder()
+        manifestEncoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let compactEncoder = JSONEncoder()
+        compactEncoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
 
         let writer = ZipArchiveWriter()
-        let manifestData = try encoder.encode(manifest)
+        let manifestData = try manifestEncoder.encode(manifest)
         try writer.addEntry(path: "manifest.json", data: manifestData, modifiedAt: payload.exportedAt)
 
         if !payload.samples.isEmpty {
@@ -235,7 +239,7 @@ public enum CorbaseArchiveBuilder {
         }
 
         if !payload.workouts.isEmpty {
-            let json = try encoder.encode(payload.workouts)
+            let json = try compactEncoder.encode(payload.workouts)
             try writer.addEntry(path: "workouts.json", data: json, modifiedAt: payload.exportedAt)
         }
 

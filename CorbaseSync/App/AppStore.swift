@@ -76,6 +76,8 @@ final class AppStore {
     private let exporter = HealthKitExporter()
     private var didAttemptAutoExportThisActivation = false
     private var toastTask: Task<Void, Never>?
+    private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
+    private var activeExportTask: Task<Void, Never>?
 
     var l10n: L10n {
         L10n.resolve(preference: languagePreference)
@@ -408,70 +410,105 @@ final class AppStore {
         phase = .running(stepIndex: 0, progress: 0.02)
 
         UIApplication.shared.isIdleTimerDisabled = true
-        defer { UIApplication.shared.isIdleTimerDisabled = false }
-
-        if period == .allTime && earliestHealthDate == nil {
-            await loadEarliestHealthDateIfNeeded()
+        beginExportBackgroundTask()
+        defer {
+            UIApplication.shared.isIdleTimerDisabled = false
+            endExportBackgroundTask()
+            activeExportTask = nil
         }
 
-        let window: ResolvedExportWindow
-        switch resolvedWindowResult {
-        case let .success(resolved):
-            window = resolved
-        case let .failure(validationError):
-            phase = .failed(l10n.validationError(validationError))
-            return
-        }
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            if self.period == .allTime && self.earliestHealthDate == nil {
+                await self.loadEarliestHealthDateIfNeeded()
+            }
 
-        phase = .running(stepIndex: 0, progress: 0.05)
+            let window: ResolvedExportWindow
+            switch self.resolvedWindowResult {
+            case let .success(resolved):
+                window = resolved
+            case let .failure(validationError):
+                self.phase = .failed(self.l10n.validationError(validationError))
+                return
+            }
 
-        do {
-            let shortVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-            let result = try await exporter.export(
-                start: window.start,
-                end: window.end,
-                selectedMetricIDs: selectedMetricIDs,
-                includeGPX: includeGPX,
-                appVersion: shortVersion
-            ) { [weak self] step, pct in
-                Task { @MainActor [weak self] in
-                    self?.phase = .running(stepIndex: step, progress: pct)
+            self.phase = .running(stepIndex: 0, progress: 0.05)
+
+            do {
+                let shortVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+                let result = try await self.exporter.export(
+                    start: window.start,
+                    end: window.end,
+                    selectedMetricIDs: self.selectedMetricIDs,
+                    includeGPX: self.includeGPX,
+                    appVersion: shortVersion
+                ) { [weak self] step, pct in
+                    Task { @MainActor [weak self] in
+                        self?.phase = .running(stepIndex: step, progress: pct)
+                    }
                 }
-            }
 
-            SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
-            pendingResult = result
-            if hasSyncFolder {
-                await savePendingToSyncFolder()
-            } else {
-                phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
-                showShareSheet = true
+                try Task.checkCancellation()
+                SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
+                self.pendingResult = result
+                if self.hasSyncFolder {
+                    await self.savePendingToSyncFolder()
+                } else {
+                    self.phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
+                    self.showShareSheet = true
+                }
+            } catch is CancellationError {
+                self.cleanupPendingFile()
+                self.pendingResult = nil
+                self.phase = .idle
+            } catch HealthKitExportError.healthDataUnavailable {
+                self.phase = .failed(self.l10n.toastHealthUnavailable)
+                self.recordFailedExport(
+                    message: self.l10n.toastHealthUnavailable,
+                    destination: self.syncFolderDisplayName ?? self.l10n.statusDestManual,
+                    window: window
+                )
+                self.showToast(self.l10n.toastHealthUnavailable, isError: true)
+            } catch HealthKitExportError.deviceLocked {
+                self.phase = .failed(self.l10n.toastDeviceLocked)
+                self.recordFailedExport(
+                    message: self.l10n.toastDeviceLocked,
+                    destination: self.syncFolderDisplayName ?? self.l10n.statusDestManual,
+                    window: window
+                )
+                self.showToast(self.l10n.toastDeviceLocked, isError: true)
+            } catch {
+                self.phase = .failed(error.localizedDescription)
+                self.recordFailedExport(
+                    message: error.localizedDescription,
+                    destination: self.syncFolderDisplayName ?? self.l10n.statusDestManual,
+                    window: window
+                )
+                self.showToast(error.localizedDescription, isError: true)
             }
-        } catch HealthKitExportError.healthDataUnavailable {
-            phase = .failed(l10n.toastHealthUnavailable)
-            recordFailedExport(
-                message: l10n.toastHealthUnavailable,
-                destination: syncFolderDisplayName ?? l10n.statusDestManual,
-                window: window
-            )
-            showToast(l10n.toastHealthUnavailable, isError: true)
-        } catch HealthKitExportError.deviceLocked {
-            phase = .failed(l10n.toastDeviceLocked)
-            recordFailedExport(
-                message: l10n.toastDeviceLocked,
-                destination: syncFolderDisplayName ?? l10n.statusDestManual,
-                window: window
-            )
-            showToast(l10n.toastDeviceLocked, isError: true)
-        } catch {
-            phase = .failed(error.localizedDescription)
-            recordFailedExport(
-                message: error.localizedDescription,
-                destination: syncFolderDisplayName ?? l10n.statusDestManual,
-                window: window
-            )
-            showToast(error.localizedDescription, isError: true)
         }
+        activeExportTask = task
+        await task.value
+    }
+
+    private func beginExportBackgroundTask() {
+        endExportBackgroundTask()
+        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "CorbaseSyncExport") { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.handleBackgroundExpiration()
+            }
+        }
+    }
+
+    private func handleBackgroundExpiration() {
+        activeExportTask?.cancel()
+        endExportBackgroundTask()
+    }
+
+    private func endExportBackgroundTask() {
+        guard backgroundTaskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTaskID)
+        backgroundTaskID = .invalid
     }
 
     func savePendingToSyncFolder() async {

@@ -6,7 +6,7 @@
 "Sync Folder" = "Sync Folder";
 "Return File" = "Return File";
 "Export Health Data to Corbase" = "Export Health Data to Corbase";
-"Exports selected Apple Health metrics into a local Corbase .zip archive." = "Exports selected Apple Health metrics into a local Corbase .zip archive.";
+"Exports selected Apple Health metrics into a local Corbase .zip archive. The archive contains personal health data; Return File passes it to the next Shortcut action." = "Exports selected Apple Health metrics into a local Corbase .zip archive. The archive contains personal health data; Return File passes it to the next Shortcut action.";
 "Period" = "Period";
 "Include GPX" = "Include GPX";
 "Could not resolve export date range." = "Could not resolve export date range.";

@@ -15,6 +15,8 @@ enum SyncFolderError: Error, Sendable {
 enum SyncFolderManager {
     static let iCloudContainerIdentifier = "iCloud.com.apogex.corbase.companion"
     static let iCloudDisplayName = "iCloud Drive"
+    static let defaultTempPurgeTTL: TimeInterval = 30 * 60
+    static let activeStageMarkerFilename = ".active"
 
     private static let kindKey = "syncDestinationKind"
     private static let bookmarkKey = "syncFolderBookmarkData"
@@ -187,12 +189,16 @@ enum SyncFolderManager {
         )
     }
 
-    static func purgeOrphanedTempExports(excluding activeURL: URL? = nil) {
+    static func purgeOrphanedTempExports(
+        excluding activeURL: URL? = nil,
+        olderThan ttl: TimeInterval = defaultTempPurgeTTL,
+        now: Date = Date()
+    ) {
         let fm = FileManager.default
         let tmp = fm.temporaryDirectory
         guard let items = try? fm.contentsOfDirectory(
             at: tmp,
-            includingPropertiesForKeys: nil,
+            includingPropertiesForKeys: [.contentModificationDateKey],
             options: [.skipsHiddenFiles]
         ) else {
             return
@@ -200,10 +206,25 @@ enum SyncFolderManager {
         let activePath = activeURL?.standardizedFileURL.path
         for item in items {
             let name = item.lastPathComponent
-            let isExportTemp = (name.hasPrefix("corbase-") && name.hasSuffix(".zip"))
-                || name.hasPrefix("corbase-stage-")
-            guard isExportTemp else { continue }
+            let isZip = name.hasPrefix("corbase-") && name.hasSuffix(".zip")
+            let isStage = name.hasPrefix("corbase-stage-")
+            guard isZip || isStage else { continue }
             if let activePath, item.standardizedFileURL.path == activePath {
+                continue
+            }
+            var latestMTime = (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if isStage {
+                let markerURL = item.appendingPathComponent(activeStageMarkerFilename)
+                if let markerAttrs = try? fm.attributesOfItem(atPath: markerURL.path),
+                   let markerDate = markerAttrs[.modificationDate] as? Date {
+                    if let current = latestMTime {
+                        if markerDate > current { latestMTime = markerDate }
+                    } else {
+                        latestMTime = markerDate
+                    }
+                }
+            }
+            if let mtime = latestMTime, now.timeIntervalSince(mtime) < ttl {
                 continue
             }
             try? fm.removeItem(at: item)

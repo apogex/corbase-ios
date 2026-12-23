@@ -2,7 +2,7 @@ import CorbaseSyncCore
 import Foundation
 import HealthKit
 
-struct QuantityTypeSpec {
+struct QuantityTypeSpec: @unchecked Sendable {
     let type: HKQuantityType
     let unit: HKUnit
     let unitLabel: String

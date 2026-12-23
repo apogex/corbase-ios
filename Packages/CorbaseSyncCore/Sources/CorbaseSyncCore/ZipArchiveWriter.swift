@@ -9,6 +9,8 @@ public enum ZipWriterError: Error, Equatable, Sendable {
 }
 
 /// Minimal pure-Swift + `zlib` ZIP archive writer with deflate compression and UTF-8 filenames.
+private let zipCompressionLevel: Int32 = 4
+
 public final class ZipArchiveWriter {
     private struct EntryMeta {
         let nameData: Data
@@ -28,6 +30,9 @@ public final class ZipArchiveWriter {
     public init() {}
 
     public func addEntry(path: String, data: Data, modifiedAt: Date = Date()) throws {
+        guard entries.count < Int(UInt16.max) else {
+            throw ZipWriterError.archiveTooLarge
+        }
         guard data.count <= Int(UInt32.max) else {
             throw ZipWriterError.entryTooLarge
         }
@@ -120,7 +125,10 @@ public final class ZipArchiveWriter {
         }
 
         // End of central directory record
-        let entryCount = UInt16(min(entries.count, Int(UInt16.max)))
+        guard entries.count <= Int(UInt16.max) else {
+            throw ZipWriterError.archiveTooLarge
+        }
+        let entryCount = UInt16(entries.count)
         result.appendLE(UInt32(0x06054B50))
         result.appendLE(UInt16(0)) // disk number
         result.appendLE(UInt16(0)) // central dir start disk
@@ -154,7 +162,7 @@ public final class ZipArchiveWriter {
         var stream = z_stream()
         let initStatus = deflateInit2_(
             &stream,
-            Z_DEFAULT_COMPRESSION,
+            zipCompressionLevel,
             Z_DEFLATED,
             -MAX_WBITS, // raw deflate without zlib header/trailer
             8,
@@ -261,6 +269,9 @@ public final class StreamingZipArchiveWriter {
     }
 
     public func addEntry(path: String, data: Data, modifiedAt: Date = Date()) throws {
+        guard entries.count < Int(UInt16.max) else {
+            throw ZipWriterError.archiveTooLarge
+        }
         guard UInt64(data.count) <= UInt64(UInt32.max) else {
             throw ZipWriterError.entryTooLarge
         }
@@ -330,6 +341,9 @@ public final class StreamingZipArchiveWriter {
     }
 
     public func addEntry(path: String, fileURL: URL, modifiedAt: Date = Date()) throws {
+        guard entries.count < Int(UInt16.max) else {
+            throw ZipWriterError.archiveTooLarge
+        }
         let attrs = try FileManager.default.attributesOfItem(atPath: fileURL.path)
         let fileSize = (attrs[.size] as? NSNumber)?.uint64Value ?? 0
         if fileSize == 0 {
@@ -370,7 +384,7 @@ public final class StreamingZipArchiveWriter {
         var stream = z_stream()
         let initStatus = deflateInit2_(
             &stream,
-            Z_DEFAULT_COMPRESSION,
+            zipCompressionLevel,
             Z_DEFLATED,
             -MAX_WBITS,
             8,
@@ -506,7 +520,10 @@ public final class StreamingZipArchiveWriter {
             centralDirSize += UInt32(header.count)
         }
 
-        let entryCount = UInt16(min(entries.count, Int(UInt16.max)))
+        guard entries.count <= Int(UInt16.max) else {
+            throw ZipWriterError.archiveTooLarge
+        }
+        let entryCount = UInt16(entries.count)
         var eocd = Data()
         eocd.appendLE(UInt32(0x06054B50))
         eocd.appendLE(UInt16(0))
@@ -543,7 +560,7 @@ public final class StreamingZipArchiveWriter {
         var stream = z_stream()
         let initStatus = deflateInit2_(
             &stream,
-            Z_DEFAULT_COMPRESSION,
+            zipCompressionLevel,
             Z_DEFLATED,
             -MAX_WBITS,
             8,

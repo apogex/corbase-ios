@@ -38,9 +38,10 @@ enum ShortcutDestination: String, AppEnum {
 struct ExportHealthDataIntent: AppIntent {
     static let title: LocalizedStringResource = "Export Health Data to Corbase"
     static let description = IntentDescription(
-        "Exports selected Apple Health metrics into a local Corbase .zip archive."
+        "Exports selected Apple Health metrics into a local Corbase .zip archive. The archive contains personal health data; Return File passes it to the next Shortcut action."
     )
     static let openAppWhenRun = false
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Period", default: .sinceLast)
     var period: ShortcutExportPeriod
@@ -52,6 +53,7 @@ struct ExportHealthDataIntent: AppIntent {
     var destination: ShortcutDestination
 
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile?> & ProvidesDialog {
+        SyncFolderManager.purgeOrphanedTempExports()
         let defaults = UserDefaults.standard
         let lastExport = defaults.object(forKey: "lastSuccessfulExportAt") as? Date
         let now = Date()
