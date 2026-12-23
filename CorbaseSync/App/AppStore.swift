@@ -22,7 +22,7 @@ final class AppStore {
     private static let lastExportKey = "lastSuccessfulExportAt"
     private nonisolated static let historyKey = "exportHistory"
     private static let requestedCodesKey = "requestedHealthKitCodes"
-    private nonisolated static let maxHistoryEntries = 10
+    private nonisolated static let maxHistoryEntries = 20
 
     // Persisted settings
     var hasCompletedOnboarding: Bool {
@@ -133,6 +133,12 @@ final class AppStore {
         let hasWorkouts = selectedMetricIDs.contains("workout")
         let hasSleep = selectedMetricIDs.contains("HKCategoryTypeIdentifierSleepAnalysis")
         let hasRings = selectedMetricIDs.contains("activity_rings")
+        let durationDays: Double?
+        if case let .success(win) = resolvedWindowResult, win.isOverlap {
+            durationDays = max(0.02, win.end.timeIntervalSince(win.start) / 86_400.0)
+        } else {
+            durationDays = nil
+        }
         let bytes = DateRangeValidator.estimateArchiveSizeBytes(
             daysCount: estimatedDaysCount,
             selectedCount: selectedMetricIDs.count,
@@ -140,7 +146,8 @@ final class AppStore {
             includeGPX: includeGPX,
             hasWorkouts: hasWorkouts,
             hasSleep: hasSleep,
-            hasRings: hasRings
+            hasRings: hasRings,
+            durationDays: durationDays
         )
         return DateRangeValidator.formatByteSize(bytes)
     }
@@ -167,7 +174,13 @@ final class AppStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.hasCompletedOnboarding = defaults.bool(forKey: Self.onboardingKey)
-        self.autoExportMode = AutoExportMode(rawValue: defaults.string(forKey: Self.autoModeKey) ?? "") ?? .off
+        let rawMode = defaults.string(forKey: Self.autoModeKey) ?? ""
+        switch rawMode {
+        case "enabled", "save":
+            self.autoExportMode = .enabled
+        default:
+            self.autoExportMode = .disabled
+        }
         self.languagePreference = LanguagePreference(rawValue: defaults.string(forKey: Self.languageKey) ?? "") ?? .system
         self.displayMode = DisplayMode(rawValue: defaults.string(forKey: Self.displayModeKey) ?? "") ?? .auto
 
@@ -345,9 +358,6 @@ final class AppStore {
         SyncFolderManager.setManual(defaults: defaults)
         syncDestinationKind = .manual
         syncFolderDisplayName = nil
-        if autoExportMode == .save {
-            autoExportMode = .ask
-        }
     }
 
     func unlinkSyncFolder() {
@@ -372,7 +382,7 @@ final class AppStore {
             }
         }
 
-        guard autoExportMode != .off else { return }
+        guard autoExportMode == .enabled else { return }
         if DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
             phase = .fresh
             return
@@ -434,7 +444,7 @@ final class AppStore {
 
             SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
             pendingResult = result
-            if auto && autoExportMode == .save && hasSyncFolder {
+            if auto && autoExportMode == .enabled && hasSyncFolder {
                 await savePendingToSyncFolder()
             } else if hasSyncFolder {
                 phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
@@ -447,12 +457,27 @@ final class AppStore {
             }
         } catch HealthKitExportError.healthDataUnavailable {
             phase = .failed(l10n.toastHealthUnavailable)
+            recordFailedExport(
+                message: l10n.toastHealthUnavailable,
+                destination: syncFolderDisplayName ?? l10n.statusDestManual,
+                window: window
+            )
             showToast(l10n.toastHealthUnavailable, isError: true)
         } catch HealthKitExportError.deviceLocked {
             phase = .failed(l10n.toastDeviceLocked)
+            recordFailedExport(
+                message: l10n.toastDeviceLocked,
+                destination: syncFolderDisplayName ?? l10n.statusDestManual,
+                window: window
+            )
             showToast(l10n.toastDeviceLocked, isError: true)
         } catch {
             phase = .failed(error.localizedDescription)
+            recordFailedExport(
+                message: error.localizedDescription,
+                destination: syncFolderDisplayName ?? l10n.statusDestManual,
+                window: window
+            )
             showToast(error.localizedDescription, isError: true)
         }
     }
@@ -475,12 +500,36 @@ final class AppStore {
             phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
             showToast(l10n.toastSaved)
         case .failure(SyncFolderError.iCloudUnavailable):
+            recordFailedExport(
+                message: l10n.toastICloudUnavailable,
+                destination: syncFolderDisplayName ?? "iCloud Drive",
+                rangeStart: result.rangeStart,
+                rangeEnd: result.rangeEnd
+            )
             showToast(l10n.toastICloudUnavailable, isError: true)
         case .failure(SyncFolderError.missingBookmark):
+            recordFailedExport(
+                message: l10n.toastFolderMissing,
+                destination: syncFolderDisplayName ?? l10n.statusDestManual,
+                rangeStart: result.rangeStart,
+                rangeEnd: result.rangeEnd
+            )
             showToast(l10n.toastFolderMissing, isError: true)
         case .failure(SyncFolderError.accessDenied):
+            recordFailedExport(
+                message: l10n.toastFolderAccessLost,
+                destination: syncFolderDisplayName ?? l10n.statusDestManual,
+                rangeStart: result.rangeStart,
+                rangeEnd: result.rangeEnd
+            )
             showToast(l10n.toastFolderAccessLost, isError: true)
         case let .failure(error):
+            recordFailedExport(
+                message: error.localizedDescription,
+                destination: syncFolderDisplayName ?? l10n.statusDestManual,
+                rangeStart: result.rangeStart,
+                rangeEnd: result.rangeEnd
+            )
             showToast(error.localizedDescription, isError: true)
         }
     }
@@ -535,9 +584,48 @@ final class AppStore {
             exportedAt: now,
             rangeLabel: period.rawValue,
             period: period,
+            status: .succeeded,
+            rangeStart: result.rangeStart,
+            rangeEnd: result.rangeEnd,
             sampleCount: result.archive.manifest.counts.samples,
             workoutCount: result.archive.manifest.counts.workouts,
             sizeBytes: result.archive.sizeBytes,
+            destination: destination
+        )
+        Self.appendHistoryEntry(entry, defaults: defaults)
+        exportHistory = Self.loadHistory(defaults: defaults)
+    }
+
+    private func recordFailedExport(
+        message: String,
+        destination: String,
+        window: ResolvedExportWindow
+    ) {
+        recordFailedExport(
+            message: message,
+            destination: destination,
+            rangeStart: window.start,
+            rangeEnd: window.end
+        )
+    }
+
+    private func recordFailedExport(
+        message: String,
+        destination: String,
+        rangeStart: Date?,
+        rangeEnd: Date?
+    ) {
+        let entry = ExportHistoryEntry(
+            exportedAt: Date(),
+            rangeLabel: period.rawValue,
+            period: period,
+            status: .failed,
+            errorMessage: message,
+            rangeStart: rangeStart,
+            rangeEnd: rangeEnd,
+            sampleCount: 0,
+            workoutCount: 0,
+            sizeBytes: 0,
             destination: destination
         )
         Self.appendHistoryEntry(entry, defaults: defaults)

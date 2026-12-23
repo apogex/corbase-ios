@@ -12,9 +12,8 @@ public enum ExportPeriod: String, CaseIterable, Codable, Identifiable, Sendable 
 }
 
 public enum AutoExportMode: String, CaseIterable, Codable, Identifiable, Sendable {
-    case off
-    case save
-    case ask
+    case enabled
+    case disabled
 
     public var id: String { rawValue }
 }
@@ -319,21 +318,38 @@ public struct GPXTrackPoint: Equatable, Sendable {
     }
 }
 
+public enum ExportHistoryStatus: String, Codable, Equatable, Sendable {
+    case succeeded
+    case failed
+}
+
 public struct ExportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     public let id: UUID
     public let exportedAt: Date
     public let rangeLabel: String
     public let period: ExportPeriod?
+    public let status: ExportHistoryStatus?
+    public let errorMessage: String?
+    public let rangeStart: Date?
+    public let rangeEnd: Date?
     public let sampleCount: Int
     public let workoutCount: Int
     public let sizeBytes: Int
     public let destination: String
+
+    public var resolvedStatus: ExportHistoryStatus {
+        status ?? .succeeded
+    }
 
     public init(
         id: UUID = UUID(),
         exportedAt: Date,
         rangeLabel: String,
         period: ExportPeriod? = nil,
+        status: ExportHistoryStatus? = .succeeded,
+        errorMessage: String? = nil,
+        rangeStart: Date? = nil,
+        rangeEnd: Date? = nil,
         sampleCount: Int,
         workoutCount: Int,
         sizeBytes: Int,
@@ -343,6 +359,10 @@ public struct ExportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         self.exportedAt = exportedAt
         self.rangeLabel = rangeLabel
         self.period = period
+        self.status = status
+        self.errorMessage = errorMessage
+        self.rangeStart = rangeStart
+        self.rangeEnd = rangeEnd
         self.sampleCount = sampleCount
         self.workoutCount = workoutCount
         self.sizeBytes = sizeBytes

@@ -57,7 +57,7 @@ struct CorbaseSyncCoreTests {
         }
     }
 
-    @Test("Incremental window applies -24h overlap, 90d cap, 15m cooldown, and 30d GPX rule")
+    @Test("Incremental window applies -30m overlap, 90d cap, 15m cooldown, and 30d GPX rule")
     func incrementalOverlapAndFreshCooldown() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = berlinTZ
@@ -77,7 +77,7 @@ struct CorbaseSyncCoreTests {
             return
         }
         #expect(win.isOverlap)
-        #expect(win.start == makeDate(2026, 12, 18, 8, 14, 0))
+        #expect(win.start == makeDate(2026, 12, 19, 7, 44, 0))
 
         let veryOld = makeDate(2026, 1, 1, 8, 0, 0)
         let capped = DateRangeValidator.resolveWindow(
@@ -501,5 +501,25 @@ struct CorbaseSyncCoreTests {
             CSVWriter.appendSampleRow(sample, to: &out)
         }
         #expect(out.utf8.count == 50_000 * CSVWriter.formatSampleRow(sample).utf8.count)
+    }
+
+    @Test("ExportHistoryEntry decodes legacy JSON without status or date bounds as succeeded")
+    func legacyHistoryEntryDecode() throws {
+        let json = """
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "exportedAt": 0,
+          "rangeLabel": "since_last",
+          "sampleCount": 120,
+          "workoutCount": 1,
+          "sizeBytes": 4096,
+          "destination": "iCloud Drive"
+        }
+        """
+        let decoded = try JSONDecoder().decode(ExportHistoryEntry.self, from: Data(json.utf8))
+        #expect(decoded.resolvedStatus == .succeeded)
+        #expect(decoded.errorMessage == nil)
+        #expect(decoded.rangeStart == nil)
+        #expect(decoded.rangeEnd == nil)
     }
 }

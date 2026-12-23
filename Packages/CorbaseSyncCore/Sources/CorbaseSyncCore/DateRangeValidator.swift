@@ -23,7 +23,7 @@ public struct ResolvedExportWindow: Equatable, Sendable {
 
 public enum DateRangeValidator {
     public static let freshCooldownSeconds: TimeInterval = 15 * 60
-    public static let incrementalOverlapSeconds: TimeInterval = 24 * 60 * 60
+    public static let incrementalOverlapSeconds: TimeInterval = 30 * 60
     public static let maxIncrementalLookbackDays: Int = 90
     public static let autoGPXMaxDays: Int = 30
     public static let allTimeFallbackStart: Date = {
@@ -171,15 +171,24 @@ public enum DateRangeValidator {
         includeGPX: Bool,
         hasWorkouts: Bool,
         hasSleep: Bool,
-        hasRings: Bool
+        hasRings: Bool,
+        durationDays: Double? = nil
     ) -> Int {
         guard daysCount > 0, selectedCount > 0, totalCount > 0 else { return 0 }
+        let effectiveDays = durationDays.map { max(0.02, $0) } ?? Double(daysCount)
         let ratio = Double(selectedCount) / Double(totalCount)
-        let sampleCount = Double(daysCount) * 1920.0 * ratio
-        let sleepCount = hasSleep ? Double(daysCount) * 28.0 : 0.0
-        let workoutCount = hasWorkouts ? max(daysCount >= 2 ? 1.0 : 0.0, (Double(daysCount) * 0.45).rounded()) : 0.0
-        let gpxKB = (hasWorkouts && includeGPX) ? Double(daysCount) * 31.5 : 0.0
-        let ringCount = hasRings ? Double(daysCount) : 0.0
+        let sampleCount = effectiveDays * 1920.0 * ratio
+        let sleepCount = hasSleep ? effectiveDays * 28.0 : 0.0
+        let workoutCount: Double
+        if hasWorkouts {
+            workoutCount = durationDays != nil
+                ? (effectiveDays * 0.45)
+                : max(daysCount >= 2 ? 1.0 : 0.0, (effectiveDays * 0.45).rounded())
+        } else {
+            workoutCount = 0.0
+        }
+        let gpxKB = (hasWorkouts && includeGPX) ? effectiveDays * 31.5 : 0.0
+        let ringCount = hasRings ? max(durationDays != nil ? effectiveDays : Double(daysCount), 0.0) : 0.0
 
         let kb = max(
             4.0,

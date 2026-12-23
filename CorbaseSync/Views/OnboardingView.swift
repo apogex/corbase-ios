@@ -220,7 +220,7 @@ struct OnboardingView: View {
     }
 
     private var stepThreeAutoExport: some View {
-        let canAutoSave = folderOption != .manual && store.hasSyncFolder
+        let hasFolder = folderOption != .manual && store.hasSyncFolder
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(l10n.onb3Title)
@@ -236,28 +236,19 @@ struct OnboardingView: View {
 
             VStack(spacing: 12) {
                 CorbaseChoiceCard(
-                    title: l10n.autoOffTitle,
-                    subtitle: l10n.autoOffSub,
-                    isSelected: store.autoExportMode == .off
+                    title: l10n.autoEnabledTitle,
+                    subtitle: hasFolder ? l10n.autoEnabledSubFolder : l10n.autoEnabledSubManual,
+                    isSelected: store.autoExportMode == .enabled
                 ) {
-                    store.autoExportMode = .off
+                    store.autoExportMode = .enabled
                 }
 
                 CorbaseChoiceCard(
-                    title: l10n.autoSaveTitle,
-                    subtitle: canAutoSave ? l10n.autoSaveSub : l10n.autoSaveDisabledSub,
-                    isSelected: store.autoExportMode == .save && canAutoSave,
-                    isEnabled: canAutoSave
+                    title: l10n.autoDisabledTitle,
+                    subtitle: l10n.autoDisabledSub,
+                    isSelected: store.autoExportMode == .disabled
                 ) {
-                    store.autoExportMode = .save
-                }
-
-                CorbaseChoiceCard(
-                    title: l10n.autoAskTitle,
-                    subtitle: l10n.autoAskSub,
-                    isSelected: store.autoExportMode == .ask
-                ) {
-                    store.autoExportMode = .ask
+                    store.autoExportMode = .disabled
                 }
             }
         }

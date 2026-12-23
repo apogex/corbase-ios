@@ -18,7 +18,6 @@ struct SettingsView: View {
                 storageSection
                 appearanceSection
                 permissionsSection
-                historySection
                 aboutSection
             }
             .frame(maxWidth: CorbaseTheme.maxReadableWidth, alignment: .leading)
@@ -44,11 +43,9 @@ struct SettingsView: View {
     private var autoExportSection: some View {
         section(l10n.secAuto) {
             VStack(spacing: 0) {
-                autoModeRow(.off, label: l10n.autoOffTitle, enabled: true)
+                autoModeRow(.enabled, label: l10n.autoEnabledTitle, enabled: true)
                 Divider().overlay(CorbaseTheme.border).padding(.leading, 16)
-                autoModeRow(.save, label: l10n.autoSaveTitle, enabled: store.hasSyncFolder)
-                Divider().overlay(CorbaseTheme.border).padding(.leading, 16)
-                autoModeRow(.ask, label: l10n.autoAskTitle, enabled: true)
+                autoModeRow(.disabled, label: l10n.autoDisabledTitle, enabled: true)
             }
         }
     }
@@ -198,64 +195,76 @@ struct SettingsView: View {
 
     private var permissionsSection: some View {
         section(l10n.secData) {
-            Button {
-                Task { await store.handleSettingsPermissionsTap() }
-            } label: {
+            VStack(spacing: 0) {
+                Button {
+                    Task { await store.handleSettingsPermissionsTap() }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "heart.text.square")
+                            .font(.body)
+                            .foregroundStyle(CorbaseTheme.accent)
+                        Text(l10n.reAuthButton)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(CorbaseTheme.textPrimary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CorbaseTheme.textMuted)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: CorbaseTheme.minTouchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Divider().overlay(CorbaseTheme.border).padding(.leading, 16)
+
                 HStack(spacing: 12) {
-                    Image(systemName: "heart.text.square")
+                    Image(systemName: "clock")
                         .font(.body)
-                        .foregroundStyle(CorbaseTheme.accent)
-                    Text(l10n.reAuthButton)
-                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(CorbaseTheme.textSecondary)
+                    Text(l10n.lastExportRowTitle)
+                        .font(.subheadline)
                         .foregroundStyle(CorbaseTheme.textPrimary)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(CorbaseTheme.textMuted)
+                    Spacer(minLength: 8)
+                    Text(
+                        store.lastSuccessfulExportAt.map { l10n.todayLabel(for: $0) }
+                            ?? l10n.lastExportNever
+                    )
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(CorbaseTheme.textSecondary)
+                    .lineLimit(1)
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: CorbaseTheme.minTouchTarget)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-    }
 
-    private var historySection: some View {
-        section(l10n.secHistory) {
-            if store.exportHistory.isEmpty {
-                Text(l10n.historyEmpty)
-                    .font(.footnote)
-                    .foregroundStyle(CorbaseTheme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(store.exportHistory.enumerated()), id: \.element.id) { idx, item in
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(l10n.todayLabel(for: item.exportedAt)) · \(l10n.historyRangeLabel(for: item))")
-                                    .font(.footnote.weight(.medium).monospacedDigit())
-                                    .foregroundStyle(CorbaseTheme.textPrimary)
-                                Text(l10n.historyMeta(samples: item.sampleCount, workouts: item.workoutCount, destination: item.destination))
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(CorbaseTheme.textSecondary)
-                            }
-                            Spacer(minLength: 8)
-                            Text(DateRangeValidator.formatByteSize(item.sizeBytes))
+                Divider().overlay(CorbaseTheme.border).padding(.leading, 16)
+
+                NavigationLink {
+                    ExportHistoryView(store: store)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.body)
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                        Text(l10n.historyRowTitle)
+                            .font(.subheadline)
+                            .foregroundStyle(CorbaseTheme.textPrimary)
+                        Spacer(minLength: 8)
+                        if !store.exportHistory.isEmpty {
+                            Text("\(store.exportHistory.count)")
                                 .font(.footnote.monospacedDigit())
                                 .foregroundStyle(CorbaseTheme.textMuted)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-
-                        if idx < store.exportHistory.count - 1 {
-                            Divider()
-                                .overlay(CorbaseTheme.border)
-                                .padding(.leading, 16)
-                        }
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CorbaseTheme.textMuted)
                     }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: CorbaseTheme.minTouchTarget)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -324,6 +333,89 @@ struct SettingsView: View {
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
                 built
             }
+        }
+    }
+}
+
+struct ExportHistoryView: View {
+    @Bindable var store: AppStore
+    private var l10n: L10n { store.l10n }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                if store.exportHistory.isEmpty {
+                    CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
+                        Text(l10n.historyEmpty)
+                            .font(.subheadline)
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                    }
+                } else {
+                    ForEach(store.exportHistory) { item in
+                        historyCard(item)
+                    }
+                }
+            }
+            .frame(maxWidth: CorbaseTheme.maxReadableWidth, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
+        }
+        .background(CorbaseTheme.canvas.ignoresSafeArea())
+        .navigationTitle(l10n.historyRowTitle)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func historyCard(_ item: ExportHistoryEntry) -> some View {
+        let isSuccess = item.resolvedStatus == .succeeded
+        let statusColor = isSuccess ? CorbaseTheme.success : CorbaseTheme.error
+        let statusText = isSuccess ? l10n.historyStatusSuccess : l10n.historyStatusFailed
+
+        return CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(statusColor)
+                        .frame(width: 8, height: 8)
+                    Text("\(l10n.todayLabel(for: item.exportedAt)) · \(l10n.historyRangeLabel(for: item))")
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(statusText)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(statusColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(statusColor.opacity(0.14), in: Capsule())
+                }
+
+                if let start = item.rangeStart, let end = item.rangeEnd {
+                    Text("\(l10n.shortDateTime(start)) \u{2013} \(l10n.shortDateTime(end))")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(CorbaseTheme.textSecondary)
+                }
+
+                if isSuccess {
+                    HStack {
+                        Text(l10n.historyMeta(samples: item.sampleCount, workouts: item.workoutCount, destination: item.destination))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                        Spacer(minLength: 8)
+                        Text(DateRangeValidator.formatByteSize(item.sizeBytes))
+                            .font(.footnote.weight(.medium).monospacedDigit())
+                            .foregroundStyle(CorbaseTheme.textMuted)
+                    }
+                } else if let errorMessage = item.errorMessage, !errorMessage.isEmpty {
+                    Text(errorMessage)
+                        .font(.caption)
+                        .foregroundStyle(CorbaseTheme.error)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(14)
         }
     }
 }

@@ -106,28 +106,22 @@ struct L10n: Sendable {
             ? "Выберите, что должно происходить при открытии приложения"
             : "Choose what happens when you open the app"
     }
-    var autoOffTitle: String { isRussian ? "Только вручную" : "Manual only" }
-    var autoOffSub: String {
+    var autoEnabledTitle: String { isRussian ? "Включён" : "Enabled" }
+    var autoEnabledSubFolder: String {
         isRussian
-            ? "Выгрузка только по нажатию кнопки"
-            : "Export only when you tap the button"
+            ? "Выгружает данные с прошлого экспорта в папку синка при открытии"
+            : "Exports since last sync to your sync folder on open"
     }
-    var autoSaveTitle: String { isRussian ? "Сохранять в папку" : "Save automatically" }
-    var autoSaveSub: String {
+    var autoEnabledSubManual: String {
         isRussian
-            ? "Тихо сохраняет архив в папку при запуске"
-            : "Saves silently to your sync folder on open"
+            ? "Выгружает данные с прошлого экспорта и открывает «Поделиться»"
+            : "Exports since last sync and opens Share Sheet on open"
     }
-    var autoSaveDisabledSub: String {
+    var autoDisabledTitle: String { isRussian ? "Выключен" : "Disabled" }
+    var autoDisabledSub: String {
         isRussian
-            ? "Сначала выберите папку на прошлом шаге"
-            : "Select a sync folder in the previous step"
-    }
-    var autoAskTitle: String { isRussian ? "Экспортировать и делиться" : "Export and share" }
-    var autoAskSub: String {
-        isRussian
-            ? "Собирает архив и открывает меню отправки"
-            : "Prepares archive and opens Share Sheet"
+            ? "Без автовыгрузок, экспорт только по кнопке"
+            : "No automatic exports, export only when you tap Export"
     }
     var shortcutTipTitle: String {
         isRussian ? "Быстрые команды" : "Apple Shortcuts"
@@ -150,7 +144,7 @@ struct L10n: Sendable {
     }
     var periodSection: String { isRussian ? "ПЕРИОД" : "RANGE" }
     var dateRangeSection: String { isRussian ? "ДАТЫ" : "DATE RANGE" }
-    var overlapShort: String { isRussian ? "−1д" : "−1d" }
+    var overlapShort: String { isRussian ? "−30м" : "−30m" }
     var daysShort: String { isRussian ? "дн." : "d" }
     var periodSinceLast: String { isRussian ? "С прошлого" : "Since last" }
     var period7d: String { isRussian ? "7 дней" : "7 days" }
@@ -327,6 +321,21 @@ struct L10n: Sendable {
     }
     var openHealthApp: String {
         isRussian ? "Открыть «Здоровье»" : "Open Health"
+    }
+    var lastExportRowTitle: String {
+        isRussian ? "Последняя выгрузка" : "Last export"
+    }
+    var lastExportNever: String {
+        isRussian ? "Ещё не было" : "Never"
+    }
+    var historyRowTitle: String {
+        isRussian ? "История экспортов" : "Export history"
+    }
+    var historyStatusSuccess: String {
+        isRussian ? "Успешно" : "Success"
+    }
+    var historyStatusFailed: String {
+        isRussian ? "Ошибка" : "Failed"
     }
     var historyEmpty: String {
         isRussian ? "История пока пуста" : "No exports recorded yet"
