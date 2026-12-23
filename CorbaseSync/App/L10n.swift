@@ -73,14 +73,14 @@ struct L10n: Sendable {
     var onb2ICloud: String { "iCloud Drive · Corbase Sync" }
     var onb2ICloudSub: String {
         isRussian
-            ? "Автоматическая синхронизация через iCloud Drive"
-            : "Automatic sync with Corbase via iCloud Drive"
+            ? "Автоматическая синхронизация с Corbase Desktop через iCloud Drive"
+            : "Automatic sync with Corbase Desktop via iCloud Drive"
     }
     var storageCustomFolder: String { isRussian ? "Выбрать папку" : "Custom folder" }
     var onb2CustomPlaceholderSub: String {
         isRussian
-            ? "Выбрать любую папку в «Файлах»"
-            : "Choose any folder in Files"
+            ? "Любая папка на устройстве или в облаке"
+            : "Save to any local or cloud folder"
     }
     var onb2CustomSub: String {
         isRussian
@@ -90,8 +90,8 @@ struct L10n: Sendable {
     var onb2Manual: String { isRussian ? "Меню «Поделиться»" : "Share menu" }
     var onb2ManualSub: String {
         isRussian
-            ? "Открывать меню «Поделиться» (AirDrop, LocalSend, Файлы)"
-            : "Open iOS Share menu (AirDrop, LocalSend, Files)"
+            ? "Выбирать, куда отправить каждый архив"
+            : "Choose where to send each export"
     }
     var onb2ChooseOther: String {
         isRussian
@@ -281,7 +281,7 @@ struct L10n: Sendable {
     // Settings
     var settingsTitle: String { isRussian ? "Настройки" : "Settings" }
     var secAuto: String { isRussian ? "АВТОЭКСПОРТ" : "AUTO-EXPORT" }
-    var secStorage: String { isRussian ? "КУДА СОХРАНЯТЬ" : "DESTINATION" }
+    var secStorage: String { isRussian ? "КУДА СОХРАНЯТЬ" : "EXPORT DESTINATION" }
     var secAppearance: String { isRussian ? "ИНТЕРФЕЙС" : "APPEARANCE" }
     var secAutomation: String { isRussian ? "АВТОМАТИЗАЦИЯ" : "AUTOMATION" }
     var secData: String { isRussian ? "ДАННЫЕ И ПРАВА" : "DATA & PERMISSIONS" }
