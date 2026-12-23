@@ -70,7 +70,7 @@ struct L10n: Sendable {
             ? "Выберите, куда сохранять выгрузки, чтобы Corbase на компьютере забирал их автоматически"
             : "Choose where to save exports so Corbase on your computer picks them up automatically"
     }
-    var onb2ICloud: String { "iCloud Drive · Corbase Sync" }
+    var onb2ICloud: String { "iCloud Drive" }
     var onb2ICloudSub: String {
         isRussian
             ? "Автоматическая синхронизация с Corbase Desktop через iCloud Drive"

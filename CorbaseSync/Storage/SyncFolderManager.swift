@@ -14,7 +14,7 @@ enum SyncFolderError: Error, Sendable {
 
 enum SyncFolderManager {
     static let iCloudContainerIdentifier = "iCloud.com.apogex.corbase.companion"
-    static let iCloudDisplayName = "iCloud Drive · Corbase Sync"
+    static let iCloudDisplayName = "iCloud Drive"
 
     private static let kindKey = "syncDestinationKind"
     private static let bookmarkKey = "syncFolderBookmarkData"
