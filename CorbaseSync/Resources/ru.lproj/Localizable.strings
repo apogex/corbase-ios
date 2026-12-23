@@ -6,11 +6,11 @@
 "Sync Folder" = "Папка синхронизации";
 "Return File" = "Вернуть файл";
 "Export Health Data to Corbase" = "Экспорт данных здоровья в Corbase";
-"Exports selected Apple Health metrics into a local Corbase .zip archive. The archive contains personal health data; Return File passes it to the next Shortcut action." = "Экспортирует выбранные метрики Apple Health в локальный архив Corbase .zip. Архив содержит личные данные здоровья; режим «Вернуть файл» передаёт его следующему действию Команды.";
+"Exports selected Health metrics into a local Corbase .zip archive. The archive contains personal health data; Return File passes it to the next action." = "Экспортирует выбранные метрики «Здоровья» в локальный архив Corbase .zip. Архив содержит личные данные здоровья; режим «Вернуть файл» передаёт его следующему действию.";
 "Period" = "Период";
 "Include GPX" = "Включить GPX";
 "Could not resolve export date range." = "Не удалось определить период экспорта.";
-"iPhone is locked. Unlock your device to allow Apple Health export." = "iPhone заблокирован. Разблокируйте устройство для экспорта из Apple Health.";
-"iCloud Drive is unavailable. Enable iCloud Drive in iOS Settings." = "iCloud Drive недоступен. Включите iCloud Drive в настройках iOS.";
+"Device is locked. Unlock your device to export health data." = "Устройство заблокировано. Разблокируйте его для экспорта данных здоровья.";
+"iCloud Drive is unavailable. Enable iCloud Drive in Settings." = "iCloud Drive недоступен. Включите iCloud Drive в Настройках.";
 "Sync folder is not linked or access expired. Open Corbase Sync to select it." = "Папка синхронизации не выбрана или доступ истёк. Откройте Corbase Sync, чтобы выбрать её.";
 "Export to Corbase" = "Экспорт в Corbase";

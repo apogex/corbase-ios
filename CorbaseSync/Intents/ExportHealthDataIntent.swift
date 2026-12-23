@@ -38,7 +38,7 @@ enum ShortcutDestination: String, AppEnum {
 struct ExportHealthDataIntent: AppIntent {
     static let title: LocalizedStringResource = "Export Health Data to Corbase"
     static let description = IntentDescription(
-        "Exports selected Apple Health metrics into a local Corbase .zip archive. The archive contains personal health data; Return File passes it to the next Shortcut action."
+        "Exports selected Health metrics into a local Corbase .zip archive. The archive contains personal health data; Return File passes it to the next action."
     )
     static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
@@ -125,12 +125,12 @@ struct ExportHealthDataIntent: AppIntent {
         } catch HealthKitExportError.deviceLocked {
             return .result(
                 value: nil,
-                dialog: "iPhone is locked. Unlock your device to allow Apple Health export."
+                dialog: "Device is locked. Unlock your device to export health data."
             )
         } catch SyncFolderError.iCloudUnavailable {
             return .result(
                 value: nil,
-                dialog: "iCloud Drive is unavailable. Enable iCloud Drive in iOS Settings."
+                dialog: "iCloud Drive is unavailable. Enable iCloud Drive in Settings."
             )
         } catch SyncFolderError.missingBookmark, SyncFolderError.accessDenied {
             return .result(
