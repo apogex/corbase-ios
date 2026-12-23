@@ -128,12 +128,12 @@ struct CorbaseChoiceCard: View {
                             .multilineTextAlignment(.leading)
                         if let trailingMeta {
                             Text(trailingMeta)
-                                .font(.caption.monospacedDigit())
+                                .font(.subheadline.monospacedDigit())
                                 .foregroundStyle(CorbaseTheme.textMuted)
                         }
                     }
                     Text(subtitle)
-                        .font(.footnote)
+                        .font(.subheadline)
                         .foregroundStyle(CorbaseTheme.textSecondary)
                         .lineSpacing(1.5)
                         .multilineTextAlignment(.leading)
@@ -156,7 +156,7 @@ struct CorbaseChoiceCard: View {
                 .accessibilityHidden(true)
             }
             .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
             .background(
                 isSelected ? CorbaseTheme.elevated : CorbaseTheme.card,
                 in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
@@ -292,11 +292,11 @@ struct CorbaseQuietNote: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "info.circle")
-                .font(.system(size: 15))
+                .font(.system(size: 16))
                 .foregroundStyle(CorbaseTheme.textMuted)
-                .padding(.top, 1)
+                .padding(.top, 2)
             Text(text)
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(CorbaseTheme.textSecondary)
                 .lineSpacing(2.5)
                 .fixedSize(horizontal: false, vertical: true)
@@ -357,10 +357,10 @@ struct CorbaseSearchField: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.subheadline)
+                .font(.body)
                 .foregroundStyle(CorbaseTheme.textMuted)
             TextField(placeholder, text: $text)
-                .font(.subheadline)
+                .font(.body)
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -369,14 +369,14 @@ struct CorbaseSearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.subheadline)
+                        .font(.body)
                         .foregroundStyle(CorbaseTheme.textMuted)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 12)
-        .frame(height: 40)
+        .frame(height: 44)
         .background(
             CorbaseTheme.segmentTrack,
             in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusControl, style: .continuous)

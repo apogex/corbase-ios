@@ -118,7 +118,7 @@ struct OnboardingView: View {
                 store.hasCompletedOnboarding = true
             } label: {
                 Text(l10n.skip)
-                    .font(.footnote.weight(.medium))
+                    .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
                     .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                     .contentShape(Rectangle())
@@ -139,11 +139,11 @@ struct OnboardingView: View {
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(l10n.onb1Title)
-                    .font(.title.weight(.bold))
+                    .font(.largeTitle.weight(.bold))
                     .tracking(-0.3)
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 Text(l10n.onb1Desc)
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -181,11 +181,11 @@ struct OnboardingView: View {
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(l10n.onb2Title)
-                    .font(.title.weight(.bold))
+                    .font(.largeTitle.weight(.bold))
                     .tracking(-0.3)
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 Text(l10n.onb2Desc)
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -224,11 +224,11 @@ struct OnboardingView: View {
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(l10n.onb3Title)
-                    .font(.title.weight(.bold))
+                    .font(.largeTitle.weight(.bold))
                     .tracking(-0.3)
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 Text(l10n.onb3Desc)
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)

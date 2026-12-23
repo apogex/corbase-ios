@@ -132,7 +132,7 @@ struct SettingsView: View {
                         .multilineTextAlignment(.leading)
                     if let subtitle {
                         Text(subtitle)
-                            .font(.footnote)
+                            .font(.subheadline)
                             .foregroundStyle(CorbaseTheme.textMuted)
                             .lineLimit(1)
                     }
@@ -289,7 +289,7 @@ struct SettingsView: View {
             }
 
             Text(l10n.aboutFooter(version: store.appVersionString))
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -347,7 +347,7 @@ struct ExportHistoryView: View {
                 if store.exportHistory.isEmpty {
                     CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
                         Text(l10n.historyEmpty)
-                            .font(.subheadline)
+                            .font(.body)
                             .foregroundStyle(CorbaseTheme.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(16)
@@ -380,37 +380,37 @@ struct ExportHistoryView: View {
                         .fill(statusColor)
                         .frame(width: 8, height: 8)
                     Text("\(l10n.todayLabel(for: item.exportedAt)) · \(l10n.historyRangeLabel(for: item))")
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .font(.body.weight(.semibold).monospacedDigit())
                         .foregroundStyle(CorbaseTheme.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     Text(statusText)
-                        .font(.caption2.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(statusColor)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
                         .background(statusColor.opacity(0.14), in: Capsule())
                 }
 
                 if let start = item.rangeStart, let end = item.rangeEnd {
                     Text("\(l10n.shortDateTime(start)) \u{2013} \(l10n.shortDateTime(end))")
-                        .font(.caption.monospacedDigit())
+                        .font(.subheadline.monospacedDigit())
                         .foregroundStyle(CorbaseTheme.textSecondary)
                 }
 
                 if isSuccess {
                     HStack {
                         Text(l10n.historyMeta(samples: item.sampleCount, workouts: item.workoutCount, destination: item.destination))
-                            .font(.caption.monospacedDigit())
+                            .font(.subheadline.monospacedDigit())
                             .foregroundStyle(CorbaseTheme.textSecondary)
                         Spacer(minLength: 8)
                         Text(DateRangeValidator.formatByteSize(item.sizeBytes))
-                            .font(.footnote.weight(.medium).monospacedDigit())
+                            .font(.subheadline.weight(.medium).monospacedDigit())
                             .foregroundStyle(CorbaseTheme.textMuted)
                     }
                 } else if let errorMessage = item.errorMessage, !errorMessage.isEmpty {
                     Text(errorMessage)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(CorbaseTheme.error)
                         .fixedSize(horizontal: false, vertical: true)
                 }

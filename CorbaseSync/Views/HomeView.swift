@@ -22,7 +22,9 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                statusStrip
+                if shouldShowStatusStrip {
+                    statusStrip
+                }
                 periodCard
                 if store.period == .custom {
                     dateRangeCard
@@ -95,6 +97,15 @@ struct HomeView: View {
         }
     }
 
+    private var shouldShowStatusStrip: Bool {
+        switch store.phase {
+        case .running, .fresh, .failed:
+            return true
+        case .idle, .done:
+            return false
+        }
+    }
+
     @ViewBuilder
     private var statusStrip: some View {
         switch store.phase {
@@ -104,11 +115,11 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Text(l10n.statusSyncing)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.accent)
                         Spacer()
                         Text("\(Int((clamped * 100).rounded()))%")
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .font(.body.weight(.semibold).monospacedDigit())
                             .foregroundStyle(CorbaseTheme.textPrimary)
                     }
                     GeometryReader { geo in
@@ -147,29 +158,6 @@ struct HomeView: View {
                 .padding(.vertical, 14)
             }
 
-        case let .done(sizeBytes, fileURL):
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(CorbaseTheme.success)
-                        .frame(width: 9, height: 9)
-                    Text("\(l10n.done) · \(DateRangeValidator.formatByteSize(sizeBytes))")
-                        .font(.subheadline.weight(.medium).monospacedDigit())
-                        .foregroundStyle(CorbaseTheme.textPrimary)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    if fileURL != nil {
-                        Button(l10n.share) {
-                            store.showShareSheet = true
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(CorbaseTheme.accent)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-            }
-
         case let .failed(message):
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
                 HStack(spacing: 10) {
@@ -186,41 +174,8 @@ struct HomeView: View {
                 .padding(.vertical, 14)
             }
 
-        case .idle:
-            let destShort = shortDestinationLabel
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(store.lastSuccessfulExportAt != nil ? CorbaseTheme.success : CorbaseTheme.textMuted)
-                        .frame(width: 9, height: 9)
-                    if let last = store.lastSuccessfulExportAt {
-                        Text("\(l10n.todayLabel(for: last)) · \(destShort)")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(CorbaseTheme.textSecondary)
-                            .lineLimit(1)
-                    } else {
-                        Text("\(l10n.statusNoExportYet) · \(destShort)")
-                            .font(.subheadline)
-                            .foregroundStyle(CorbaseTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-            }
-        }
-    }
-
-    private var shortDestinationLabel: String {
-        switch store.syncDestinationKind {
-        case .iCloudContainer:
-            return "iCloud Drive"
-        case .customFolder:
-            guard let name = store.syncFolderDisplayName else { return l10n.statusDestManual }
-            return name.hasPrefix("iCloud Drive") ? "iCloud Drive" : name
-        case .manual:
-            return l10n.statusDestManual
+        case .idle, .done:
+            EmptyView()
         }
     }
 
@@ -319,16 +274,16 @@ struct HomeView: View {
             HStack(spacing: 6) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.subheadline.weight(.medium))
+                        .font(.callout.weight(.medium))
                 }
                 Text(l10n.periodLabel(period))
-                    .font(.subheadline.weight(active ? .semibold : .medium))
+                    .font(.callout.weight(active ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
             .foregroundStyle(active ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 50)
+            .frame(minHeight: 52)
             .padding(.horizontal, 8)
             .background(
                 active ? CorbaseTheme.segmentThumb : CorbaseTheme.canvas,
@@ -534,7 +489,7 @@ struct HomeView: View {
                         .font(.body.weight(.medium))
                         .foregroundStyle(CorbaseTheme.textPrimary)
                     Text(store.includeGPX ? l10n.gpxInlineSubOn : l10n.gpxInlineSubOff)
-                        .font(.footnote)
+                        .font(.subheadline)
                         .foregroundStyle(CorbaseTheme.textSecondary)
                 }
                 Spacer(minLength: 8)

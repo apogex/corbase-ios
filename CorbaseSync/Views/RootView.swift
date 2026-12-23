@@ -7,7 +7,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack(alignment: .bottom) {
             Group {
                 if !store.hasCompletedOnboarding {
                     OnboardingView(store: store)
@@ -43,9 +43,10 @@ struct RootView: View {
 
             if let toast = store.toastMessage {
                 ToastBanner(message: toast, isError: store.toastIsError)
-                    .padding(.top, 10)
+                    .padding(.bottom, 84)
                     .padding(.horizontal, 16)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .allowsHitTesting(false)
                     .zIndex(10)
             }
         }
@@ -91,17 +92,17 @@ private struct ToastBanner: View {
 
     var body: some View {
         let color = isError ? CorbaseTheme.error : CorbaseTheme.success
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image(systemName: isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
                 .foregroundStyle(color)
-                .font(.subheadline)
+                .font(.body)
             Text(message)
-                .font(.footnote.weight(.medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .lineLimit(3)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .background(
             CorbaseTheme.elevated,
             in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusCallout, style: .continuous)

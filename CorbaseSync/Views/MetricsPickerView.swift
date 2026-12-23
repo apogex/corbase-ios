@@ -65,11 +65,11 @@ struct MetricsPickerView: View {
     private var utilityRow: some View {
         HStack(spacing: 8) {
             Text(l10n.selectedCountSummary(selected: store.selectedMetricIDs.count, total: MetricCatalog.totalCount))
-                .font(.footnote.monospacedDigit())
+                .font(.subheadline.monospacedDigit())
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            EqualWidthHStackLayout(spacing: 8, minItemWidth: 72) {
+            EqualWidthHStackLayout(spacing: 8, minItemWidth: 76) {
                 utilityButton(title: l10n.all) {
                     store.selectAllMetrics()
                 }
@@ -85,12 +85,12 @@ struct MetricsPickerView: View {
     private func utilityButton(title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.footnote.weight(.medium))
+                .font(.subheadline.weight(.medium))
                 .lineLimit(1)
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
-                .frame(height: 38)
+                .frame(height: 40)
                 .background(
                     CorbaseTheme.secondaryButtonBg,
                     in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
@@ -111,10 +111,10 @@ struct MetricsPickerView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(l10n.gpxLabel)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(CorbaseTheme.textPrimary)
                     Text(isShortRange ? l10n.gpxHintOn : l10n.gpxHintOff)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(CorbaseTheme.textSecondary)
                 }
                 Spacer(minLength: 8)
@@ -130,6 +130,7 @@ struct MetricsPickerView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
+            .frame(minHeight: 60)
         }
     }
 
@@ -151,15 +152,15 @@ struct MetricsPickerView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
+                                .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
                                 .rotationEffect(.degrees(isOpen ? 90 : 0))
                             Text(l10n.categoryName(category))
-                                .font(.subheadline.weight(.semibold))
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textPrimary)
                                 .lineLimit(1)
                             Text("\(selectedCount)/\(allCategoryMetrics.count)")
-                                .font(.footnote.monospacedDigit())
+                                .font(.subheadline.monospacedDigit())
                                 .foregroundStyle(CorbaseTheme.textMuted)
                             Spacer(minLength: 4)
                         }
@@ -178,7 +179,7 @@ struct MetricsPickerView: View {
                     .tint(CorbaseTheme.accent)
                 }
                 .padding(.horizontal, 16)
-                .frame(minHeight: 50)
+                .frame(minHeight: 54)
 
                 if isOpen {
                     Divider().overlay(CorbaseTheme.border)
@@ -191,18 +192,18 @@ struct MetricsPickerView: View {
                             } label: {
                                 HStack(spacing: 12) {
                                     Text(metric.title(isRussian: l10n.isRussian))
-                                        .font(.subheadline)
+                                        .font(.body)
                                         .foregroundStyle(isSelected ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
                                         .multilineTextAlignment(.leading)
                                     Spacer(minLength: 8)
                                     if isSelected {
                                         Image(systemName: "checkmark.circle.fill")
-                                            .font(.system(size: 20))
+                                            .font(.system(size: 22))
                                             .foregroundStyle(CorbaseTheme.accent)
                                     } else {
                                         Circle()
                                             .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
-                                            .frame(width: 20, height: 20)
+                                            .frame(width: 22, height: 22)
                                     }
                                 }
                                 .padding(.horizontal, 16)
