@@ -48,6 +48,11 @@ struct HomeView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            if store.period == .allTime && store.earliestHealthDate == nil {
+                await store.loadEarliestHealthDateIfNeeded()
+            }
+        }
         .toolbar {
             leadingBrandToolbarItem
             ToolbarItem(placement: .topBarTrailing) {
@@ -267,7 +272,8 @@ struct HomeView: View {
     }
 
     private func periodButton(_ period: ExportPeriod, systemImage: String? = nil) -> some View {
-        let active = store.period == period
+        let isDisabled = (period == .sinceLast && !store.hasPreviousExport)
+        let active = !isDisabled && store.period == period
         return Button {
             store.setPeriod(period)
         } label: {
@@ -281,7 +287,11 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
-            .foregroundStyle(active ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
+            .foregroundStyle(
+                isDisabled
+                    ? CorbaseTheme.textMuted.opacity(0.45)
+                    : (active ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
+            )
             .frame(maxWidth: .infinity)
             .frame(minHeight: 52)
             .padding(.horizontal, 8)
@@ -291,7 +301,12 @@ struct HomeView: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: CorbaseTheme.radiusControl, style: .continuous)
-                    .strokeBorder(active ? CorbaseTheme.borderStrong : CorbaseTheme.border.opacity(0.6), lineWidth: active ? 0.75 : 0.5)
+                    .strokeBorder(
+                        isDisabled
+                            ? CorbaseTheme.border.opacity(0.35)
+                            : (active ? CorbaseTheme.borderStrong : CorbaseTheme.border.opacity(0.6)),
+                        lineWidth: active ? 0.75 : 0.5
+                    )
             )
             .shadow(
                 color: CorbaseTheme.cardShadowBase.opacity(active && colorScheme == .light ? 0.08 : 0),
@@ -300,6 +315,7 @@ struct HomeView: View {
             )
         }
         .buttonStyle(.plain)
+        .disabled(isDisabled)
     }
 
     private var dateRangeCard: some View {

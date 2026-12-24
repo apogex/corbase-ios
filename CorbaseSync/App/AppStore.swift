@@ -160,6 +160,10 @@ final class AppStore {
         return !selectedMetricIDs.isEmpty && isCustomDateValid
     }
 
+    var hasPreviousExport: Bool {
+        lastSuccessfulExportAt != nil
+    }
+
     var showInlineGPXToggle: Bool {
         selectedMetricIDs.contains("workout") && estimatedDaysCount > DateRangeValidator.autoGPXMaxDays
     }
@@ -193,7 +197,9 @@ final class AppStore {
             self.includeGPX = true
         }
         self.gpxManualOverride = defaults.bool(forKey: Self.gpxManualKey)
-        self.lastSuccessfulExportAt = defaults.object(forKey: Self.lastExportKey) as? Date
+        let savedLastExport = defaults.object(forKey: Self.lastExportKey) as? Date
+        self.lastSuccessfulExportAt = savedLastExport
+        self.period = savedLastExport == nil ? .allTime : .sinceLast
         self.exportHistory = Self.loadHistory(defaults: defaults)
         self.syncDestinationKind = SyncFolderManager.currentKind(defaults: defaults)
         self.syncFolderDisplayName = SyncFolderManager.savedDisplayName(defaults: defaults)
@@ -205,6 +211,7 @@ final class AppStore {
     }
 
     func setPeriod(_ newPeriod: ExportPeriod) {
+        if newPeriod == .sinceLast && !hasPreviousExport { return }
         period = newPeriod
         if case .fresh = phase { phase = .idle }
         if case .done = phase { phase = .idle }
@@ -377,6 +384,16 @@ final class AppStore {
             Task.detached(priority: .background) {
                 SyncFolderManager.purgeOrphanedTempExports(excluding: activeURL)
             }
+        }
+
+        if lastSuccessfulExportAt == nil {
+            if period == .sinceLast {
+                period = .allTime
+            }
+            if period == .allTime && earliestHealthDate == nil {
+                Task { await loadEarliestHealthDateIfNeeded() }
+            }
+            return
         }
 
         guard autoExportMode == .enabled else { return }
@@ -575,11 +592,13 @@ final class AppStore {
 
     private func recordSuccessfulExport(result: ExportRunResult, destination: String) {
         let now = Date()
+        let wasFirstExport = (lastSuccessfulExportAt == nil)
+        let exportedPeriod = period
         lastSuccessfulExportAt = now
         let entry = ExportHistoryEntry(
             exportedAt: now,
-            rangeLabel: period.rawValue,
-            period: period,
+            rangeLabel: exportedPeriod.rawValue,
+            period: exportedPeriod,
             status: .succeeded,
             rangeStart: result.rangeStart,
             rangeEnd: result.rangeEnd,
@@ -590,6 +609,9 @@ final class AppStore {
         )
         Self.appendHistoryEntry(entry, defaults: defaults)
         exportHistory = Self.loadHistory(defaults: defaults)
+        if wasFirstExport {
+            period = .sinceLast
+        }
     }
 
     private func recordFailedExport(
