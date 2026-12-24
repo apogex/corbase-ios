@@ -16,6 +16,13 @@ xcodegen generate
 open CorbaseSync.xcodeproj
 ```
 
+For local signing on a physical device, create an untracked `Config/LocalSigning.xcconfig` (gitignored) with your Team ID:
+
+```text
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+CODE_SIGN_STYLE = Automatic
+```
+
 ## Core Package Tests
 
 Run unit tests for the pure Swift export core (`CorbaseSyncCore`):
@@ -39,4 +46,10 @@ corbase-YYYYMMDD-HHMMSS.zip
 
 ## Privacy & Licensing
 
-This project is licensed under the [Apache License 2.0](LICENSE) (SPDX: `Apache-2.0`). The repository is currently kept private during pre-release testing and will be opened ahead of App Store Review for `v1.0.0`. It contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet. Exported `corbase-*.zip` archives are standard unencrypted ZIP files (matching Apple Health's own `export.zip`); when stored in iCloud Drive they are protected by iCloud's standard encryption and automatically deleted by Corbase Desktop after import.
+- **License:** [Apache License 2.0](LICENSE) (SPDX: `Apache-2.0`).
+- **Privacy Policy:** [corbase.app/privacy](https://corbase.app/privacy/) (EN) · [corbase.app/ru/privacy](https://corbase.app/ru/privacy/) (RU).
+- **Security Policy:** see [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+- **Disclaimer:** For informational and training-export purposes only; not a medical device.
+- **Trademarks:** Corbase Sync is an independent open-source project and is not affiliated with Apple Inc. Apple, Apple Health, HealthKit, iPhone, iCloud, iCloud Drive, and App Store are trademarks of Apple Inc.
+
+The repository is currently kept private during pre-release testing and will be opened ahead of App Store Review for `v1.0.0`. It contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet. Exported `corbase-*.zip` archives are standard unencrypted ZIP files (matching Apple Health's own `export.zip`); when stored in iCloud Drive they are protected by iCloud's standard encryption and automatically deleted by Corbase Desktop after import.

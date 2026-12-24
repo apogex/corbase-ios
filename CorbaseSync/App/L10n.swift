@@ -340,7 +340,9 @@ struct L10n: Sendable {
     var historyEmpty: String {
         isRussian ? "История пока пуста" : "No exports recorded yet"
     }
-    var privacyPolicy: String { "Privacy Policy" }
+    var privacyPolicy: String {
+        isRussian ? "Политика конфиденциальности" : "Privacy Policy"
+    }
     var rateApp: String { isRussian ? "Оценить в App Store" : "Rate on the App Store" }
     var websiteLabel: String { isRussian ? "Сайт corbase.app" : "corbase.app" }
 
