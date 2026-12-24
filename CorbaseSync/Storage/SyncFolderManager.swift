@@ -40,6 +40,9 @@ enum SyncFolderManager {
         defaults.removeObject(forKey: bookmarkKey)
         defaults.set(SyncDestinationKind.iCloudContainer.rawValue, forKey: kindKey)
         defaults.set(iCloudDisplayName, forKey: displayNameKey)
+        Task { @MainActor in
+            ICloudSyncNudger.nudge()
+        }
         return iCloudDisplayName
     }
 
@@ -83,8 +86,8 @@ enum SyncFolderManager {
         defaults.data(forKey: bookmarkKey) != nil
     }
 
-    /// Atomically writes an archive into the configured sync destination using a hidden
-    /// `.corbase-tmp-<uuid>` staging file followed by a rename into `corbase-YYYYMMDD-HHMMSS.zip`.
+    /// Writes an archive to the configured sync destination using iCloud-native `setUbiquitous`
+    /// + `NSMetadataQuery` wake-up for the ubiquity container, or `NSFileCoordinator` for custom folders.
     @discardableResult
     static func writeAtomically(
         sourceURL: URL,
@@ -98,19 +101,33 @@ enum SyncFolderManager {
             if !fm.fileExists(atPath: docsURL.path) {
                 try fm.createDirectory(at: docsURL, withIntermediateDirectories: true)
             }
+            let localCopy = fm.temporaryDirectory.appendingPathComponent("corbase-upload-\(UUID().uuidString).zip")
+            defer { try? fm.removeItem(at: localCopy) }
+            try fm.copyItem(at: sourceURL, to: localCopy)
+            applyFileProtection(to: localCopy)
+
             let finalURL = docsURL.appendingPathComponent(filename)
-            var coordError: NSError?
-            var writeError: Error?
-            let coordinator = NSFileCoordinator()
-            coordinator.coordinate(writingItemAt: finalURL, options: .forReplacing, error: &coordError) { _ in
-                do {
-                    _ = try atomicCopyAndRename(sourceURL: sourceURL, into: docsURL, filename: filename)
-                } catch {
-                    writeError = error
+            if fm.fileExists(atPath: finalURL.path) {
+                var delCoordError: NSError?
+                var delError: Error?
+                let delCoordinator = NSFileCoordinator()
+                delCoordinator.coordinate(writingItemAt: finalURL, options: .forDeleting, error: &delCoordError) { coordinatedURL in
+                    do {
+                        if fm.fileExists(atPath: coordinatedURL.path) {
+                            try fm.removeItem(at: coordinatedURL)
+                        }
+                    } catch {
+                        delError = error
+                    }
                 }
+                if let delCoordError { throw delCoordError }
+                if let delError { throw delError }
             }
-            if let coordError { throw coordError }
-            if let writeError { throw writeError }
+
+            try fm.setUbiquitous(true, itemAt: localCopy, destinationURL: finalURL)
+            Task { @MainActor in
+                ICloudSyncNudger.nudge()
+            }
             return finalURL
 
         case .customFolder:
@@ -143,7 +160,25 @@ enum SyncFolderManager {
                 defaults.set(refreshed, forKey: bookmarkKey)
             }
 
-            return try atomicCopyAndRename(sourceURL: sourceURL, into: folderURL, filename: filename)
+            let fm = FileManager.default
+            let finalURL = folderURL.appendingPathComponent(filename)
+            var coordError: NSError?
+            var writeError: Error?
+            let coordinator = NSFileCoordinator()
+            coordinator.coordinate(writingItemAt: finalURL, options: .forReplacing, error: &coordError) { coordinatedURL in
+                do {
+                    if fm.fileExists(atPath: coordinatedURL.path) {
+                        try fm.removeItem(at: coordinatedURL)
+                    }
+                    try fm.copyItem(at: sourceURL, to: coordinatedURL)
+                    applyFileProtection(to: coordinatedURL)
+                } catch {
+                    writeError = error
+                }
+            }
+            if let coordError { throw coordError }
+            if let writeError { throw writeError }
+            return finalURL
 
         case .manual:
             throw SyncFolderError.missingBookmark
@@ -157,29 +192,6 @@ enum SyncFolderManager {
             throw SyncFolderError.iCloudUnavailable
         }
         return containerURL.appendingPathComponent("Documents", isDirectory: true)
-    }
-
-    private static func atomicCopyAndRename(
-        sourceURL: URL,
-        into folderURL: URL,
-        filename: String
-    ) throws -> URL {
-        let fm = FileManager.default
-        let tempName = ".corbase-tmp-\(UUID().uuidString)"
-        let tempDestURL = folderURL.appendingPathComponent(tempName)
-        let finalDestURL = folderURL.appendingPathComponent(filename)
-
-        defer {
-            try? fm.removeItem(at: tempDestURL)
-        }
-
-        try fm.copyItem(at: sourceURL, to: tempDestURL)
-        if fm.fileExists(atPath: finalDestURL.path) {
-            try fm.removeItem(at: finalDestURL)
-        }
-        try fm.moveItem(at: tempDestURL, to: finalDestURL)
-        applyFileProtection(to: finalDestURL)
-        return finalDestURL
     }
 
     static func applyFileProtection(to url: URL) {
@@ -239,5 +251,53 @@ enum SyncFolderManager {
             return clean.isEmpty ? "iCloud Drive" : "iCloud Drive · \(clean.replacingOccurrences(of: "/", with: " / "))"
         }
         return url.lastPathComponent.isEmpty ? "Files" : url.lastPathComponent
+    }
+}
+
+/// Runs a brief one-shot `NSMetadataQuery` over the app's ubiquity container to wake up
+/// the iCloud sync daemon (`bird`) immediately after creating or updating an export archive.
+@MainActor
+private enum ICloudSyncNudger {
+    private static var activeQuery: NSMetadataQuery?
+    private static var observer: NSObjectProtocol?
+    private static var timeoutTask: Task<Void, Never>?
+
+    static func nudge() {
+        stop()
+
+        let query = NSMetadataQuery()
+        query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
+        query.predicate = NSPredicate(format: "%K != NULL", NSMetadataItemFSNameKey)
+
+        observer = NotificationCenter.default.addObserver(
+            forName: .NSMetadataQueryDidFinishGathering,
+            object: query,
+            queue: .main
+        ) { _ in
+            Task { @MainActor in
+                Self.stop()
+            }
+        }
+
+        activeQuery = query
+        query.start()
+
+        timeoutTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            Self.stop()
+        }
+    }
+
+    static func stop() {
+        timeoutTask?.cancel()
+        timeoutTask = nil
+        if let observer {
+            NotificationCenter.default.removeObserver(observer)
+            self.observer = nil
+        }
+        if let activeQuery {
+            activeQuery.stop()
+            self.activeQuery = nil
+        }
     }
 }
