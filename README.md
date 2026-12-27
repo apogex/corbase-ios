@@ -1,5 +1,7 @@
 # Corbase Sync (iOS Companion)
 
+[Download on the App Store](https://apps.apple.com/app/id6850810423) · [corbase.app](https://corbase.app) · [Corbase Desktop](https://github.com/apogex/corbase) · [Privacy](https://corbase.app/privacy/)
+
 Minimal native iOS companion app that exports Apple Health data to a local `.zip` archive (`corbase-YYYYMMDD-HHMMSS.zip`, `schema_version: 1`) for desktop **Corbase**.
 
 - **Bundle ID:** `com.apogex.corbase.companion`
@@ -52,4 +54,4 @@ corbase-YYYYMMDD-HHMMSS.zip
 - **Disclaimer:** For informational and training-export purposes only; not a medical device.
 - **Trademarks:** Corbase Sync is an independent open-source project and is not affiliated with Apple Inc. Apple, Apple Health, HealthKit, iPhone, iCloud, iCloud Drive, and App Store are trademarks of Apple Inc.
 
-This repository contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet. Exported `corbase-*.zip` archives are standard unencrypted ZIP files (matching Apple Health's own `export.zip`); when stored in iCloud Drive they are protected by iCloud's standard encryption and automatically deleted by Corbase Desktop after import.
+This repository contains no personal health data, signing certificates, or provisioning profiles. All exports stay strictly on-device until saved to a user-selected folder in Files or shared via the system Share Sheet. Exported `corbase-*.zip` archives are standard unencrypted ZIP files (matching Apple Health's own `export.zip`); when stored in iCloud Drive they are protected by iCloud's standard encryption and automatically moved to Trash by Corbase Desktop after import.
