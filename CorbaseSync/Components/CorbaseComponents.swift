@@ -110,24 +110,20 @@ struct CorbasePrimaryButton: View {
                     )
 
                 case .done:
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.headline.weight(.semibold))
-                        Text(title)
-                            .font(.headline.weight(.semibold).monospacedDigit())
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(CorbaseTheme.success)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: CorbaseTheme.primaryButtonHeight)
-                    .background(
-                        CorbaseTheme.success.opacity(0.14),
-                        in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
-                            .strokeBorder(CorbaseTheme.success.opacity(0.5), lineWidth: 1)
-                    )
+                    Text(title)
+                        .font(.headline.weight(.semibold).monospacedDigit())
+                        .lineLimit(1)
+                        .foregroundStyle(accentColor)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: CorbaseTheme.primaryButtonHeight)
+                        .background(
+                            accentColor.opacity(0.16),
+                            in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                                .strokeBorder(accentColor.opacity(0.45), lineWidth: 1)
+                        )
                 }
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: mode)
@@ -193,7 +189,7 @@ struct CorbaseCard<Content: View>: View {
 
 struct CorbaseChoiceCard: View {
     let title: String
-    let subtitle: String
+    var subtitle: String? = nil
     var systemImage: String? = nil
     var iconTint: Color? = nil
     var trailingMeta: String? = nil
@@ -220,18 +216,20 @@ struct CorbaseChoiceCard: View {
                         )
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: subtitle == nil ? 0 : 4) {
                     Text(title)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(CorbaseTheme.textPrimary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(CorbaseTheme.textSecondary)
-                        .lineSpacing(1.5)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                            .lineSpacing(1.5)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 Spacer(minLength: 4)
@@ -266,7 +264,7 @@ struct CorbaseChoiceCard: View {
                 }
             }
             .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: subtitle == nil ? 62 : 74, alignment: .leading)
             .background(
                 isSelected ? CorbaseTheme.elevated : CorbaseTheme.card,
                 in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)

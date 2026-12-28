@@ -157,7 +157,7 @@ struct HomeView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(CorbaseTheme.success)
+                            .foregroundStyle(accentColor)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l10n.savedStatusSubtitle(destination: destination))
                                 .font(.subheadline.weight(.semibold))
@@ -733,7 +733,7 @@ struct HomeView: View {
                                 )
                             )
                             .labelsHidden()
-                            .tint(Color(uiColor: .systemGreen))
+                            .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)

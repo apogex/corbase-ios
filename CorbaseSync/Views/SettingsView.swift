@@ -75,7 +75,7 @@ struct SettingsView: View {
                             )
                         )
                         .labelsHidden()
-                        .tint(Color(uiColor: .systemGreen))
+                        .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -247,7 +247,7 @@ struct SettingsView: View {
                         )
                     )
                     .labelsHidden()
-                    .tint(Color(uiColor: .systemGreen))
+                    .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -556,9 +556,6 @@ struct ExportHistoryView: View {
         return CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Circle()
-                        .fill(statusColor)
-                        .frame(width: 8, height: 8)
                     Text("\(l10n.todayLabel(for: item.exportedAt)) · \(l10n.historyRangeLabel(for: item))")
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                         .foregroundStyle(CorbaseTheme.textPrimary)

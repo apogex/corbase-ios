@@ -182,8 +182,7 @@ struct OnboardingView: View {
     }
 
     private var stepTwoSyncFolder: some View {
-        let customSub = (store.syncDestinationKind == .customFolder ? store.syncFolderDisplayName : nil)
-            ?? l10n.onb2CustomPlaceholderSub
+        let customSub = store.syncDestinationKind == .customFolder ? store.syncFolderDisplayName : nil
 
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
@@ -202,7 +201,7 @@ struct OnboardingView: View {
             VStack(spacing: 12) {
                 CorbaseChoiceCard(
                     title: l10n.onb2ICloud,
-                    subtitle: l10n.onb2ICloudSub,
+                    subtitle: nil,
                     systemImage: CorbaseTheme.destinationSymbol(for: .iCloudContainer),
                     iconTint: CorbaseTheme.destinationTint(for: .iCloudContainer),
                     isSelected: folderOption == .iCloud
@@ -222,7 +221,7 @@ struct OnboardingView: View {
 
                 CorbaseChoiceCard(
                     title: l10n.onb2Manual,
-                    subtitle: l10n.onb2ManualSub,
+                    subtitle: nil,
                     systemImage: CorbaseTheme.destinationSymbol(for: .manual),
                     iconTint: CorbaseTheme.destinationTint(for: .manual),
                     isSelected: folderOption == .manual

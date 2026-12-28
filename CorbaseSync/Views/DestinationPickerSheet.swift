@@ -10,8 +10,7 @@ struct DestinationPickerSheet: View {
     private var l10n: L10n { store.l10n }
 
     var body: some View {
-        let customSub = (store.syncDestinationKind == .customFolder ? store.syncFolderDisplayName : nil)
-            ?? l10n.onb2CustomPlaceholderSub
+        let customSub = store.syncDestinationKind == .customFolder ? store.syncFolderDisplayName : nil
 
         NavigationStack {
             ScrollView {
@@ -20,7 +19,7 @@ struct DestinationPickerSheet: View {
                         destinationRow(
                             kind: .iCloudContainer,
                             title: l10n.onb2ICloud,
-                            subtitle: l10n.onb2ICloudSub,
+                            subtitle: nil,
                             isSelected: store.syncDestinationKind == .iCloudContainer
                         ) {
                             guard store.syncDestinationKind != .iCloudContainer else {
@@ -55,7 +54,7 @@ struct DestinationPickerSheet: View {
                         destinationRow(
                             kind: .manual,
                             title: l10n.onb2Manual,
-                            subtitle: l10n.onb2ManualSub,
+                            subtitle: nil,
                             isSelected: store.syncDestinationKind == .manual
                         ) {
                             if store.syncDestinationKind != .manual {
@@ -82,7 +81,7 @@ struct DestinationPickerSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(350), .medium])
+        .presentationDetents([.height(265), .medium])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)
@@ -92,7 +91,7 @@ struct DestinationPickerSheet: View {
     private func destinationRow(
         kind: SyncDestinationKind,
         title: String,
-        subtitle: String,
+        subtitle: String?,
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
@@ -115,11 +114,13 @@ struct DestinationPickerSheet: View {
                         .font(.body.weight(isSelected ? .semibold : .medium))
                         .foregroundStyle(CorbaseTheme.textPrimary)
                         .lineLimit(1)
-                    Text(subtitle)
-                        .font(.footnote)
-                        .foregroundStyle(CorbaseTheme.textSecondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.footnote)
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 Spacer(minLength: 8)
@@ -131,8 +132,8 @@ struct DestinationPickerSheet: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(minHeight: 64)
+            .padding(.vertical, 10)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

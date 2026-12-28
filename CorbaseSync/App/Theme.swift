@@ -63,6 +63,13 @@ enum CorbaseTheme {
         }
     }
 
+    static func toggleTint(for theme: AccentTheme) -> Color {
+        switch theme {
+        case .graphite: return Color(light: 0x10141C, dark: 0x636370)
+        default: return accent(for: theme)
+        }
+    }
+
     static func accentGlow(for theme: AccentTheme) -> Color {
         switch theme {
         case .orange: return Color(red: 1.0, green: 0.624, blue: 0.039).opacity(0.32)

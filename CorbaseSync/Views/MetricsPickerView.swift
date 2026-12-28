@@ -142,7 +142,7 @@ struct MetricsPickerView: View {
                     )
                 )
                 .labelsHidden()
-                .tint(Color(uiColor: .systemGreen))
+                .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

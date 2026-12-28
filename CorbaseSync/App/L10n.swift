@@ -67,8 +67,8 @@ struct L10n: Sendable {
     var onb2Title: String { isRussian ? "Папка синхронизации" : "Sync Folder" }
     var onb2Desc: String {
         isRussian
-            ? "Выберите, куда сохранять выгрузки, чтобы Corbase на компьютере забирал их автоматически"
-            : "Choose where to save exports so Corbase on your computer picks them up automatically"
+            ? "Выберите, куда сохранять выгрузки для автоимпорта в Corbase"
+            : "Choose where exports are saved for automatic Corbase sync"
     }
     var onb2ICloud: String { "iCloud Drive" }
     var onb2ICloudSub: String {
