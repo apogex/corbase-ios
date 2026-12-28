@@ -180,27 +180,6 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-        case .fresh:
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-                HStack(spacing: 12) {
-                    Circle()
-                        .fill(accentColor)
-                        .frame(width: 8, height: 8)
-                    Text(l10n.statusFresh)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Button(l10n.retry) {
-                        Task { await store.startExport(auto: false, force: true) }
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(CorbaseTheme.textPrimary)
-                }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 66)
-            }
-
         case let .failed(message):
             Button {
                 navigate(to: .history)

@@ -81,7 +81,6 @@ public enum ExportPhase: Equatable, Sendable {
     case idle
     case running(stepIndex: Int, progress: Double)
     case done(samples: Int, workouts: Int, sizeBytes: Int, destination: String, fileURL: URL?)
-    case fresh
     case failed(String)
 }
 

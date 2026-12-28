@@ -34,7 +34,6 @@ struct L10n: Sendable {
     var all: String { isRussian ? "Все" : "All" }
     var reset: String { isRussian ? "Сбросить" : "Reset" }
     var done: String { isRussian ? "Готово" : "Done" }
-    var retry: String { isRussian ? "Повторить" : "Run again" }
 
     func onboardingStepLabel(step: Int, total: Int) -> String {
         isRussian ? "Шаг \(step) из \(total)" : "Step \(step) of \(total)"
@@ -103,7 +102,6 @@ struct L10n: Sendable {
 
     // Home
     var syncedPrefix: String { isRussian ? "Выгружено" : "Synced" }
-    var statusFresh: String { isRussian ? "Всё актуально (<15 мин)" : "Up to date (<15 min)" }
     var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
     var statusDestManual: String { isRussian ? "Поделиться" : "Share Menu" }
     var statusNoExportYet: String { isRussian ? "Выгрузок ещё не было" : "No exports yet" }

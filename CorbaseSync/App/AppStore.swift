@@ -254,7 +254,6 @@ final class AppStore {
     func setPeriod(_ newPeriod: ExportPeriod) {
         if newPeriod == .sinceLast && !hasPreviousExport { return }
         period = newPeriod
-        if case .fresh = phase { phase = .idle }
         if case .done = phase {
             doneResetTask?.cancel()
             doneResetTask = nil
@@ -456,7 +455,6 @@ final class AppStore {
 
         guard autoExportMode == .enabled else { return }
         if DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
-            phase = .fresh
             return
         }
         period = .sinceLast
@@ -474,7 +472,6 @@ final class AppStore {
         guard !selectedMetricIDs.isEmpty else { return }
 
         if auto && !force && DateRangeValidator.isFreshExport(lastSuccessfulExportAt: lastSuccessfulExportAt) {
-            phase = .fresh
             return
         }
 
