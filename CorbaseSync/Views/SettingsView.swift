@@ -63,9 +63,15 @@ struct SettingsView: View {
                                 CorbaseTheme.success.opacity(colorScheme == .dark ? 0.16 : 0.12),
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                             )
-                        Text(l10n.autoExportToggleTitle)
-                            .font(.body)
-                            .foregroundStyle(CorbaseTheme.textPrimary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(l10n.autoExportToggleTitle)
+                                .font(.body)
+                                .foregroundStyle(CorbaseTheme.textPrimary)
+                            Text(l10n.autoExportToggleSub)
+                                .font(.caption)
+                                .foregroundStyle(CorbaseTheme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         Spacer(minLength: 8)
                         Toggle(
                             "",
@@ -78,7 +84,7 @@ struct SettingsView: View {
                         .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 10)
                     .frame(minHeight: CorbaseTheme.minTouchTarget)
 
                     Divider().overlay(CorbaseTheme.border).padding(.leading, 58)
@@ -117,10 +123,6 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
             }
-            Text(l10n.autoExportToggleFooter)
-                .font(.caption)
-                .foregroundStyle(CorbaseTheme.textMuted)
-                .padding(.horizontal, 6)
         }
     }
 

@@ -308,10 +308,10 @@ struct L10n: Sendable {
     var autoExportToggleTitle: String {
         isRussian ? "Автовыгрузка" : "Auto-Export"
     }
-    var autoExportToggleFooter: String {
+    var autoExportToggleSub: String {
         isRussian
-            ? "Автоматически выгружает новые данные при открытии приложения."
-            : "Automatically exports new data when you open the app."
+            ? "Выгружает новые данные при открытии"
+            : "Exports new data when you open the app"
     }
     var secStorage: String { isRussian ? "КУДА СОХРАНЯТЬ" : "EXPORT DESTINATION" }
     var secAppearance: String { isRussian ? "ОФОРМЛЕНИЕ" : "APPEARANCE" }
