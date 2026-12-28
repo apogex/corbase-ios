@@ -90,6 +90,7 @@ final class AppStore {
     private let exporter = HealthKitExporter()
     private var didAttemptAutoExportThisActivation = false
     private var toastTask: Task<Void, Never>?
+    private var doneResetTask: Task<Void, Never>?
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     private var activeExportTask: Task<Void, Never>?
 
@@ -253,7 +254,11 @@ final class AppStore {
         if newPeriod == .sinceLast && !hasPreviousExport { return }
         period = newPeriod
         if case .fresh = phase { phase = .idle }
-        if case .done = phase { phase = .idle }
+        if case .done = phase {
+            doneResetTask?.cancel()
+            doneResetTask = nil
+            phase = .idle
+        }
         if newPeriod == .allTime && earliestHealthDate == nil {
             Task { await loadEarliestHealthDateIfNeeded() }
         }
@@ -473,6 +478,8 @@ final class AppStore {
             return
         }
 
+        doneResetTask?.cancel()
+        doneResetTask = nil
         cleanupPendingFile()
         pendingResult = nil
         phase = .running(stepIndex: 0, progress: 0.02)
@@ -610,6 +617,7 @@ final class AppStore {
                 destination: dest,
                 fileURL: nil
             )
+            scheduleDoneReset()
             showToast(l10n.toastSaved)
         case .failure(SyncFolderError.iCloudUnavailable):
             recordFailedExport(
@@ -649,6 +657,11 @@ final class AppStore {
     func completeShare(completed: Bool, activityName: String?) {
         showShareSheet = false
         guard completed, let result = pendingResult else {
+            if case .done = phase {
+                doneResetTask?.cancel()
+                doneResetTask = nil
+                phase = .idle
+            }
             return
         }
         let dest = (activityName?.isEmpty == false) ? activityName! : "Share Sheet"
@@ -663,7 +676,20 @@ final class AppStore {
             destination: dest,
             fileURL: nil
         )
+        scheduleDoneReset()
         showToast(l10n.toastShared)
+    }
+
+    private func scheduleDoneReset() {
+        doneResetTask?.cancel()
+        doneResetTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2.8))
+            guard !Task.isCancelled, let self else { return }
+            if case .done = self.phase {
+                self.phase = .idle
+            }
+            self.doneResetTask = nil
+        }
     }
 
     private func recordSuccessfulExport(result: ExportRunResult, destination: String) {

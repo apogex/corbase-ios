@@ -129,12 +129,7 @@ struct CorbasePrimaryButton: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: mode)
         }
         .buttonStyle(CorbasePrimaryButtonStyle())
-        .disabled(!isEnabled || isRunning)
-    }
-
-    private var isRunning: Bool {
-        if case .running = mode { return true }
-        return false
+        .disabled(!isEnabled || mode != .idle)
     }
 }
 
