@@ -67,15 +67,15 @@ public enum MetricCatalog {
         MetricDefinition(
             id: "HKQuantityTypeIdentifierWalkingHeartRateAverage",
             category: .heart,
-            titleEN: "Walking HR Avg",
+            titleEN: "Walking Heart Rate",
             titleRU: "Средний пульс при ходьбе",
             hkCodes: ["HKQuantityTypeIdentifierWalkingHeartRateAverage"]
         ),
         MetricDefinition(
             id: "HKQuantityTypeIdentifierVO2Max",
             category: .heart,
-            titleEN: "Cardio Fitness (VO2Max)",
-            titleRU: "Кардиовыносливость (VO2Max)",
+            titleEN: "Cardio Fitness (VO2 max)",
+            titleRU: "Кардиовыносливость (VO2 max)",
             hkCodes: ["HKQuantityTypeIdentifierVO2Max"]
         ),
         MetricDefinition(
@@ -90,8 +90,8 @@ public enum MetricCatalog {
         MetricDefinition(
             id: "HKCategoryTypeIdentifierSleepAnalysis",
             category: .sleep,
-            titleEN: "Sleep Analysis (Deep / Core / REM / Awake / InBed)",
-            titleRU: "Анализ сна (Глубокий / Основной / REM / Бодрств. / В постели)",
+            titleEN: "Sleep Stages (Deep, Core, REM, Awake, In Bed)",
+            titleRU: "Фазы сна (Глубокий, Основной, REM, Бодрств., В постели)",
             hkCodes: ["HKCategoryTypeIdentifierSleepAnalysis"]
         ),
 
@@ -146,8 +146,8 @@ public enum MetricCatalog {
         MetricDefinition(
             id: "workout",
             category: .activity,
-            titleEN: "Workouts (+ weather, laps, Effort Score)",
-            titleRU: "Тренировки (+ погода, круги, нагрузка)",
+            titleEN: "Workouts (weather, laps, effort)",
+            titleRU: "Тренировки (погода, круги, нагрузка)",
             hkCodes: [
                 "HKWorkoutTypeIdentifier",
                 "HKQuantityTypeIdentifierWorkoutEffortScore",
@@ -178,8 +178,8 @@ public enum MetricCatalog {
         MetricDefinition(
             id: "HKQuantityTypeIdentifierBasalEnergyBurned",
             category: .activity,
-            titleEN: "Basal Energy",
-            titleRU: "Базальная энергия",
+            titleEN: "Resting Energy",
+            titleRU: "Энергия покоя",
             hkCodes: ["HKQuantityTypeIdentifierBasalEnergyBurned"]
         ),
         MetricDefinition(

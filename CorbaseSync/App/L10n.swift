@@ -42,33 +42,33 @@ struct L10n: Sendable {
     var onb1Title: String { isRussian ? "Доступ к Apple Health" : "Apple Health Access" }
     var onb1Desc: String {
         isRussian
-            ? "Выберите данные для локального экспорта на компьютер. Приложение не отправляет данные в интернет"
-            : "Choose what to read for local export to your computer. The app never sends data to any server"
+            ? "Выберите данные, которые хотите выгружать в локальный архив. Всё остаётся на вашем устройстве"
+            : "Choose which health data to export as a local archive. Everything stays on your device"
     }
     var onb1All: String { isRussian ? "Все данные Apple Health" : "All Health Data" }
     var onb1AllSub: String {
         isRussian
-            ? "Сэмплы, сон, кольца, тренировки и GPS-маршруты"
-            : "Samples, sleep, rings, workouts, and GPS routes"
+            ? "Пульс, сон, активность, тренировки и GPS-маршруты"
+            : "Heart rate, sleep, activity, workouts, and GPS routes"
     }
     var onb1Custom: String { isRussian ? "Выбрать категории вручную" : "Choose categories manually" }
     var onb1CustomSub: String {
         isRussian
-            ? "Настроить список до системного диалога Apple"
-            : "Customize before Apple's permission prompt"
+            ? "Укажите только нужные категории данных"
+            : "Pick only the categories you want to share"
     }
     var onb1Note: String {
         isRussian
-            ? "Apple скрывает статус прав на чтение. Изменить доступ можно в любой момент: Здоровье → Приложения → Corbase Sync"
-            : "Apple hides Read permission status. You can edit access anytime in Health → Apps → Corbase Sync"
+            ? "Изменить доступ можно в любой момент: Здоровье → Поделиться → Приложения → Corbase Sync"
+            : "You can change these permissions anytime in Health → Sharing → Apps → Corbase Sync"
     }
 
     // Onboarding Step 2
-    var onb2Title: String { isRussian ? "Папка синхронизации" : "Sync Folder" }
+    var onb2Title: String { isRussian ? "Куда сохранять" : "Export Destination" }
     var onb2Desc: String {
         isRussian
-            ? "Выберите, куда сохранять выгрузки для автоимпорта в Corbase"
-            : "Choose where exports are saved for automatic Corbase sync"
+            ? "Выберите, куда сохранять архивы: в iCloud Drive, свою папку или через «Поделиться»"
+            : "Choose where to save exported archives: iCloud Drive, any folder, or Share Menu"
     }
     var onb2ICloud: String { "iCloud Drive" }
     var onb2ICloudSub: String {
@@ -109,19 +109,19 @@ struct L10n: Sendable {
     var autoEnabledTitle: String { isRussian ? "Включена" : "Enabled" }
     var autoEnabledSubFolder: String {
         isRussian
-            ? "Выгружает новые данные с прошлого экспорта в папку синхронизации"
-            : "Exports new data since last sync to your sync folder"
+            ? "Автоматически сохраняет новые данные с прошлой выгрузки"
+            : "Automatically saves new data since your last export"
     }
     var autoEnabledSubManual: String {
         isRussian
             ? "Выгружает новые данные с прошлого экспорта и открывает «Поделиться»"
-            : "Exports new data since last sync and opens Share Sheet"
+            : "Exports new data since your last export and opens Share Menu"
     }
     var autoDisabledTitle: String { isRussian ? "Выключена" : "Disabled" }
     var autoDisabledSub: String {
         isRussian
-            ? "Без автовыгрузок, экспорт только по кнопке"
-            : "No automatic exports, export only when you tap Export"
+            ? "Экспорт запускается только вручную по кнопке"
+            : "Only export manually when you tap Export"
     }
     var shortcutTipTitle: String {
         isRussian ? "Быстрые команды" : "Shortcuts Automation"
@@ -137,9 +137,9 @@ struct L10n: Sendable {
     var statusFresh: String { isRussian ? "Всё актуально (<15 мин)" : "Up to date (<15 min)" }
     var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
     var statusDestManual: String { isRussian ? "Поделиться" : "Share Menu" }
-    var statusNoExportYet: String { isRussian ? "Экспортов ещё не было" : "No exports yet" }
+    var statusNoExportYet: String { isRussian ? "Выгрузок ещё не было" : "No exports yet" }
     var statusNoExportSub: String {
-        isRussian ? "Готово к первой выгрузке Apple Health" : "Ready for your first Apple Health export"
+        isRussian ? "Нажмите «Экспортировать», чтобы создать первый архив" : "Tap Export to create your first archive"
     }
     var statusReadySub: String {
         isRussian ? "Готово к следующей выгрузке" : "Ready for the next export"
@@ -156,13 +156,13 @@ struct L10n: Sendable {
     }
     var syncSteps: [String] {
         isRussian
-            ? ["Сэмплы", "Сон", "Тренировки", "ZIP"]
+            ? ["Записи", "Сон", "Тренировки", "ZIP"]
             : ["Samples", "Sleep", "Workouts", "ZIP"]
     }
     var periodSection: String { isRussian ? "ПЕРИОД" : "RANGE" }
     var setupSection: String { isRussian ? "НАСТРОЙКИ ВЫГРУЗКИ" : "EXPORT SETUP" }
     var destinationRow: String { isRussian ? "Куда сохранить" : "Destination" }
-    var destinationSheetTitle: String { isRussian ? "Куда сохранить" : "Export destination" }
+    var destinationSheetTitle: String { isRussian ? "Куда сохранить" : "Export Destination" }
     var dateRangeSection: String { isRussian ? "ДАТЫ" : "DATE RANGE" }
     var overlapShort: String { isRussian ? "−30м" : "−30m" }
     var daysShort: String { isRussian ? "дн." : "d" }
@@ -212,9 +212,9 @@ struct L10n: Sendable {
     var toastSaved: String {
         isRussian ? "Сохранено в папку синхронизации" : "Saved to sync folder"
     }
-    var toastShared: String { isRussian ? "Отправлено через Share Sheet" : "Sent via Share Sheet" }
+    var toastShared: String { isRussian ? "Отправлено через «Поделиться»" : "Sent via Share Menu" }
     var toastAuthUpdated: String {
-        isRussian ? "Запрос прав Apple Health обновлён" : "HealthKit permissions prompt refreshed"
+        isRussian ? "Права Apple Health обновлены" : "Apple Health permissions updated"
     }
     var toastFolderSaved: String {
         isRussian ? "Папка синхронизации сохранена" : "Sync folder linked"
@@ -224,8 +224,8 @@ struct L10n: Sendable {
     }
     var toastICloudUnavailable: String {
         isRussian
-            ? "Включите iCloud Drive в настройках iOS, чтобы использовать папку Corbase Sync."
-            : "Enable iCloud Drive in iOS Settings to use the Corbase Sync folder."
+            ? "Включите iCloud Drive в Настройках, чтобы сохранять архивы в облако."
+            : "Turn on iCloud Drive in Settings to save exports to iCloud."
     }
     var toastFolderUnlinked: String {
         isRussian ? "Выбрано меню «Поделиться»" : "Switched to Share Menu"
@@ -264,8 +264,8 @@ struct L10n: Sendable {
     }
     var gpxHintOff: String {
         isRussian
-            ? "Увеличивает размер архива для > 30 дн."
-            : "Increases archive size on > 30 days"
+            ? "Заметно увеличивают размер архива за > 30 дн."
+            : "Can significantly increase archive size (> 30 days)"
     }
     var gpxInlineSubOn: String {
         isRussian
@@ -278,12 +278,12 @@ struct L10n: Sendable {
             : "Excluded · smaller archive"
     }
     var requestMissingPermsTitle: String {
-        isRussian ? "Запросить доступ в HealthKit?" : "Request HealthKit access?"
+        isRussian ? "Запросить доступ к Apple Health?" : "Request Apple Health access?"
     }
     var requestMissingPermsMsg: String {
         isRussian
-            ? "Вы включили метрики, которые ранее не запрашивались. Открыть системный диалог разрешений Apple Health?"
-            : "You enabled metrics that were not requested earlier. Open Apple Health's permission dialog?"
+            ? "Вы выбрали новые метрики. Открыть диалог Apple Health, чтобы выдать к ним доступ?"
+            : "You selected metrics that don't have permission yet. Open Apple Health to grant access?"
     }
     var requestNow: String { isRussian ? "Запросить" : "Request" }
 
@@ -295,7 +295,7 @@ struct L10n: Sendable {
         switch id {
         case .heart: return isRussian ? "Сердце" : "Heart"
         case .sleep: return isRussian ? "Сон" : "Sleep"
-        case .vitals: return isRussian ? "Витальные" : "Vitals"
+        case .vitals: return isRussian ? "Основные показатели" : "Vitals"
         case .activity: return isRussian ? "Активность и тренировки" : "Activity & Workouts"
         case .biomech: return isRussian ? "Бег, вело и биомеханика" : "Running, Cycling & Gait"
         case .body: return isRussian ? "Тело, цикл и прочее" : "Body, Cycle & Other"
@@ -310,8 +310,8 @@ struct L10n: Sendable {
     }
     var autoExportToggleFooter: String {
         isRussian
-            ? "Автоматически выгружает данные с прошлого экспорта при запуске приложения."
-            : "Automatically exports data since last sync whenever you open the app."
+            ? "Автоматически выгружает новые данные при открытии приложения."
+            : "Automatically exports new data when you open the app."
     }
     var secStorage: String { isRussian ? "КУДА СОХРАНЯТЬ" : "EXPORT DESTINATION" }
     var secAppearance: String { isRussian ? "ОФОРМЛЕНИЕ" : "APPEARANCE" }
@@ -342,7 +342,7 @@ struct L10n: Sendable {
     var folderClear: String { isRussian ? "Отправлять вручную" : "Use manual share" }
     var langTitle: String { isRussian ? "Язык" : "Language" }
     var langSystem: String { isRussian ? "Системный" : "System" }
-    var displayTitle: String { isRussian ? "Тема" : "Display mode" }
+    var displayTitle: String { isRussian ? "Тема" : "Display Mode" }
     var displayAuto: String { isRussian ? "Авто" : "Auto" }
     var displayDark: String { isRussian ? "Тёмная" : "Dark" }
     var displayLight: String { isRussian ? "Светлая" : "Light" }
@@ -367,7 +367,7 @@ struct L10n: Sendable {
             ? [
                 "Откройте приложение «Команды» → вкладка «Автоматизация»",
                 "Выберите триггер «Будильник» (при выключении) или время 09:00",
-                "Добавьте действие «Export Health Data to Corbase»",
+                "Добавьте действие «Экспорт данных здоровья в Corbase»",
             ]
             : [
                 "Open the Shortcuts app → Automation tab",
@@ -379,7 +379,7 @@ struct L10n: Sendable {
         isRussian ? "Открыть Команды" : "Open Shortcuts"
     }
     var reAuthButton: String {
-        isRussian ? "Права Apple Health" : "Apple Health permissions"
+        isRussian ? "Права Apple Health" : "Apple Health Permissions"
     }
     var healthPermsAlreadyRequestedTitle: String {
         isRussian ? "Права уже запрашивались" : "Permissions already requested"
@@ -393,13 +393,13 @@ struct L10n: Sendable {
         isRussian ? "Открыть «Здоровье»" : "Open Health"
     }
     var lastExportRowTitle: String {
-        isRussian ? "Последняя выгрузка" : "Last export"
+        isRussian ? "Последняя выгрузка" : "Last Export"
     }
     var lastExportNever: String {
         isRussian ? "Ещё не было" : "Never"
     }
     var historyRowTitle: String {
-        isRussian ? "История экспортов" : "Export history"
+        isRussian ? "История экспортов" : "Export History"
     }
     var historyStatusSuccess: String {
         isRussian ? "Успешно" : "Success"
