@@ -156,7 +156,7 @@ struct OnboardingView: View {
 
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                heroBadge("heart.text.square.fill", tint: accentColor)
+                heroBadge("heart.text.square.fill", tint: CorbaseTheme.categoryTint(for: .heart))
                 Text(l10n.onb1Title)
                     .font(.largeTitle.weight(.bold))
                     .tracking(-0.3)
@@ -172,6 +172,8 @@ struct OnboardingView: View {
                 CorbaseChoiceCard(
                     title: l10n.onb1All,
                     subtitle: l10n.onb1AllSub,
+                    systemImage: "checkmark.seal.fill",
+                    iconTint: CorbaseTheme.success,
                     isSelected: healthOption == .all
                 ) {
                     healthOption = .all
@@ -180,6 +182,8 @@ struct OnboardingView: View {
                 CorbaseChoiceCard(
                     title: l10n.onb1Custom,
                     subtitle: l10n.onb1CustomSub,
+                    systemImage: "slider.horizontal.3",
+                    iconTint: CorbaseTheme.textSecondary,
                     trailingMeta: countMeta,
                     isSelected: healthOption == .manual
                 ) {
@@ -265,6 +269,8 @@ struct OnboardingView: View {
                 CorbaseChoiceCard(
                     title: l10n.autoEnabledTitle,
                     subtitle: hasFolder ? l10n.autoEnabledSubFolder : l10n.autoEnabledSubManual,
+                    systemImage: "arrow.triangle.2.circlepath",
+                    iconTint: CorbaseTheme.success,
                     isSelected: store.autoExportMode == .enabled
                 ) {
                     store.autoExportMode = .enabled
@@ -273,6 +279,8 @@ struct OnboardingView: View {
                 CorbaseChoiceCard(
                     title: l10n.autoDisabledTitle,
                     subtitle: l10n.autoDisabledSub,
+                    systemImage: "hand.tap.fill",
+                    iconTint: CorbaseTheme.textSecondary,
                     isSelected: store.autoExportMode == .disabled
                 ) {
                     store.autoExportMode = .disabled

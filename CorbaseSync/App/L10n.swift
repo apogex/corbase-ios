@@ -106,7 +106,7 @@ struct L10n: Sendable {
             ? "Выберите, что должно происходить при открытии приложения"
             : "Choose what happens when you open the app"
     }
-    var autoEnabledTitle: String { isRussian ? "Включён" : "Enabled" }
+    var autoEnabledTitle: String { isRussian ? "Включена" : "Enabled" }
     var autoEnabledSubFolder: String {
         isRussian
             ? "Выгружает данные с прошлого экспорта в папку синка при открытии"
@@ -117,7 +117,7 @@ struct L10n: Sendable {
             ? "Выгружает данные с прошлого экспорта и открывает «Поделиться»"
             : "Exports since last sync and opens Share Sheet on open"
     }
-    var autoDisabledTitle: String { isRussian ? "Выключен" : "Disabled" }
+    var autoDisabledTitle: String { isRussian ? "Выключена" : "Disabled" }
     var autoDisabledSub: String {
         isRussian
             ? "Без автовыгрузок, экспорт только по кнопке"

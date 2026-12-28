@@ -224,17 +224,11 @@ struct CorbaseChoiceCard: View {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(title)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(CorbaseTheme.textPrimary)
-                            .multilineTextAlignment(.leading)
-                        if let trailingMeta {
-                            Text(trailingMeta)
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(CorbaseTheme.textMuted)
-                        }
-                    }
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(CorbaseTheme.textSecondary)
@@ -245,18 +239,34 @@ struct CorbaseChoiceCard: View {
 
                 Spacer(minLength: 4)
 
-                Group {
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(accentColor)
-                    } else {
-                        Circle()
-                            .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
-                            .frame(width: 22, height: 22)
+                HStack(spacing: 10) {
+                    if let trailingMeta {
+                        Text(trailingMeta)
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(CorbaseTheme.secondaryButtonBg, in: Capsule())
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
+                            )
+                            .fixedSize(horizontal: true, vertical: false)
                     }
+
+                    Group {
+                        if isSelected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 22))
+                                .foregroundStyle(accentColor)
+                        } else {
+                            Circle()
+                                .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
+                                .frame(width: 22, height: 22)
+                        }
+                    }
+                    .accessibilityHidden(true)
                 }
-                .accessibilityHidden(true)
             }
             .padding(16)
             .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
