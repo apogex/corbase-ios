@@ -16,8 +16,6 @@ extension EnvironmentValues {
 enum CorbaseTheme {
     // Surfaces (Quiet Precision 90/8/2)
     static let canvas = Color(light: 0xF3F5F8, dark: 0x060608)
-    static let rail = Color(light: 0xEAEEF4, dark: 0x09090C)
-    static let panel = Color(light: 0xF6F8FB, dark: 0x0B0B0F)
     static let card = Color(light: 0xFFFFFF, dark: 0x0E0E13)
     static let elevated = Color(light: 0xFFFFFF, dark: 0x16161F)
 
@@ -33,14 +31,11 @@ enum CorbaseTheme {
     // Text
     static let textPrimary = Color(light: 0x10141C, dark: 0xF7F7FA)
     static let textSecondary = Color(light: 0x495264, dark: 0xA4A4B0)
-    static let textMuted = Color(light: 0x626B7C, dark: 0x787886)
+    static let textMuted = Color(light: 0x555E6F, dark: 0x8E8E9E)
 
     // Semantic (fixed, independent of user accent choice)
-    static let accent = accent(for: .orange)
-    static let accentForeground = accentForeground(for: .orange)
-    static let success = Color(light: 0x059669, dark: 0x34D399)
-    static let caution = Color(light: 0xB45309, dark: 0xFBBF24)
-    static let error = Color(light: 0xDC2626, dark: 0xF87171)
+    static let success = Color(light: 0x047857, dark: 0x34D399)
+    static let error = Color(light: 0xB91C1C, dark: 0xF87171)
 
     // Dynamic WCAG-verified accent presets
     static func accent(for theme: AccentTheme) -> Color {
@@ -53,12 +48,22 @@ enum CorbaseTheme {
         }
     }
 
+    static func accentText(for theme: AccentTheme) -> Color {
+        switch theme {
+        case .orange: return Color(light: 0xB45309, dark: 0xFF9F0A)
+        case .coral: return Color(light: 0xBE123C, dark: 0xFF375F)
+        case .cobalt: return Color(light: 0x0057C2, dark: 0x0A84FF)
+        case .emerald: return Color(light: 0x047857, dark: 0x30D158)
+        case .graphite: return Color(light: 0x10141C, dark: 0xF7F7FA)
+        }
+    }
+
     static func accentForeground(for theme: AccentTheme) -> Color {
         switch theme {
         case .orange: return Color(light: 0x10141C, dark: 0x060608)
-        case .coral: return Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-        case .cobalt: return Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-        case .emerald: return Color(light: 0xFFFFFF, dark: 0x060608)
+        case .coral: return Color(light: 0xFFFFFF, dark: 0x060608)
+        case .cobalt: return Color(light: 0xFFFFFF, dark: 0x060608)
+        case .emerald: return Color(light: 0x10141C, dark: 0x060608)
         case .graphite: return Color(light: 0xF7F7FA, dark: 0x060608)
         }
     }
@@ -136,7 +141,7 @@ enum CorbaseTheme {
     static let radiusChoiceCard: CGFloat = 16
     static let radiusCallout: CGFloat = 14
     static let radiusControl: CGFloat = 12
-    static let radiusSegmentTrack: CGFloat = 10
+    static let radiusSegmentTrack: CGFloat = 11
     static let radiusSegmentThumb: CGFloat = 7
     static let radiusButtonSmall: CGFloat = 8
 
@@ -149,37 +154,17 @@ enum CorbaseTheme {
 
 extension View {
     @ViewBuilder
-    func corbaseGlassActionSurface(cornerRadius: CGFloat? = nil) -> some View {
+    func corbaseGlassActionSurface() -> some View {
         if #available(iOS 26.0, *) {
-            if let cornerRadius {
-                self.glassEffect(
-                    .regular.interactive(),
-                    in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                )
-            } else {
-                self.glassEffect(.regular.interactive(), in: Circle())
-            }
+            self.glassEffect(.regular.interactive(), in: Circle())
         } else {
-            if let cornerRadius {
-                self
-                    .background(
-                        .ultraThinMaterial,
-                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75)
-                    )
-                    .shadow(color: CorbaseTheme.cardShadowBase.opacity(0.14), radius: 6, y: 2)
-            } else {
-                self
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(
-                        Circle()
-                            .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75)
-                    )
-                    .shadow(color: CorbaseTheme.cardShadowBase.opacity(0.14), radius: 6, y: 2)
-            }
+            self
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75)
+                )
+                .shadow(color: CorbaseTheme.cardShadowBase.opacity(0.14), radius: 6, y: 2)
         }
     }
 }

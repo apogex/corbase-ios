@@ -10,6 +10,20 @@ struct QuantityTypeSpec: @unchecked Sendable {
 }
 
 enum HealthKitCatalog {
+    private struct UnitCache: @unchecked Sendable {
+        let countMin = HKUnit.count().unitDivided(by: .minute())
+        let vo2Unit = HKUnit.literUnit(with: .milli)
+            .unitDivided(by: HKUnit.gramUnit(with: .kilo))
+            .unitDivided(by: .minute())
+        let effortUnit = HKUnit.kilocalorie()
+            .unitDivided(by: .hour())
+            .unitDivided(by: HKUnit.gramUnit(with: .kilo))
+        let kmPerHour = HKUnit.meterUnit(with: .kilo).unitDivided(by: .hour())
+        let metersPerSecond = HKUnit.meter().unitDivided(by: .second())
+    }
+
+    private static let units = UnitCache()
+
     static func objectTypes(for hkCodes: Set<String>, includeGPX: Bool) -> Set<HKObjectType> {
         var types = Set<HKObjectType>()
         for code in hkCodes {
@@ -30,13 +44,9 @@ enum HealthKitCatalog {
     }
 
     static func quantityType(for code: String) -> QuantityTypeSpec? {
-        let countMin = HKUnit.count().unitDivided(by: .minute())
-        let vo2Unit = HKUnit.literUnit(with: .milli)
-            .unitDivided(by: HKUnit.gramUnit(with: .kilo))
-            .unitDivided(by: .minute())
-        let effortUnit = HKUnit.kilocalorie()
-            .unitDivided(by: .hour())
-            .unitDivided(by: HKUnit.gramUnit(with: .kilo))
+        let countMin = units.countMin
+        let vo2Unit = units.vo2Unit
+        let effortUnit = units.effortUnit
 
         switch code {
         case "HKQuantityTypeIdentifierHeartRate":
@@ -91,7 +101,7 @@ enum HealthKitCatalog {
         case "HKQuantityTypeIdentifierRunningPower":
             return makeQ(.runningPower, .watt(), "W")
         case "HKQuantityTypeIdentifierRunningSpeed":
-            return makeQ(.runningSpeed, HKUnit.meterUnit(with: .kilo).unitDivided(by: .hour()), "km/h")
+            return makeQ(.runningSpeed, units.kmPerHour, "km/h")
         case "HKQuantityTypeIdentifierRunningStrideLength":
             return makeQ(.runningStrideLength, .meter(), "m")
         case "HKQuantityTypeIdentifierRunningVerticalOscillation":
@@ -103,7 +113,7 @@ enum HealthKitCatalog {
         case "HKQuantityTypeIdentifierCyclingCadence":
             return makeQ(.cyclingCadence, countMin, "rpm")
         case "HKQuantityTypeIdentifierCyclingSpeed":
-            return makeQ(.cyclingSpeed, HKUnit.meterUnit(with: .kilo).unitDivided(by: .hour()), "km/h")
+            return makeQ(.cyclingSpeed, units.kmPerHour, "km/h")
         case "HKQuantityTypeIdentifierCyclingFunctionalThresholdPower":
             return makeQ(.cyclingFunctionalThresholdPower, .watt(), "W")
         case "HKQuantityTypeIdentifierSwimmingStrokeCount":
@@ -111,7 +121,7 @@ enum HealthKitCatalog {
         case "HKQuantityTypeIdentifierWalkingAsymmetryPercentage":
             return makeQ(.walkingAsymmetryPercentage, .percent(), "%", scaleToPercent: true)
         case "HKQuantityTypeIdentifierWalkingSpeed":
-            return makeQ(.walkingSpeed, HKUnit.meterUnit(with: .kilo).unitDivided(by: .hour()), "km/h")
+            return makeQ(.walkingSpeed, units.kmPerHour, "km/h")
         case "HKQuantityTypeIdentifierWalkingDoubleSupportPercentage":
             return makeQ(.walkingDoubleSupportPercentage, .percent(), "%", scaleToPercent: true)
         case "HKQuantityTypeIdentifierAppleWalkingSteadiness":
@@ -119,9 +129,9 @@ enum HealthKitCatalog {
         case "HKQuantityTypeIdentifierWalkingStepLength":
             return makeQ(.walkingStepLength, .meterUnit(with: .centi), "cm")
         case "HKQuantityTypeIdentifierStairAscentSpeed":
-            return makeQ(.stairAscentSpeed, HKUnit.meter().unitDivided(by: .second()), "m/s")
+            return makeQ(.stairAscentSpeed, units.metersPerSecond, "m/s")
         case "HKQuantityTypeIdentifierStairDescentSpeed":
-            return makeQ(.stairDescentSpeed, HKUnit.meter().unitDivided(by: .second()), "m/s")
+            return makeQ(.stairDescentSpeed, units.metersPerSecond, "m/s")
         case "HKQuantityTypeIdentifierSixMinuteWalkTestDistance":
             return makeQ(.sixMinuteWalkTestDistance, .meterUnit(with: .kilo), "km")
         case "HKQuantityTypeIdentifierBodyMass":

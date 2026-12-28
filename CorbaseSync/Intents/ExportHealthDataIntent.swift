@@ -77,7 +77,7 @@ struct ExportHealthDataIntent: AppIntent {
             selectedIDs = MetricCatalog.defaultSelectedIDs
         }
 
-        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
         let exporter = HealthKitExporter()
 
         do {
@@ -96,12 +96,21 @@ struct ExportHealthDataIntent: AppIntent {
             let summary = "Exported \(counts.samples) samples and \(counts.workouts) workouts (\(sizeText))."
 
             if destination == .syncFolder {
-                defer { try? FileManager.default.removeItem(at: result.archive.fileURL) }
-                try SyncFolderManager.writeAtomically(
-                    sourceURL: result.archive.fileURL,
-                    filename: result.archive.filename,
-                    defaults: defaults
-                )
+                let archiveURL = result.archive.fileURL
+                let archiveFilename = result.archive.filename
+                defer {
+                    try? FileManager.default.removeItem(at: archiveURL)
+                    let parent = archiveURL.deletingLastPathComponent()
+                    if parent.lastPathComponent.hasPrefix("corbase-out-") {
+                        try? FileManager.default.removeItem(at: parent)
+                    }
+                }
+                try await Task.detached(priority: .userInitiated) {
+                    _ = try SyncFolderManager.writeAtomically(
+                        sourceURL: archiveURL,
+                        filename: archiveFilename
+                    )
+                }.value
                 defaults.set(now, forKey: "lastSuccessfulExportAt")
                 AppStore.appendHistoryEntry(
                     ExportHistoryEntry(
@@ -117,6 +126,7 @@ struct ExportHealthDataIntent: AppIntent {
                 )
                 return .result(value: nil, dialog: IntentDialog(stringLiteral: summary))
             } else {
+                SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
                 let file = IntentFile(
                     fileURL: result.archive.fileURL,
                     filename: result.archive.filename,

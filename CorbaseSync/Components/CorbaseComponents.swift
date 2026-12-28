@@ -30,10 +30,12 @@ struct CorbaseBrandIcon: View {
 }
 
 struct CorbasePrimaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.985 : 1.0))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -113,7 +115,7 @@ struct CorbasePrimaryButton: View {
                     Text(title)
                         .font(.headline.weight(.semibold).monospacedDigit())
                         .lineLimit(1)
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
                         .frame(maxWidth: .infinity)
                         .frame(height: CorbaseTheme.primaryButtonHeight)
                         .background(
@@ -280,6 +282,7 @@ struct CorbaseChoiceCard: View {
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: isSelected)
     }
 }
@@ -436,6 +439,7 @@ struct CorbaseSegmentedControl<Value: Hashable>: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(4)
@@ -448,40 +452,6 @@ struct CorbaseSegmentedControl<Value: Hashable>: View {
                 .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
         )
         .sensoryFeedback(.selection, trigger: selection)
-    }
-}
-
-struct CorbaseSecondaryButton: View {
-    let title: String
-    var trailingSystemImage: String? = nil
-    var height: CGFloat = 36
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(.footnote.weight(.medium))
-                    .lineLimit(1)
-                if let trailingSystemImage {
-                    Image(systemName: trailingSystemImage)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(CorbaseTheme.textSecondary)
-                }
-            }
-            .foregroundStyle(CorbaseTheme.textPrimary)
-            .padding(.horizontal, 12)
-            .frame(height: height)
-            .background(
-                CorbaseTheme.secondaryButtonBg,
-                in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
-                    .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
-            )
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -500,52 +470,6 @@ struct CorbaseQuietNote: View {
                 .foregroundStyle(CorbaseTheme.textSecondary)
                 .lineSpacing(2.5)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// Quiet tip section rendered directly on the canvas (no card, no border).
-struct CorbaseQuietTip: View {
-    let title: String
-    let bodyText: String
-    var showTopDivider: Bool = true
-    var buttonTitle: String? = nil
-    var onButtonTap: (() -> Void)? = nil
-
-    @Environment(\.corbaseAccent) private var corbaseAccent
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if showTopDivider {
-                Divider()
-                    .overlay(CorbaseTheme.border.opacity(0.6))
-                    .padding(.bottom, 4)
-            }
-            HStack(spacing: 6) {
-                Image(systemName: "bolt.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(CorbaseTheme.accent(for: corbaseAccent))
-                Text(title)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CorbaseTheme.textPrimary)
-            }
-            Text(bodyText)
-                .font(.footnote)
-                .foregroundStyle(CorbaseTheme.textSecondary)
-                .lineSpacing(2.5)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if let buttonTitle, let onButtonTap {
-                CorbaseSecondaryButton(
-                    title: buttonTitle,
-                    trailingSystemImage: "arrow.up.right",
-                    height: 36,
-                    action: onButtonTap
-                )
-                .padding(.top, 4)
-            }
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)

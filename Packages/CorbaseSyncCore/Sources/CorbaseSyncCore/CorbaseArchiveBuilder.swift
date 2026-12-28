@@ -103,7 +103,8 @@ public enum CorbaseArchiveBuilder {
             from: streamed.exportedAt,
             timeZone: streamed.deviceTimeZone
         )
-        let outputURL = outputDirectory.appendingPathComponent(filename)
+        let runOutputDir = try makeUniqueOutputDirectory(under: outputDirectory)
+        let outputURL = runOutputDir.appendingPathComponent(filename)
 
         let sortedRouteKeys = streamed.routes.keys.sorted()
         var nonEmptyRoutes: [(String, [GPXTrackPoint])] = []
@@ -137,51 +138,57 @@ public enum CorbaseArchiveBuilder {
         let compactEncoder = JSONEncoder()
         compactEncoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
 
-        let writer = try StreamingZipArchiveWriter(outputURL: outputURL)
-        let manifestData = try manifestEncoder.encode(manifest)
-        try writer.addEntry(path: "manifest.json", data: manifestData, modifiedAt: streamed.exportedAt)
+        do {
+            let writer = try StreamingZipArchiveWriter(outputURL: outputURL)
+            let manifestData = try manifestEncoder.encode(manifest)
+            try writer.addEntry(path: "manifest.json", data: manifestData, modifiedAt: streamed.exportedAt)
 
-        if streamed.counts.samples > 0, let samplesURL = streamed.samplesCSVURL {
-            try writer.addEntry(path: "samples.csv", fileURL: samplesURL, modifiedAt: streamed.exportedAt)
-        }
+            if streamed.counts.samples > 0, let samplesURL = streamed.samplesCSVURL {
+                try writer.addEntry(path: "samples.csv", fileURL: samplesURL, modifiedAt: streamed.exportedAt)
+            }
 
-        if streamed.counts.sleep > 0, let sleepURL = streamed.sleepCSVURL {
-            try writer.addEntry(path: "sleep.csv", fileURL: sleepURL, modifiedAt: streamed.exportedAt)
-        }
+            if streamed.counts.sleep > 0, let sleepURL = streamed.sleepCSVURL {
+                try writer.addEntry(path: "sleep.csv", fileURL: sleepURL, modifiedAt: streamed.exportedAt)
+            }
 
-        if !streamed.workouts.isEmpty {
-            let json = try compactEncoder.encode(streamed.workouts)
-            try writer.addEntry(path: "workouts.json", data: json, modifiedAt: streamed.exportedAt)
-        }
+            if !streamed.workouts.isEmpty {
+                let json = try compactEncoder.encode(streamed.workouts)
+                try writer.addEntry(path: "workouts.json", data: json, modifiedAt: streamed.exportedAt)
+            }
 
-        if !streamed.activitySummaries.isEmpty {
-            let csv = CSVWriter.makeActivitySummariesCSV(rows: streamed.activitySummaries)
-            try writer.addEntry(path: "activity_summaries.csv", data: csv, modifiedAt: streamed.exportedAt)
-        }
+            if !streamed.activitySummaries.isEmpty {
+                let csv = CSVWriter.makeActivitySummariesCSV(rows: streamed.activitySummaries)
+                try writer.addEntry(path: "activity_summaries.csv", data: csv, modifiedAt: streamed.exportedAt)
+            }
 
-        for (routeFile, points) in nonEmptyRoutes {
-            let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
-            let gpx = GPXWriter.makeGPX(
-                name: normalizedName,
-                points: points,
-                timeZone: streamed.deviceTimeZone
+            for (routeFile, points) in nonEmptyRoutes {
+                let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
+                let gpx = GPXWriter.makeGPX(
+                    name: normalizedName,
+                    points: points,
+                    timeZone: streamed.deviceTimeZone
+                )
+                try writer.addEntry(path: normalizedName, data: gpx, modifiedAt: streamed.exportedAt)
+            }
+
+            for routeFile in sortedRouteFileKeys {
+                guard let url = streamed.routeFileURLs[routeFile] else { continue }
+                let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
+                try writer.addEntry(path: normalizedName, fileURL: url, modifiedAt: streamed.exportedAt)
+            }
+
+            let sizeBytes = try writer.finalize()
+            return BuiltArchive(
+                fileURL: outputURL,
+                filename: filename,
+                sizeBytes: sizeBytes,
+                manifest: manifest
             )
-            try writer.addEntry(path: normalizedName, data: gpx, modifiedAt: streamed.exportedAt)
+        } catch {
+            try? FileManager.default.removeItem(at: outputURL)
+            try? FileManager.default.removeItem(at: runOutputDir)
+            throw error
         }
-
-        for routeFile in sortedRouteFileKeys {
-            guard let url = streamed.routeFileURLs[routeFile] else { continue }
-            let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
-            try writer.addEntry(path: normalizedName, fileURL: url, modifiedAt: streamed.exportedAt)
-        }
-
-        let sizeBytes = try writer.finalize()
-        return BuiltArchive(
-            fileURL: outputURL,
-            filename: filename,
-            sizeBytes: sizeBytes,
-            manifest: manifest
-        )
     }
 
     public static func buildArchive(
@@ -192,7 +199,8 @@ public enum CorbaseArchiveBuilder {
             from: payload.exportedAt,
             timeZone: payload.deviceTimeZone
         )
-        let outputURL = outputDirectory.appendingPathComponent(filename)
+        let runOutputDir = try makeUniqueOutputDirectory(under: outputDirectory)
+        let outputURL = runOutputDir.appendingPathComponent(filename)
 
         let sortedRouteKeys = payload.routes.keys.sorted()
         var nonEmptyRoutes: [(String, [GPXTrackPoint])] = []
@@ -224,46 +232,65 @@ public enum CorbaseArchiveBuilder {
         let compactEncoder = JSONEncoder()
         compactEncoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
 
-        let writer = ZipArchiveWriter()
-        let manifestData = try manifestEncoder.encode(manifest)
-        try writer.addEntry(path: "manifest.json", data: manifestData, modifiedAt: payload.exportedAt)
+        do {
+            let writer = ZipArchiveWriter()
+            let manifestData = try manifestEncoder.encode(manifest)
+            try writer.addEntry(path: "manifest.json", data: manifestData, modifiedAt: payload.exportedAt)
 
-        if !payload.samples.isEmpty {
-            let csv = CSVWriter.makeSamplesCSV(rows: payload.samples)
-            try writer.addEntry(path: "samples.csv", data: csv, modifiedAt: payload.exportedAt)
-        }
+            if !payload.samples.isEmpty {
+                let csv = CSVWriter.makeSamplesCSV(rows: payload.samples)
+                try writer.addEntry(path: "samples.csv", data: csv, modifiedAt: payload.exportedAt)
+            }
 
-        if !payload.sleep.isEmpty {
-            let csv = CSVWriter.makeSleepCSV(rows: payload.sleep)
-            try writer.addEntry(path: "sleep.csv", data: csv, modifiedAt: payload.exportedAt)
-        }
+            if !payload.sleep.isEmpty {
+                let csv = CSVWriter.makeSleepCSV(rows: payload.sleep)
+                try writer.addEntry(path: "sleep.csv", data: csv, modifiedAt: payload.exportedAt)
+            }
 
-        if !payload.workouts.isEmpty {
-            let json = try compactEncoder.encode(payload.workouts)
-            try writer.addEntry(path: "workouts.json", data: json, modifiedAt: payload.exportedAt)
-        }
+            if !payload.workouts.isEmpty {
+                let json = try compactEncoder.encode(payload.workouts)
+                try writer.addEntry(path: "workouts.json", data: json, modifiedAt: payload.exportedAt)
+            }
 
-        if !payload.activitySummaries.isEmpty {
-            let csv = CSVWriter.makeActivitySummariesCSV(rows: payload.activitySummaries)
-            try writer.addEntry(path: "activity_summaries.csv", data: csv, modifiedAt: payload.exportedAt)
-        }
+            if !payload.activitySummaries.isEmpty {
+                let csv = CSVWriter.makeActivitySummariesCSV(rows: payload.activitySummaries)
+                try writer.addEntry(path: "activity_summaries.csv", data: csv, modifiedAt: payload.exportedAt)
+            }
 
-        for (routeFile, points) in nonEmptyRoutes {
-            let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
-            let gpx = GPXWriter.makeGPX(
-                name: normalizedName,
-                points: points,
-                timeZone: payload.deviceTimeZone
+            for (routeFile, points) in nonEmptyRoutes {
+                let normalizedName = routeFile.hasPrefix("routes/") ? routeFile : "routes/\(routeFile)"
+                let gpx = GPXWriter.makeGPX(
+                    name: normalizedName,
+                    points: points,
+                    timeZone: payload.deviceTimeZone
+                )
+                try writer.addEntry(path: normalizedName, data: gpx, modifiedAt: payload.exportedAt)
+            }
+
+            let sizeBytes = try writer.finalize(to: outputURL)
+            return BuiltArchive(
+                fileURL: outputURL,
+                filename: filename,
+                sizeBytes: sizeBytes,
+                manifest: manifest
             )
-            try writer.addEntry(path: normalizedName, data: gpx, modifiedAt: payload.exportedAt)
+        } catch {
+            try? FileManager.default.removeItem(at: outputURL)
+            try? FileManager.default.removeItem(at: runOutputDir)
+            throw error
         }
+    }
 
-        let sizeBytes = try writer.finalize(to: outputURL)
-        return BuiltArchive(
-            fileURL: outputURL,
-            filename: filename,
-            sizeBytes: sizeBytes,
-            manifest: manifest
+    private static func makeUniqueOutputDirectory(under baseDirectory: URL) throws -> URL {
+        let fm = FileManager.default
+        let runDir = baseDirectory.appendingPathComponent("corbase-out-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: runDir, withIntermediateDirectories: true)
+        #if os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+        try? fm.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: runDir.path
         )
+        #endif
+        return runDir
     }
 }

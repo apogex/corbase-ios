@@ -471,10 +471,6 @@ public enum MetricCatalog {
         allMetrics.filter { $0.category == category }
     }
 
-    public static func metric(id: String) -> MetricDefinition? {
-        allMetrics.first { $0.id == id }
-    }
-
     public static func hkCodes(for selectedIDs: Set<String>) -> Set<String> {
         var result = Set<String>()
         for metric in allMetrics where selectedIDs.contains(metric.id) {

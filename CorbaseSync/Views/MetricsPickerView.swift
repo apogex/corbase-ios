@@ -3,7 +3,6 @@ import SwiftUI
 
 struct MetricsPickerView: View {
     @Bindable var store: AppStore
-    let isEmbeddedInSplit: Bool
     var isOnboarding: Bool = false
     var onOnboardingComplete: (() -> Void)? = nil
 
@@ -16,7 +15,6 @@ struct MetricsPickerView: View {
     @Environment(\.corbaseAccent) private var corbaseAccent
 
     private var l10n: L10n { store.l10n }
-    private var accentColor: Color { CorbaseTheme.accent(for: corbaseAccent) }
 
     var body: some View {
         ScrollView {
@@ -142,6 +140,7 @@ struct MetricsPickerView: View {
                     )
                 )
                 .labelsHidden()
+                .accessibilityLabel(l10n.gpxLabel)
                 .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
             }
             .padding(.horizontal, 16)
@@ -197,6 +196,7 @@ struct MetricsPickerView: View {
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
                                 .rotationEffect(.degrees(isOpen ? 90 : 0))
+                                .accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
                     }
@@ -212,6 +212,8 @@ struct MetricsPickerView: View {
                     .buttonStyle(.plain)
                     .sensoryFeedback(.selection, trigger: triState)
                     .accessibilityLabel(l10n.categoryName(category))
+                    .accessibilityValue(l10n.selectedCountSummary(selected: selectedCount, total: allCategoryMetrics.count))
+                    .accessibilityAddTraits(triState == .all ? .isSelected : [])
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, 8)
@@ -239,6 +241,7 @@ struct MetricsPickerView: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
                             .sensoryFeedback(.selection, trigger: isSelected)
 
                             if idx < metrics.count - 1 {

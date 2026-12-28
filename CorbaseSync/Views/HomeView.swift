@@ -16,7 +16,6 @@ struct HomeView: View {
     @State private var activeDateField: ActiveDateField? = nil
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.corbaseAccent) private var corbaseAccent
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var l10n: L10n { store.l10n }
     private var accentColor: Color { CorbaseTheme.accent(for: corbaseAccent) }
@@ -107,7 +106,7 @@ struct HomeView: View {
         HStack(spacing: 11) {
             CorbaseBrandIcon(assetName: store.activeBrandIconAssetName, size: 32)
             Text(l10n.appTitle)
-                .font(.system(size: 23, weight: .bold))
+                .font(.title2.weight(.bold))
                 .tracking(-0.4)
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .fixedSize(horizontal: true, vertical: false)
@@ -157,7 +156,7 @@ struct HomeView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(accentColor)
+                            .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l10n.savedStatusSubtitle(destination: destination))
                                 .font(.subheadline.weight(.semibold))
@@ -172,6 +171,7 @@ struct HomeView: View {
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textMuted)
+                            .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 66)
@@ -218,6 +218,7 @@ struct HomeView: View {
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textMuted)
+                            .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 66)
@@ -264,6 +265,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
+                                .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 16)
                         .frame(minHeight: 66)
@@ -359,6 +361,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
+                                .accessibilityHidden(true)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -368,7 +371,7 @@ struct HomeView: View {
                     Divider()
                         .overlay(CorbaseTheme.border)
 
-                    // Neutral 2 x 3 period grid with 6pt accent dot on active tile
+                    // Neutral 2 x 3 period grid
                     LazyVGrid(
                         columns: [
                             GridItem(.flexible(), spacing: 10),
@@ -459,6 +462,7 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private var dateRangeCard: some View {
@@ -582,11 +586,11 @@ struct HomeView: View {
                         activeDateField = nil
                     }
                     .fontWeight(.semibold)
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
                 }
             }
         }
-        .presentationDetents([.height(440)])
+        .presentationDetents([.height(440), .large])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)
@@ -660,6 +664,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
+                                .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 16)
                         .frame(minHeight: 56)
@@ -696,6 +701,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
+                                .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -735,6 +741,7 @@ struct HomeView: View {
                                 )
                             )
                             .labelsHidden()
+                            .accessibilityLabel(l10n.gpxLabel)
                             .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
                         }
                         .padding(.horizontal, 16)

@@ -5,7 +5,6 @@ import SwiftUI
 
 struct SettingsView: View {
     @Bindable var store: AppStore
-    let isEmbeddedInSplit: Bool
 
     @Environment(\.openURL) private var openURL
     @Environment(\.requestReview) private var requestReview
@@ -81,6 +80,7 @@ struct SettingsView: View {
                             )
                         )
                         .labelsHidden()
+                        .accessibilityLabel(l10n.autoExportToggleTitle)
                         .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
                     }
                     .padding(.horizontal, 16)
@@ -114,6 +114,7 @@ struct SettingsView: View {
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
+                                .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -158,7 +159,7 @@ struct SettingsView: View {
                     active: store.syncDestinationKind == .manual
                 ) {
                     guard store.syncDestinationKind != .manual else { return }
-                    store.unlinkSyncFolder()
+                    store.selectManualDelivery()
                 }
             }
         }
@@ -207,6 +208,7 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: active)
     }
 
@@ -249,6 +251,7 @@ struct SettingsView: View {
                         )
                     )
                     .labelsHidden()
+                    .accessibilityLabel(l10n.matchAppIconTitle)
                     .tint(CorbaseTheme.toggleTint(for: corbaseAccent))
                 }
                 .padding(.horizontal, 16)
@@ -311,6 +314,7 @@ struct SettingsView: View {
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textMuted)
+                            .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: CorbaseTheme.minTouchTarget)
@@ -360,6 +364,7 @@ struct SettingsView: View {
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textMuted)
+                            .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: CorbaseTheme.minTouchTarget)
@@ -409,6 +414,7 @@ struct SettingsView: View {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(CorbaseTheme.textMuted)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .frame(minHeight: CorbaseTheme.minTouchTarget)
@@ -446,7 +452,7 @@ private struct ShortcutsAutomationSheet: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var l10n: L10n { store.l10n }
-    private var accentColor: Color { CorbaseTheme.accent(for: corbaseAccent) }
+    private var accentTextColor: Color { CorbaseTheme.accentText(for: corbaseAccent) }
 
     var body: some View {
         NavigationStack {
@@ -468,10 +474,10 @@ private struct ShortcutsAutomationSheet: View {
                                 HStack(alignment: .top, spacing: 12) {
                                     Text("\(idx + 1)")
                                         .font(.caption.weight(.bold).monospacedDigit())
-                                        .foregroundStyle(accentColor)
+                                        .foregroundStyle(accentTextColor)
                                         .frame(width: 24, height: 24)
                                         .background(
-                                            accentColor.opacity(colorScheme == .dark ? 0.18 : 0.12),
+                                            CorbaseTheme.accent(for: corbaseAccent).opacity(colorScheme == .dark ? 0.18 : 0.12),
                                             in: Circle()
                                         )
                                     Text(text)
@@ -502,7 +508,7 @@ private struct ShortcutsAutomationSheet: View {
                         dismiss()
                     }
                     .fontWeight(.semibold)
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(accentTextColor)
                 }
             }
         }

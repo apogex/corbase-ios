@@ -10,6 +10,7 @@ enum SyncFolderError: Error, Sendable {
     case missingBookmark
     case accessDenied
     case iCloudUnavailable
+    case invalidFilename
 }
 
 enum SyncFolderManager {
@@ -94,6 +95,15 @@ enum SyncFolderManager {
         filename: String,
         defaults: UserDefaults = .standard
     ) throws -> URL {
+        guard !filename.isEmpty,
+              filename != ".",
+              filename != "..",
+              !filename.contains("/"),
+              !filename.contains("\\"),
+              !filename.utf8.contains(0) else {
+            throw SyncFolderError.invalidFilename
+        }
+
         switch currentKind(defaults: defaults) {
         case .iCloudContainer:
             let docsURL = try resolveICloudDocumentsURL()
@@ -101,30 +111,16 @@ enum SyncFolderManager {
             if !fm.fileExists(atPath: docsURL.path) {
                 try fm.createDirectory(at: docsURL, withIntermediateDirectories: true)
             }
-            let localCopy = fm.temporaryDirectory.appendingPathComponent("corbase-upload-\(UUID().uuidString).zip")
-            defer { try? fm.removeItem(at: localCopy) }
-            try fm.copyItem(at: sourceURL, to: localCopy)
-            applyFileProtection(to: localCopy)
-
             let finalURL = docsURL.appendingPathComponent(filename)
             if fm.fileExists(atPath: finalURL.path) {
-                var delCoordError: NSError?
-                var delError: Error?
-                let delCoordinator = NSFileCoordinator()
-                delCoordinator.coordinate(writingItemAt: finalURL, options: .forDeleting, error: &delCoordError) { coordinatedURL in
-                    do {
-                        if fm.fileExists(atPath: coordinatedURL.path) {
-                            try fm.removeItem(at: coordinatedURL)
-                        }
-                    } catch {
-                        delError = error
-                    }
-                }
-                if let delCoordError { throw delCoordError }
-                if let delError { throw delError }
+                try replaceFileAtomically(at: finalURL, from: sourceURL)
+            } else {
+                let localCopy = fm.temporaryDirectory.appendingPathComponent("corbase-upload-\(UUID().uuidString).zip")
+                defer { try? fm.removeItem(at: localCopy) }
+                try fm.copyItem(at: sourceURL, to: localCopy)
+                applyFileProtection(to: localCopy)
+                try fm.setUbiquitous(true, itemAt: localCopy, destinationURL: finalURL)
             }
-
-            try fm.setUbiquitous(true, itemAt: localCopy, destinationURL: finalURL)
             Task { @MainActor in
                 ICloudSyncNudger.nudge()
             }
@@ -151,38 +147,48 @@ enum SyncFolderManager {
                 folderURL.stopAccessingSecurityScopedResource()
             }
 
-            if isStale {
-                let refreshed = try folderURL.bookmarkData(
-                    options: [],
-                    includingResourceValuesForKeys: nil,
-                    relativeTo: nil
-                )
+            if isStale,
+               let refreshed = try? folderURL.bookmarkData(
+                   options: [],
+                   includingResourceValuesForKeys: nil,
+                   relativeTo: nil
+               ) {
                 defaults.set(refreshed, forKey: bookmarkKey)
             }
 
-            let fm = FileManager.default
             let finalURL = folderURL.appendingPathComponent(filename)
-            var coordError: NSError?
-            var writeError: Error?
-            let coordinator = NSFileCoordinator()
-            coordinator.coordinate(writingItemAt: finalURL, options: .forReplacing, error: &coordError) { coordinatedURL in
-                do {
-                    if fm.fileExists(atPath: coordinatedURL.path) {
-                        try fm.removeItem(at: coordinatedURL)
-                    }
-                    try fm.copyItem(at: sourceURL, to: coordinatedURL)
-                    applyFileProtection(to: coordinatedURL)
-                } catch {
-                    writeError = error
-                }
-            }
-            if let coordError { throw coordError }
-            if let writeError { throw writeError }
+            try replaceFileAtomically(at: finalURL, from: sourceURL)
             return finalURL
 
         case .manual:
             throw SyncFolderError.missingBookmark
         }
+    }
+
+    private static func replaceFileAtomically(at finalURL: URL, from sourceURL: URL) throws {
+        let fm = FileManager.default
+        var coordError: NSError?
+        var writeError: Error?
+        let coordinator = NSFileCoordinator()
+        coordinator.coordinate(writingItemAt: finalURL, options: .forReplacing, error: &coordError) { coordinatedURL in
+            let tempURL = coordinatedURL
+                .deletingLastPathComponent()
+                .appendingPathComponent(".corbase-tmp-\(UUID().uuidString).zip")
+            do {
+                try fm.copyItem(at: sourceURL, to: tempURL)
+                applyFileProtection(to: tempURL)
+                if fm.fileExists(atPath: coordinatedURL.path) {
+                    _ = try fm.replaceItemAt(coordinatedURL, withItemAt: tempURL)
+                } else {
+                    try fm.moveItem(at: tempURL, to: coordinatedURL)
+                }
+            } catch {
+                try? fm.removeItem(at: tempURL)
+                writeError = error
+            }
+        }
+        if let coordError { throw coordError }
+        if let writeError { throw writeError }
     }
 
     private static func resolveICloudDocumentsURL() throws -> URL {
@@ -216,15 +222,25 @@ enum SyncFolderManager {
             return
         }
         let activePath = activeURL?.standardizedFileURL.path
+        let activeParentPath: String? = {
+            guard let activeURL else { return nil }
+            let parent = activeURL.standardizedFileURL.deletingLastPathComponent()
+            return parent.lastPathComponent.hasPrefix("corbase-out-") ? parent.path : nil
+        }()
         for item in items {
             let name = item.lastPathComponent
             let isZip = name.hasPrefix("corbase-") && name.hasSuffix(".zip")
             let isStage = name.hasPrefix("corbase-stage-")
-            guard isZip || isStage else { continue }
-            if let activePath, item.standardizedFileURL.path == activePath {
+            let isOutDir = name.hasPrefix("corbase-out-")
+            guard isZip || isStage || isOutDir else { continue }
+            let itemPath = item.standardizedFileURL.path
+            if let activePath, itemPath == activePath {
                 continue
             }
-            var latestMTime = (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if let activeParentPath, itemPath == activeParentPath {
+                continue
+            }
+            var latestMTime = (try? fm.attributesOfItem(atPath: item.path))?[.modificationDate] as? Date
             if isStage {
                 let markerURL = item.appendingPathComponent(activeStageMarkerFilename)
                 if let markerAttrs = try? fm.attributesOfItem(atPath: markerURL.path),
@@ -284,9 +300,12 @@ private enum ICloudSyncNudger {
     private static var activeQuery: NSMetadataQuery?
     private static var observer: NSObjectProtocol?
     private static var timeoutTask: Task<Void, Never>?
+    private static var generation: UInt64 = 0
 
     static func nudge() {
         stop()
+        generation &+= 1
+        let token = generation
 
         let query = NSMetadataQuery()
         query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
@@ -298,7 +317,7 @@ private enum ICloudSyncNudger {
             queue: .main
         ) { _ in
             Task { @MainActor in
-                Self.stop()
+                Self.stopIfCurrent(token)
             }
         }
 
@@ -306,9 +325,14 @@ private enum ICloudSyncNudger {
         query.start()
 
         timeoutTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-            Self.stop()
+            try? await Task.sleep(for: .seconds(5))
+            Self.stopIfCurrent(token)
         }
+    }
+
+    private static func stopIfCurrent(_ token: UInt64) {
+        guard token == generation else { return }
+        stop()
     }
 
     static func stop() {

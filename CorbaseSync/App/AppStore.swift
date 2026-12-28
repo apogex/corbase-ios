@@ -93,6 +93,7 @@ final class AppStore {
     private var doneResetTask: Task<Void, Never>?
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     private var activeExportTask: Task<Void, Never>?
+    private var activeExportRunID: UUID?
 
     var l10n: L10n {
         L10n.resolve(preference: languagePreference)
@@ -268,7 +269,7 @@ final class AppStore {
         guard earliestHealthDate == nil, !isLoadingEarliestDate else { return }
         isLoadingEarliestDate = true
         defer { isLoadingEarliestDate = false }
-        let found = await exporter.findEarliestSampleDate(selectedMetricIDs: selectedMetricIDs)
+        let found = await exporter.findEarliestSampleDate()
         earliestHealthDate = found
     }
 
@@ -423,17 +424,16 @@ final class AppStore {
         syncFolderDisplayName = nil
     }
 
-    func unlinkSyncFolder() {
-        selectManualDelivery()
-    }
-
     func handleSceneBecameActive() {
         guard hasCompletedOnboarding else { return }
         guard !didAttemptAutoExportThisActivation else { return }
         didAttemptAutoExportThisActivation = true
 
         exportHistory = Self.loadHistory(defaults: defaults)
-        lastSuccessfulExportAt = defaults.object(forKey: Self.lastExportKey) as? Date
+        let savedLastExport = defaults.object(forKey: Self.lastExportKey) as? Date
+        if savedLastExport != lastSuccessfulExportAt {
+            lastSuccessfulExportAt = savedLastExport
+        }
 
         if case .running = phase {
             // Keep active staging files untouched
@@ -482,6 +482,8 @@ final class AppStore {
         doneResetTask = nil
         cleanupPendingFile()
         pendingResult = nil
+        let runID = UUID()
+        activeExportRunID = runID
         phase = .running(stepIndex: 0, progress: 0.02)
 
         UIApplication.shared.isIdleTimerDisabled = true
@@ -490,6 +492,9 @@ final class AppStore {
             UIApplication.shared.isIdleTimerDisabled = false
             endExportBackgroundTask()
             activeExportTask = nil
+            if activeExportRunID == runID {
+                activeExportRunID = nil
+            }
         }
 
         let task = Task { @MainActor [weak self] in
@@ -510,7 +515,7 @@ final class AppStore {
             self.phase = .running(stepIndex: 0, progress: 0.05)
 
             do {
-                let shortVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+                let shortVersion = self.appVersionString
                 let result = try await self.exporter.export(
                     start: window.start,
                     end: window.end,
@@ -520,7 +525,8 @@ final class AppStore {
                     appVersion: shortVersion
                 ) { [weak self] step, pct in
                     Task { @MainActor [weak self] in
-                        self?.phase = .running(stepIndex: step, progress: pct)
+                        guard let self, self.activeExportRunID == runID, case .running = self.phase else { return }
+                        self.phase = .running(stepIndex: step, progress: pct)
                     }
                 }
 
@@ -571,7 +577,11 @@ final class AppStore {
             }
         }
         activeExportTask = task
-        await task.value
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     private func beginExportBackgroundTask() {
@@ -620,6 +630,7 @@ final class AppStore {
             scheduleDoneReset()
             showToast(l10n.toastSaved)
         case .failure(SyncFolderError.iCloudUnavailable):
+            phase = .failed(l10n.toastICloudUnavailable)
             recordFailedExport(
                 message: l10n.toastICloudUnavailable,
                 destination: syncFolderDisplayName ?? "iCloud Drive",
@@ -628,6 +639,7 @@ final class AppStore {
             )
             showToast(l10n.toastICloudUnavailable, isError: true)
         case .failure(SyncFolderError.missingBookmark):
+            phase = .failed(l10n.toastFolderMissing)
             recordFailedExport(
                 message: l10n.toastFolderMissing,
                 destination: syncFolderDisplayName ?? l10n.statusDestManual,
@@ -636,6 +648,7 @@ final class AppStore {
             )
             showToast(l10n.toastFolderMissing, isError: true)
         case .failure(SyncFolderError.accessDenied):
+            phase = .failed(l10n.toastFolderAccessLost)
             recordFailedExport(
                 message: l10n.toastFolderAccessLost,
                 destination: syncFolderDisplayName ?? l10n.statusDestManual,
@@ -644,6 +657,7 @@ final class AppStore {
             )
             showToast(l10n.toastFolderAccessLost, isError: true)
         case let .failure(error):
+            phase = .failed(error.localizedDescription)
             recordFailedExport(
                 message: error.localizedDescription,
                 destination: syncFolderDisplayName ?? l10n.statusDestManual,
@@ -657,6 +671,8 @@ final class AppStore {
     func completeShare(completed: Bool, activityName: String?) {
         showShareSheet = false
         guard completed, let result = pendingResult else {
+            cleanupPendingFile()
+            pendingResult = nil
             if case .done = phase {
                 doneResetTask?.cancel()
                 doneResetTask = nil
@@ -754,7 +770,15 @@ final class AppStore {
 
     private func cleanupPendingFile() {
         guard let url = pendingResult?.archive.fileURL else { return }
-        try? FileManager.default.removeItem(at: url)
+        let fm = FileManager.default
+        let tempRoot = fm.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
+        let parent = url.resolvingSymlinksInPath().standardizedFileURL.deletingLastPathComponent()
+        if parent.lastPathComponent.hasPrefix("corbase-out-"),
+           parent.deletingLastPathComponent().path == tempRoot {
+            try? fm.removeItem(at: parent)
+        } else {
+            try? fm.removeItem(at: url)
+        }
     }
 
     func showToast(_ message: String, isError: Bool = false) {
@@ -763,8 +787,9 @@ final class AppStore {
         toastMessage = message
         toastTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(2.8))
-            guard !Task.isCancelled else { return }
-            self?.toastMessage = nil
+            guard !Task.isCancelled, let self else { return }
+            self.toastMessage = nil
+            self.toastTask = nil
         }
     }
 

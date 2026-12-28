@@ -16,23 +16,24 @@ public enum ISO8601OffsetFormatter {
         let offsetHours = absOffset / 3600
         let offsetMinutes = (absOffset % 3600) / 60
 
-        var buf = [UInt8](repeating: 0, count: 25)
-        writeDigits4(localTM.year, to: &buf, at: 0)
-        buf[4] = 0x2D // '-'
-        writeDigits2(localTM.month, to: &buf, at: 5)
-        buf[7] = 0x2D // '-'
-        writeDigits2(localTM.day, to: &buf, at: 8)
-        buf[10] = 0x54 // 'T'
-        writeDigits2(localTM.hour, to: &buf, at: 11)
-        buf[13] = 0x3A // ':'
-        writeDigits2(localTM.minute, to: &buf, at: 14)
-        buf[16] = 0x3A // ':'
-        writeDigits2(localTM.second, to: &buf, at: 17)
-        buf[19] = offsetSeconds >= 0 ? 0x2B : 0x2D // '+' / '-'
-        writeDigits2(offsetHours, to: &buf, at: 20)
-        buf[22] = 0x3A // ':'
-        writeDigits2(offsetMinutes, to: &buf, at: 23)
-        return String(decoding: buf, as: UTF8.self)
+        return String(unsafeUninitializedCapacity: 25) { buf in
+            writeDigits4(localTM.year, to: buf, at: 0)
+            buf[4] = 0x2D // '-'
+            writeDigits2(localTM.month, to: buf, at: 5)
+            buf[7] = 0x2D // '-'
+            writeDigits2(localTM.day, to: buf, at: 8)
+            buf[10] = 0x54 // 'T'
+            writeDigits2(localTM.hour, to: buf, at: 11)
+            buf[13] = 0x3A // ':'
+            writeDigits2(localTM.minute, to: buf, at: 14)
+            buf[16] = 0x3A // ':'
+            writeDigits2(localTM.second, to: buf, at: 17)
+            buf[19] = offsetSeconds >= 0 ? 0x2B : 0x2D // '+' / '-'
+            writeDigits2(offsetHours, to: buf, at: 20)
+            buf[22] = 0x3A // ':'
+            writeDigits2(offsetMinutes, to: buf, at: 23)
+            return 25
+        }
     }
 
     /// Formats a local calendar day as `YYYY-MM-DD`.
@@ -40,13 +41,14 @@ public enum ISO8601OffsetFormatter {
         let offsetSeconds = timeZone.secondsFromGMT(for: date)
         let localTM = decomposedLocalTime(for: date, offsetSeconds: offsetSeconds)
 
-        var buf = [UInt8](repeating: 0, count: 10)
-        writeDigits4(localTM.year, to: &buf, at: 0)
-        buf[4] = 0x2D // '-'
-        writeDigits2(localTM.month, to: &buf, at: 5)
-        buf[7] = 0x2D // '-'
-        writeDigits2(localTM.day, to: &buf, at: 8)
-        return String(decoding: buf, as: UTF8.self)
+        return String(unsafeUninitializedCapacity: 10) { buf in
+            writeDigits4(localTM.year, to: buf, at: 0)
+            buf[4] = 0x2D // '-'
+            writeDigits2(localTM.month, to: buf, at: 5)
+            buf[7] = 0x2D // '-'
+            writeDigits2(localTM.day, to: buf, at: 8)
+            return 10
+        }
     }
 
     /// Formats the standard archive filename `corbase-YYYYMMDD-HHMMSS.zip` in local time.
@@ -97,14 +99,14 @@ public enum ISO8601OffsetFormatter {
     }
 
     @inline(__always)
-    private static func writeDigits2(_ value: Int, to buf: inout [UInt8], at index: Int) {
+    private static func writeDigits2(_ value: Int, to buf: UnsafeMutableBufferPointer<UInt8>, at index: Int) {
         let v = max(0, min(99, value))
         buf[index] = UInt8(48 + v / 10)
         buf[index + 1] = UInt8(48 + v % 10)
     }
 
     @inline(__always)
-    private static func writeDigits4(_ value: Int, to buf: inout [UInt8], at index: Int) {
+    private static func writeDigits4(_ value: Int, to buf: UnsafeMutableBufferPointer<UInt8>, at index: Int) {
         let v = max(0, min(9999, value))
         buf[index] = UInt8(48 + (v / 1000) % 10)
         buf[index + 1] = UInt8(48 + (v / 100) % 10)

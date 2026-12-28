@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Security fixes are prioritized for the latest release on the `main` branch (`1.0.x`).
+Security fixes are prioritized for the latest release on the `main` branch (`1.1.x`).
 
 | Version | Supported |
 | :--- | :---: |
-| `1.0.x` | Yes |
-| `< 1.0.0` | No |
+| `1.1.x` | Yes |
+| `< 1.1.0` | No |
 
 ## Reporting a Vulnerability
 

@@ -58,7 +58,7 @@ struct DestinationPickerSheet: View {
                             isSelected: store.syncDestinationKind == .manual
                         ) {
                             if store.syncDestinationKind != .manual {
-                                store.unlinkSyncFolder()
+                                store.selectManualDelivery()
                             }
                             dismiss()
                         }
@@ -77,7 +77,7 @@ struct DestinationPickerSheet: View {
                         dismiss()
                     }
                     .fontWeight(.semibold)
-                    .foregroundStyle(CorbaseTheme.accent(for: corbaseAccent))
+                    .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
                 }
             }
         }
@@ -137,6 +137,7 @@ struct DestinationPickerSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: isSelected)
     }
 }

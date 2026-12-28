@@ -13,7 +13,6 @@ struct ExportRunResult: Equatable, Sendable {
     let archive: BuiltArchive
     let rangeStart: Date
     let rangeEnd: Date
-    let daysCount: Int
 }
 
 final class HealthKitExporter: @unchecked Sendable {
@@ -34,10 +33,6 @@ final class HealthKitExporter: @unchecked Sendable {
     ]
 
     private let healthStore = HKHealthStore()
-
-    var isHealthDataAvailable: Bool {
-        HKHealthStore.isHealthDataAvailable()
-    }
 
     func authorizationRequestStatus(
         for selectedMetricIDs: Set<String>,
@@ -62,7 +57,7 @@ final class HealthKitExporter: @unchecked Sendable {
         try await healthStore.requestAuthorization(toShare: [], read: readTypes)
     }
 
-    func findEarliestSampleDate(selectedMetricIDs: Set<String>) async -> Date? {
+    func findEarliestSampleDate() async -> Date? {
         guard HKHealthStore.isHealthDataAvailable() else { return nil }
         var sampleTypes: [SampleTypeBox] = []
         if let step = HKQuantityType.quantityType(forIdentifier: .stepCount) {
@@ -226,6 +221,7 @@ final class HealthKitExporter: @unchecked Sendable {
                     options: isSleepMultiChunk ? .strictStartDate : []
                 )
                 try await forEachAnchoredPage(type: sleepType, predicate: predicate) { samples in
+                    sleepMetaCache.reset()
                     var block = ""
                     block.reserveCapacity(min(samples.count * 80, 128 * 1024))
                     for case let sample as HKCategorySample in samples {
@@ -261,7 +257,7 @@ final class HealthKitExporter: @unchecked Sendable {
         // Phase 2: Workouts + GPX routes (streamed to disk per workout) + Activity Rings
         progress(2, 0.72)
         var workoutRecords: [WorkoutExportRecord] = []
-        var seenWorkoutIDs = Set<String>()
+        var seenWorkoutIDs = Set<UUID>()
         var workoutMetaCache = SampleMetadataCache(deviceTZ: deviceTZ)
         let routesDir = stageDir.appendingPathComponent("routes")
         var didCreateRoutesDir = false
@@ -285,11 +281,11 @@ final class HealthKitExporter: @unchecked Sendable {
                     try Task.checkCancellation()
                     let page = try await queryAnchoredPage(type: workoutType, predicate: predicate, anchor: anchor)
                     pageCount += 1
+                    workoutMetaCache.reset()
                     var workoutsToProcess: [WorkoutBox] = []
                     workoutsToProcess.reserveCapacity(page.samples.count)
                     for case let workout as HKWorkout in page.samples {
-                        let uuid = workout.uuid.uuidString
-                        guard seenWorkoutIDs.insert(uuid).inserted else { continue }
+                        guard seenWorkoutIDs.insert(workout.uuid).inserted else { continue }
                         workoutsToProcess.append(WorkoutBox(workout: workout))
                     }
                     for boxed in workoutsToProcess {
@@ -303,6 +299,10 @@ final class HealthKitExporter: @unchecked Sendable {
                             if !pts.isEmpty {
                                 if !didCreateRoutesDir {
                                     try fm.createDirectory(at: routesDir, withIntermediateDirectories: true)
+                                    try? fm.setAttributes(
+                                        [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                        ofItemAtPath: routesDir.path
+                                    )
                                     didCreateRoutesDir = true
                                 }
                                 let filename = "workout_\(uuid).gpx"
@@ -311,8 +311,17 @@ final class HealthKitExporter: @unchecked Sendable {
                                 try autoreleasepool {
                                     let writer = try BufferedFileWriter(url: gpxURL)
                                     try writer.append(GPXWriter.header(name: relPath))
+                                    var block = ""
+                                    block.reserveCapacity(64 * 1024)
                                     for pt in pts {
-                                        try writer.append(GPXWriter.formatPoint(pt, timeZone: tz))
+                                        block.append(GPXWriter.formatPoint(pt, timeZone: tz))
+                                        if block.utf8.count >= 64 * 1024 {
+                                            try writer.append(block)
+                                            block.removeAll(keepingCapacity: true)
+                                        }
+                                    }
+                                    if !block.isEmpty {
+                                        try writer.append(block)
                                     }
                                     try writer.append(GPXWriter.footer)
                                     try writer.finish()
@@ -383,14 +392,12 @@ final class HealthKitExporter: @unchecked Sendable {
             routeFileURLs: routeFileURLs
         )
         let archive = try CorbaseArchiveBuilder.buildArchive(streamed: streamed)
-        let daysCount = DateRangeValidator.inclusiveDays(from: start, to: end)
         progress(3, 1.0)
 
         return ExportRunResult(
             archive: archive,
             rangeStart: start,
-            rangeEnd: end,
-            daysCount: daysCount
+            rangeEnd: end
         )
     }
 
@@ -425,6 +432,7 @@ final class HealthKitExporter: @unchecked Sendable {
                     options: useStrictStart ? .strictStartDate : []
                 )
                 try await forEachAnchoredPage(type: spec.type, predicate: predicate) { samples in
+                    metaCache.reset()
                     var block = ""
                     block.reserveCapacity(min(samples.count * 100, 128 * 1024))
                     for case let sample as HKQuantitySample in samples {
@@ -468,6 +476,7 @@ final class HealthKitExporter: @unchecked Sendable {
                 options: isMultiChunk ? .strictStartDate : []
             )
             try await forEachAnchoredPage(type: cType, predicate: predicate) { samples in
+                metaCache.reset()
                 var block = ""
                 block.reserveCapacity(min(samples.count * 100, 128 * 1024))
                 for case let sample as HKCategorySample in samples {
@@ -524,27 +533,32 @@ final class HealthKitExporter: @unchecked Sendable {
         routeFile: String?
     ) -> WorkoutExportRecord {
         let countMin = HKUnit.count().unitDivided(by: .minute())
-        let hrStats = HKQuantityType.quantityType(forIdentifier: .heartRate).flatMap {
-            workout.statistics(for: $0)
+        let allStats = workout.allStatistics
+        var statsByID: [String: HKStatistics] = [:]
+        statsByID.reserveCapacity(allStats.count)
+        for (qType, stats) in allStats {
+            statsByID[qType.identifier] = stats
         }
+
+        let hrStats = statsByID[HKQuantityTypeIdentifier.heartRate.rawValue]
         let hrAvg = hrStats?.averageQuantity()?.doubleValue(for: countMin)
         let hrMax = hrStats?.maximumQuantity()?.doubleValue(for: countMin)
 
-        let energyKcal = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)
-            .flatMap { workout.statistics(for: $0)?.sumQuantity()?.doubleValue(for: .kilocalorie()) }
+        let energyKcal = statsByID[HKQuantityTypeIdentifier.activeEnergyBurned.rawValue]?
+            .sumQuantity()?.doubleValue(for: .kilocalorie())
             ?? workout.totalEnergyBurned?.doubleValue(for: .kilocalorie())
 
         let distanceKm = workout.totalDistance?.doubleValue(for: .meterUnit(with: .kilo))
-            ?? HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning)
-                .flatMap { workout.statistics(for: $0)?.sumQuantity()?.doubleValue(for: .meterUnit(with: .kilo)) }
+            ?? statsByID[HKQuantityTypeIdentifier.distanceWalkingRunning.rawValue]?
+                .sumQuantity()?.doubleValue(for: .meterUnit(with: .kilo))
 
-        let powerAvg = HKQuantityType.quantityType(forIdentifier: .runningPower)
-            .flatMap { workout.statistics(for: $0)?.averageQuantity()?.doubleValue(for: .watt()) }
-            ?? HKQuantityType.quantityType(forIdentifier: .cyclingPower)
-                .flatMap { workout.statistics(for: $0)?.averageQuantity()?.doubleValue(for: .watt()) }
+        let powerAvg = statsByID[HKQuantityTypeIdentifier.runningPower.rawValue]?
+            .averageQuantity()?.doubleValue(for: .watt())
+            ?? statsByID[HKQuantityTypeIdentifier.cyclingPower.rawValue]?
+                .averageQuantity()?.doubleValue(for: .watt())
 
-        let cadenceAvg = HKQuantityType.quantityType(forIdentifier: .cyclingCadence)
-            .flatMap { workout.statistics(for: $0)?.averageQuantity()?.doubleValue(for: countMin) }
+        let cadenceAvg = statsByID[HKQuantityTypeIdentifier.cyclingCadence.rawValue]?
+            .averageQuantity()?.doubleValue(for: countMin)
 
         let metadata = workout.metadata
         let indoor = (metadata?[HKMetadataKeyIndoorWorkout] as? NSNumber)?.boolValue
@@ -556,8 +570,8 @@ final class HealthKitExporter: @unchecked Sendable {
 
         var effortScore: Double?
         if #available(iOS 18.0, *) {
-            effortScore = HKQuantityType.quantityType(forIdentifier: .workoutEffortScore)
-                .flatMap { workout.statistics(for: $0)?.averageQuantity()?.doubleValue(for: .appleEffortScore()) }
+            effortScore = statsByID[HKQuantityTypeIdentifier.workoutEffortScore.rawValue]?
+                .averageQuantity()?.doubleValue(for: .appleEffortScore())
         }
 
         let events = (workout.workoutEvents ?? []).map { event in
@@ -569,7 +583,7 @@ final class HealthKitExporter: @unchecked Sendable {
         }
 
         var extraStats: [String: [String: String]] = [:]
-        for (qType, stats) in workout.allStatistics {
+        for (qType, stats) in allStats {
             var entry: [String: String] = [:]
             if let spec = HealthKitCatalog.quantityType(for: qType.identifier) {
                 if let avg = stats.averageQuantity()?.doubleValue(for: spec.unit) {
@@ -753,35 +767,36 @@ final class HealthKitExporter: @unchecked Sendable {
             }
         }
 
-        var points: [GPXTrackPoint] = []
+        let collector = RoutePointCollector()
         for route in routeBox.routes {
             try Task.checkCancellation()
-            let chunk: [GPXTrackPoint] = try await executeCancellable { complete in
-                let collector = RoutePointCollector()
-                return HKWorkoutRouteQuery(route: route) { _, locations, done, error in
+            try await executeCancellable { (complete: @escaping @Sendable (Result<Void, Error>) -> Void) in
+                HKWorkoutRouteQuery(route: route) { _, locations, done, error in
                     if let error {
                         complete(.failure(Self.mapError(error)))
                         return
                     }
                     if let locations {
-                        let mapped = locations.map { loc in
-                            GPXTrackPoint(
-                                latitude: loc.coordinate.latitude,
-                                longitude: loc.coordinate.longitude,
-                                elevation: loc.verticalAccuracy >= 0 ? loc.altitude : nil,
-                                timestamp: loc.timestamp
-                            )
-                        }
-                        collector.append(mapped)
+                        collector.append(locations: locations)
                     }
                     if done {
-                        complete(.success(collector.snapshot()))
+                        complete(.success(()))
                     }
                 }
             }
-            points.append(contentsOf: chunk)
         }
-        return points.sorted { $0.timestamp < $1.timestamp }
+        var points = collector.takeAll()
+        if points.count > 1 {
+            var needsSort = false
+            for idx in 1..<points.count where points[idx].timestamp < points[idx - 1].timestamp {
+                needsSort = true
+                break
+            }
+            if needsSort {
+                points.sort { $0.timestamp < $1.timestamp }
+            }
+        }
+        return points
     }
 
     private func queryActivitySummaries(
@@ -875,6 +890,11 @@ private struct SampleMetadataCache {
 
     init(deviceTZ: TimeZone) {
         self.deviceTZ = deviceTZ
+    }
+
+    mutating func reset() {
+        sourceNameCache.removeAll(keepingCapacity: true)
+        deviceCache.removeAll(keepingCapacity: true)
     }
 
     mutating func timeZone(from metadata: [String: Any]?) -> TimeZone {
@@ -984,16 +1004,29 @@ private final class RoutePointCollector: @unchecked Sendable {
     private let lock = NSLock()
     private var points: [GPXTrackPoint] = []
 
-    func append(_ newPoints: [GPXTrackPoint]) {
+    func append(locations: [CLLocation]) {
+        guard !locations.isEmpty else { return }
         lock.lock()
-        points.append(contentsOf: newPoints)
+        points.reserveCapacity(points.count + locations.count)
+        for loc in locations {
+            points.append(
+                GPXTrackPoint(
+                    latitude: loc.coordinate.latitude,
+                    longitude: loc.coordinate.longitude,
+                    elevation: loc.verticalAccuracy >= 0 ? loc.altitude : nil,
+                    timestamp: loc.timestamp
+                )
+            )
+        }
         lock.unlock()
     }
 
-    func snapshot() -> [GPXTrackPoint] {
+    func takeAll() -> [GPXTrackPoint] {
         lock.lock()
         defer { lock.unlock() }
-        return points
+        let result = points
+        points = []
+        return result
     }
 }
 
@@ -1005,7 +1038,11 @@ private final class BufferedFileWriter: @unchecked Sendable {
     private var isClosed = false
 
     init(url: URL) throws {
-        FileManager.default.createFile(atPath: url.path, contents: nil)
+        FileManager.default.createFile(
+            atPath: url.path,
+            contents: nil,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        )
         self.fileHandle = try FileHandle(forWritingTo: url)
         self.buffer.reserveCapacity(Self.flushThreshold)
     }
@@ -1017,18 +1054,26 @@ private final class BufferedFileWriter: @unchecked Sendable {
     }
 
     func append(_ string: String) throws {
+        guard !string.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
+        if buffer.isEmpty && string.utf8.count >= Self.flushThreshold {
+            var copy = string
+            try copy.withUTF8 { raw in
+                guard let base = raw.baseAddress else { return }
+                let data = Data(
+                    bytesNoCopy: UnsafeMutableRawPointer(mutating: base),
+                    count: raw.count,
+                    deallocator: .none
+                )
+                try fileHandle.write(contentsOf: data)
+            }
+            return
+        }
         buffer.append(contentsOf: string.utf8)
         if buffer.count >= Self.flushThreshold {
             try flushLocked()
         }
-    }
-
-    func flush() throws {
-        lock.lock()
-        defer { lock.unlock() }
-        try flushLocked()
     }
 
     func finish() throws {

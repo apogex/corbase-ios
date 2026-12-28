@@ -21,7 +21,6 @@ struct OnboardingView: View {
     @State private var isBusy = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.corbaseAccent) private var corbaseAccent
 
     private var l10n: L10n { store.l10n }
@@ -65,7 +64,6 @@ struct OnboardingView: View {
             .navigationDestination(isPresented: $showManualMetrics) {
                 MetricsPickerView(
                     store: store,
-                    isEmbeddedInSplit: false,
                     isOnboarding: true,
                     onOnboardingComplete: {
                         advanceToStep(1)
@@ -126,6 +124,8 @@ struct OnboardingView: View {
                 }
             }
             .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85), value: step)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(l10n.onboardingStepLabel(step: step + 1, total: 3))
         }
         .padding(.horizontal, 20)
         .frame(height: 44)

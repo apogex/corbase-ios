@@ -104,20 +104,14 @@ final class CorbaseSyncAppTests: XCTestCase {
         let en = L10n.resolve(preference: .en)
         let ru = L10n.resolve(preference: .ru)
         let candidates = [
-            en.shortcutTipTitle,
-            en.shortcutTipBody,
             en.shortcutsTitle,
             en.shortcutsRowSub,
             en.shortcutsSheetTitle,
             en.shortcutsSheetDesc,
-            en.shortcutsOpen,
-            ru.shortcutTipTitle,
-            ru.shortcutTipBody,
             ru.shortcutsTitle,
             ru.shortcutsRowSub,
             ru.shortcutsSheetTitle,
             ru.shortcutsSheetDesc,
-            ru.shortcutsOpen,
         ] + en.shortcutsStepList + ru.shortcutsStepList
 
         for text in candidates {
@@ -179,8 +173,109 @@ final class CorbaseSyncAppTests: XCTestCase {
         XCTAssertEqual(SyncFolderManager.makeDisplayName(for: cloudDocsURL), "iCloud Drive · Corbase / Sync Data")
 
         let ru = L10n.resolve(preference: .ru)
-        for text in [ru.toastSaved, ru.autoEnabledSubFolder, ru.sheetSave, ru.toastFolderAccessLost] {
+        for text in [ru.toastSaved, ru.autoEnabledSubFolder, ru.toastFolderAccessLost] {
             XCTAssertFalse(text.lowercased().contains("синка"), "Found awkward slang 'синка' in: \(text)")
         }
+    }
+
+    @MainActor
+    func testSavePendingToSyncFolderFailureResetsPhaseToFailed() async throws {
+        let standard = UserDefaults.standard
+        let keys = ["syncDestinationKind", "syncFolderBookmarkData", "syncFolderDisplayName"]
+        let savedValues = keys.map { standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, savedValues) {
+                if let value {
+                    standard.set(value, forKey: key)
+                } else {
+                    standard.removeObject(forKey: key)
+                }
+            }
+        }
+        SyncFolderManager.setManual(defaults: standard)
+
+        let suiteName = "CorbaseSyncAppTests.saveFail.\(UUID().uuidString)"
+        let suite = UserDefaults(suiteName: suiteName)!
+        defer { suite.removePersistentDomain(forName: suiteName) }
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("corbase-out-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let archiveURL = tempDir.appendingPathComponent("test-export.zip")
+        try Data("zip".utf8).write(to: archiveURL)
+
+        let now = Date()
+        let manifest = ExportManifest(
+            appVersion: "1.1.0",
+            exportedAt: "2026-12-28T10:00:00Z",
+            rangeStart: "2026-12-27T10:00:00Z",
+            rangeEnd: "2026-12-28T10:00:00Z",
+            deviceTZ: "UTC",
+            counts: ExportCounts(samples: 10, sleep: 1, workouts: 0, activitySummaries: 1, routes: 0)
+        )
+        let result = ExportRunResult(
+            archive: BuiltArchive(fileURL: archiveURL, filename: "test-export.zip", sizeBytes: 3, manifest: manifest),
+            rangeStart: now.addingTimeInterval(-3600),
+            rangeEnd: now
+        )
+
+        let store = AppStore(defaults: suite, iconApplier: { _ in })
+        store.pendingResult = result
+        store.phase = .running(stepIndex: 3, progress: 0.95)
+        XCTAssertFalse(store.canExport)
+
+        await store.savePendingToSyncFolder()
+
+        if case .failed = store.phase {
+            // Expected: failure transitions out of .running
+        } else {
+            XCTFail("Expected phase to be .failed, got \(store.phase)")
+        }
+        XCTAssertTrue(store.canExport)
+    }
+
+    @MainActor
+    func testCompleteShareDismissedCleansUpPendingDirAndResetsPhase() throws {
+        let suiteName = "CorbaseSyncAppTests.shareDismiss.\(UUID().uuidString)"
+        let suite = UserDefaults(suiteName: suiteName)!
+        defer { suite.removePersistentDomain(forName: suiteName) }
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("corbase-out-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let archiveURL = tempDir.appendingPathComponent("test-share.zip")
+        try Data("zip".utf8).write(to: archiveURL)
+
+        let now = Date()
+        let manifest = ExportManifest(
+            appVersion: "1.1.0",
+            exportedAt: "2026-12-28T10:00:00Z",
+            rangeStart: "2026-12-27T10:00:00Z",
+            rangeEnd: "2026-12-28T10:00:00Z",
+            deviceTZ: "UTC",
+            counts: ExportCounts(samples: 5, sleep: 0, workouts: 0, activitySummaries: 0, routes: 0)
+        )
+        let result = ExportRunResult(
+            archive: BuiltArchive(fileURL: archiveURL, filename: "test-share.zip", sizeBytes: 3, manifest: manifest),
+            rangeStart: now.addingTimeInterval(-3600),
+            rangeEnd: now
+        )
+
+        let store = AppStore(defaults: suite, iconApplier: { _ in })
+        store.pendingResult = result
+        store.showShareSheet = true
+        store.phase = .done(samples: 5, workouts: 0, sizeBytes: 3, destination: "Share Menu", fileURL: archiveURL)
+
+        store.completeShare(completed: false, activityName: nil)
+
+        XCTAssertFalse(store.showShareSheet)
+        XCTAssertNil(store.pendingResult)
+        XCTAssertEqual(store.phase, .idle)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archiveURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: tempDir.path))
     }
 }

@@ -1,5 +1,10 @@
 import Foundation
 import zlib
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 public enum ZipWriterError: Error, Equatable, Sendable {
     case compressionFailed(Int32)
@@ -64,6 +69,10 @@ public final class ZipArchiveWriter {
         let offset = UInt32(archiveData.count)
         let uncompressedSize = UInt32(data.count)
         let compressedSize = UInt32(payload.count)
+        let localHeaderSize = 30 + nameData.count
+        guard UInt64(archiveData.count) + UInt64(localHeaderSize) + UInt64(payload.count) <= UInt64(UInt32.max) else {
+            throw ZipWriterError.archiveTooLarge
+        }
 
         // Local file header
         archiveData.appendLE(UInt32(0x04034B50))
@@ -96,6 +105,9 @@ public final class ZipArchiveWriter {
 
     public func buildData() throws -> Data {
         var result = archiveData
+        guard result.count <= Int(UInt32.max) else {
+            throw ZipWriterError.archiveTooLarge
+        }
         let centralDirOffset = UInt32(result.count)
         var centralDirSize: UInt32 = 0
 
@@ -120,6 +132,10 @@ public final class ZipArchiveWriter {
             header.appendLE(entry.localHeaderOffset)
             header.append(entry.nameData)
 
+            guard UInt64(centralDirSize) + UInt64(header.count) <= UInt64(UInt32.max),
+                  UInt64(result.count) + UInt64(header.count) <= UInt64(UInt32.max) else {
+                throw ZipWriterError.archiveTooLarge
+            }
             result.append(header)
             centralDirSize += UInt32(header.count)
         }
@@ -209,7 +225,8 @@ public final class ZipArchiveWriter {
         let normalized = path.replacingOccurrences(of: "\\", with: "/")
         guard !normalized.isEmpty,
               !normalized.hasPrefix("/"),
-              !normalized.utf8.contains(0) else {
+              !normalized.utf8.contains(0),
+              normalized.utf8.count <= Int(UInt16.max) else {
             throw ZipWriterError.invalidEntryPath
         }
         let segments = normalized.split(separator: "/", omittingEmptySubsequences: false)
@@ -220,15 +237,15 @@ public final class ZipArchiveWriter {
     }
 
     fileprivate static func dosTimestamp(from date: Date) -> (UInt16, UInt16) {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        let comps = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-        let year = max(1980, min(2107, comps.year ?? 1980)) - 1980
-        let month = max(1, min(12, comps.month ?? 1))
-        let day = max(1, min(31, comps.day ?? 1))
-        let hour = max(0, min(23, comps.hour ?? 0))
-        let minute = max(0, min(59, comps.minute ?? 0))
-        let second = max(0, min(59, comps.second ?? 0)) / 2
+        var epoch = time_t(floor(date.timeIntervalSince1970))
+        var result = tm()
+        gmtime_r(&epoch, &result)
+        let year = max(1980, min(2107, Int(result.tm_year) + 1900)) - 1980
+        let month = max(1, min(12, Int(result.tm_mon) + 1))
+        let day = max(1, min(31, Int(result.tm_mday)))
+        let hour = max(0, min(23, Int(result.tm_hour)))
+        let minute = max(0, min(59, Int(result.tm_min)))
+        let second = max(0, min(59, Int(result.tm_sec))) / 2
 
         let dosTime = UInt16((hour << 11) | (minute << 5) | second)
         let dosDate = UInt16((year << 9) | (month << 5) | day)
@@ -258,7 +275,16 @@ public final class StreamingZipArchiveWriter {
     private var entries: [EntryMeta] = []
 
     public init(outputURL: URL) throws {
-        FileManager.default.createFile(atPath: outputURL.path, contents: nil)
+        let fm = FileManager.default
+        #if os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+        fm.createFile(
+            atPath: outputURL.path,
+            contents: nil,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        )
+        #else
+        fm.createFile(atPath: outputURL.path, contents: nil)
+        #endif
         self.fileHandle = try FileHandle(forWritingTo: outputURL)
     }
 
@@ -344,10 +370,14 @@ public final class StreamingZipArchiveWriter {
         guard entries.count < Int(UInt16.max) else {
             throw ZipWriterError.archiveTooLarge
         }
+        let normalizedPath = try ZipArchiveWriter.sanitizeEntryPath(path)
         let attrs = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        guard (attrs[.type] as? FileAttributeType) == .typeRegular else {
+            throw ZipWriterError.invalidEntryPath
+        }
         let fileSize = (attrs[.size] as? NSNumber)?.uint64Value ?? 0
         if fileSize == 0 {
-            try addEntry(path: path, data: Data(), modifiedAt: modifiedAt)
+            try addEntry(path: normalizedPath, data: Data(), modifiedAt: modifiedAt)
             return
         }
         guard fileSize <= UInt64(UInt32.max) else {
@@ -360,7 +390,6 @@ public final class StreamingZipArchiveWriter {
         let readHandle = try FileHandle(forReadingFrom: fileURL)
         defer { try? readHandle.close() }
 
-        let normalizedPath = try ZipArchiveWriter.sanitizeEntryPath(path)
         let nameData = Data(normalizedPath.utf8)
         let (dosTime, dosDate) = ZipArchiveWriter.dosTimestamp(from: modifiedAt)
         let headerOffset = currentOffset
@@ -402,53 +431,61 @@ public final class StreamingZipArchiveWriter {
         var totalCompressed: UInt64 = 0
         var outBuffer = [UInt8](repeating: 0, count: Self.chunkSize)
 
-        while let chunk = try readHandle.read(upToCount: Self.chunkSize), !chunk.isEmpty {
-            totalUncompressed += UInt64(chunk.count)
-            guard totalUncompressed <= UInt64(UInt32.max) else {
-                throw ZipWriterError.entryTooLarge
-            }
+        while true {
+            let hasMore: Bool = try autoreleasepool {
+                guard let chunk = try readHandle.read(upToCount: Self.chunkSize), !chunk.isEmpty else {
+                    return false
+                }
+                totalUncompressed += UInt64(chunk.count)
+                guard totalUncompressed <= UInt64(UInt32.max) else {
+                    throw ZipWriterError.entryTooLarge
+                }
 
-            try chunk.withUnsafeBytes { rawBuffer in
-                guard let base = rawBuffer.bindMemory(to: Bytef.self).baseAddress else { return }
-                crcValue = zlib.crc32(crcValue, base, uInt(rawBuffer.count))
-                stream.next_in = UnsafeMutablePointer(mutating: base)
-                stream.avail_in = uInt(rawBuffer.count)
+                try chunk.withUnsafeBytes { rawBuffer in
+                    guard let base = rawBuffer.bindMemory(to: Bytef.self).baseAddress else { return }
+                    crcValue = zlib.crc32(crcValue, base, uInt(rawBuffer.count))
+                    stream.next_in = UnsafeMutablePointer(mutating: base)
+                    stream.avail_in = uInt(rawBuffer.count)
 
-                while stream.avail_in > 0 {
-                    var status: Int32 = Z_OK
-                    var produced = 0
-                    outBuffer.withUnsafeMutableBytes { outRaw in
-                        stream.next_out = outRaw.bindMemory(to: Bytef.self).baseAddress
-                        stream.avail_out = uInt(Self.chunkSize)
-                        status = deflate(&stream, Z_NO_FLUSH)
-                        produced = Self.chunkSize - Int(stream.avail_out)
-                    }
-                    guard status == Z_OK else {
-                        throw ZipWriterError.compressionFailed(status)
-                    }
-                    if produced > 0 {
-                        try writeBytes(Data(outBuffer[0..<produced]))
-                        totalCompressed += UInt64(produced)
+                    while stream.avail_in > 0 {
+                        var status: Int32 = Z_OK
+                        var produced = 0
+                        try outBuffer.withUnsafeMutableBytes { outRaw in
+                            guard let outPtr = outRaw.bindMemory(to: Bytef.self).baseAddress else { return }
+                            stream.next_out = outPtr
+                            stream.avail_out = uInt(Self.chunkSize)
+                            status = deflate(&stream, Z_NO_FLUSH)
+                            produced = Self.chunkSize - Int(stream.avail_out)
+                            guard status == Z_OK else {
+                                throw ZipWriterError.compressionFailed(status)
+                            }
+                            if produced > 0 {
+                                try writeRawBytes(UnsafeRawPointer(outPtr), count: produced)
+                                totalCompressed += UInt64(produced)
+                            }
+                        }
                     }
                 }
+                return true
             }
+            if !hasMore { break }
         }
 
         var finishStatus: Int32 = Z_OK
         repeat {
-            var produced = 0
-            outBuffer.withUnsafeMutableBytes { outRaw in
-                stream.next_out = outRaw.bindMemory(to: Bytef.self).baseAddress
+            try outBuffer.withUnsafeMutableBytes { outRaw in
+                guard let outPtr = outRaw.bindMemory(to: Bytef.self).baseAddress else { return }
+                stream.next_out = outPtr
                 stream.avail_out = uInt(Self.chunkSize)
                 finishStatus = deflate(&stream, Z_FINISH)
-                produced = Self.chunkSize - Int(stream.avail_out)
-            }
-            guard finishStatus == Z_OK || finishStatus == Z_STREAM_END else {
-                throw ZipWriterError.compressionFailed(finishStatus)
-            }
-            if produced > 0 {
-                try writeBytes(Data(outBuffer[0..<produced]))
-                totalCompressed += UInt64(produced)
+                let produced = Self.chunkSize - Int(stream.avail_out)
+                guard finishStatus == Z_OK || finishStatus == Z_STREAM_END else {
+                    throw ZipWriterError.compressionFailed(finishStatus)
+                }
+                if produced > 0 {
+                    try writeRawBytes(UnsafeRawPointer(outPtr), count: produced)
+                    totalCompressed += UInt64(produced)
+                }
             }
         } while finishStatus == Z_OK
 
@@ -492,48 +529,50 @@ public final class StreamingZipArchiveWriter {
         guard currentOffset <= UInt64(UInt32.max) else {
             throw ZipWriterError.archiveTooLarge
         }
-        let centralDirOffset = UInt32(currentOffset)
-        var centralDirSize: UInt32 = 0
-
-        for entry in entries {
-            var header = Data()
-            header.appendLE(UInt32(0x02014B50))
-            header.appendLE(UInt16(20))
-            header.appendLE(UInt16(20))
-            header.appendLE(Self.utf8Flag)
-            header.appendLE(entry.method)
-            header.appendLE(entry.dosTime)
-            header.appendLE(entry.dosDate)
-            header.appendLE(entry.crc32)
-            header.appendLE(entry.compressedSize)
-            header.appendLE(entry.uncompressedSize)
-            header.appendLE(UInt16(entry.nameData.count))
-            header.appendLE(UInt16(0))
-            header.appendLE(UInt16(0))
-            header.appendLE(UInt16(0))
-            header.appendLE(UInt16(0))
-            header.appendLE(UInt32(0))
-            header.appendLE(entry.localHeaderOffset)
-            header.append(entry.nameData)
-
-            try writeBytes(header)
-            centralDirSize += UInt32(header.count)
-        }
-
         guard entries.count <= Int(UInt16.max) else {
             throw ZipWriterError.archiveTooLarge
         }
+        let centralDirOffset = UInt32(currentOffset)
+        var centralDirSize: UInt64 = 0
+        var centralDir = Data()
+        centralDir.reserveCapacity(entries.reduce(22) { $0 + 46 + $1.nameData.count })
+
+        for entry in entries {
+            centralDir.appendLE(UInt32(0x02014B50))
+            centralDir.appendLE(UInt16(20))
+            centralDir.appendLE(UInt16(20))
+            centralDir.appendLE(Self.utf8Flag)
+            centralDir.appendLE(entry.method)
+            centralDir.appendLE(entry.dosTime)
+            centralDir.appendLE(entry.dosDate)
+            centralDir.appendLE(entry.crc32)
+            centralDir.appendLE(entry.compressedSize)
+            centralDir.appendLE(entry.uncompressedSize)
+            centralDir.appendLE(UInt16(entry.nameData.count))
+            centralDir.appendLE(UInt16(0))
+            centralDir.appendLE(UInt16(0))
+            centralDir.appendLE(UInt16(0))
+            centralDir.appendLE(UInt16(0))
+            centralDir.appendLE(UInt32(0))
+            centralDir.appendLE(entry.localHeaderOffset)
+            centralDir.append(entry.nameData)
+
+            centralDirSize += UInt64(46 + entry.nameData.count)
+            guard centralDirSize <= UInt64(UInt32.max) else {
+                throw ZipWriterError.archiveTooLarge
+            }
+        }
+
         let entryCount = UInt16(entries.count)
-        var eocd = Data()
-        eocd.appendLE(UInt32(0x06054B50))
-        eocd.appendLE(UInt16(0))
-        eocd.appendLE(UInt16(0))
-        eocd.appendLE(entryCount)
-        eocd.appendLE(entryCount)
-        eocd.appendLE(centralDirSize)
-        eocd.appendLE(centralDirOffset)
-        eocd.appendLE(UInt16(0))
-        try writeBytes(eocd)
+        centralDir.appendLE(UInt32(0x06054B50))
+        centralDir.appendLE(UInt16(0))
+        centralDir.appendLE(UInt16(0))
+        centralDir.appendLE(entryCount)
+        centralDir.appendLE(entryCount)
+        centralDir.appendLE(UInt32(centralDirSize))
+        centralDir.appendLE(centralDirOffset)
+        centralDir.appendLE(UInt16(0))
+        try writeBytes(centralDir)
 
         try fileHandle.close()
         isClosed = true
@@ -543,6 +582,30 @@ public final class StreamingZipArchiveWriter {
     private func writeBytes(_ data: Data) throws {
         try fileHandle.write(contentsOf: data)
         currentOffset += UInt64(data.count)
+    }
+
+    private func writeRawBytes(_ ptr: UnsafeRawPointer, count: Int) throws {
+        guard count > 0 else { return }
+        let fd = fileHandle.fileDescriptor
+        var remaining = count
+        var offset = 0
+        while remaining > 0 {
+            #if canImport(Darwin)
+            let written = Darwin.write(fd, ptr.advanced(by: offset), remaining)
+            #else
+            let written = Glibc.write(fd, ptr.advanced(by: offset), remaining)
+            #endif
+            if written < 0 {
+                if errno == EINTR { continue }
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            if written == 0 {
+                throw POSIXError(.EIO)
+            }
+            offset += written
+            remaining -= written
+        }
+        currentOffset += UInt64(count)
     }
 
     private func computeCRC32(_ data: Data) -> UInt32 {

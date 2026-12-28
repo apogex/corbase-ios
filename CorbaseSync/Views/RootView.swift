@@ -1,10 +1,12 @@
 import CorbaseSyncCore
 import SwiftUI
+import UIKit
 
 struct RootView: View {
     @Bindable var store: AppStore
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let accentColor = CorbaseTheme.accent(for: store.accentTheme)
@@ -20,9 +22,9 @@ struct RootView: View {
                     } detail: {
                         switch store.sidebarDestination ?? .settings {
                         case .metrics:
-                            MetricsPickerView(store: store, isEmbeddedInSplit: true)
+                            MetricsPickerView(store: store)
                         case .settings:
-                            SettingsView(store: store, isEmbeddedInSplit: true)
+                            SettingsView(store: store)
                         case .history:
                             ExportHistoryView(store: store)
                         }
@@ -34,9 +36,9 @@ struct RootView: View {
                             .navigationDestination(for: SidebarDestination.self) { dest in
                                 switch dest {
                                 case .metrics:
-                                    MetricsPickerView(store: store, isEmbeddedInSplit: false)
+                                    MetricsPickerView(store: store)
                                 case .settings:
-                                    SettingsView(store: store, isEmbeddedInSplit: false)
+                                    SettingsView(store: store)
                                 case .history:
                                     ExportHistoryView(store: store)
                                 }
@@ -51,12 +53,18 @@ struct RootView: View {
                 ToastBanner(message: toast, isError: store.toastIsError)
                     .padding(.bottom, 88)
                     .padding(.horizontal, 16)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     .allowsHitTesting(false)
+                    .accessibilityElement(children: .combine)
                     .zIndex(10)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: store.toastMessage)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: store.toastMessage)
+        .onChange(of: store.toastMessage) { _, newValue in
+            if let newValue {
+                UIAccessibility.post(notification: .announcement, argument: newValue)
+            }
+        }
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)
         .environment(\.corbaseAccent, store.accentTheme)

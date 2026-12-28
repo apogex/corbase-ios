@@ -1,14 +1,6 @@
 import Foundation
 
 public enum CSVWriter {
-    public static func escapeField(_ value: String) -> String {
-        if value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r") {
-            let escaped = value.replacingOccurrences(of: "\"", with: "\"\"")
-            return "\"\(escaped)\""
-        }
-        return value
-    }
-
     public static func appendEscaped(_ value: String, to out: inout String) {
         if value.utf8.contains(where: { $0 == 0x2C || $0 == 0x22 || $0 == 0x0A || $0 == 0x0D }) {
             out.append("\"")
@@ -106,13 +98,6 @@ public enum CSVWriter {
         var out = ""
         out.reserveCapacity(96)
         appendSleepRow(row, to: &out)
-        return out
-    }
-
-    public static func formatActivitySummaryRow(_ row: ActivitySummaryRow) -> String {
-        var out = ""
-        out.reserveCapacity(64)
-        appendActivitySummaryRow(row, to: &out)
         return out
     }
 
