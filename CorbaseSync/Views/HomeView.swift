@@ -339,7 +339,7 @@ struct HomeView: View {
                                             .foregroundStyle(CorbaseTheme.textPrimary)
                                     }
                                     .lineLimit(1)
-                                    .minimumScaleFactor(0.82)
+                                    .minimumScaleFactor(0.78)
                                     Spacer(minLength: 4)
                                     durationCapsule(durationBadgeText(for: window))
                                 }
@@ -600,7 +600,9 @@ struct HomeView: View {
         case .sevenDays, .thirtyDays:
             return (l10n.shortDate(window.start), l10n.shortDate(window.end, includeYear: true))
         case .ninetyDays, .allTime, .custom:
-            return (l10n.shortDate(window.start, includeYear: true), l10n.shortDate(window.end, includeYear: true))
+            let cal = Calendar.current
+            let sameYear = cal.component(.year, from: window.start) == cal.component(.year, from: window.end)
+            return (l10n.shortDate(window.start, includeYear: !sameYear), l10n.shortDate(window.end, includeYear: true))
         }
     }
 

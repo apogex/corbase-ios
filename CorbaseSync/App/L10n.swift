@@ -133,7 +133,7 @@ struct L10n: Sendable {
     }
 
     // Home
-    var syncedPrefix: String { isRussian ? "Синхр." : "Synced" }
+    var syncedPrefix: String { isRussian ? "Выгружено" : "Synced" }
     var statusFresh: String { isRussian ? "Всё актуально (<15 мин)" : "Up to date (<15 min)" }
     var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
     var statusDestManual: String { isRussian ? "Поделиться" : "Share Menu" }
@@ -506,7 +506,9 @@ struct L10n: Sendable {
 
     func shortDate(_ date: Date, includeYear: Bool = false) -> String {
         let format = includeYear ? "d MMM yyyy" : "d MMM"
-        return DateFormatterCache.shared.string(from: date, format: format, localeIdentifier: locale.identifier)
+        return DateFormatterCache.shared
+            .string(from: date, format: format, localeIdentifier: locale.identifier)
+            .replacingOccurrences(of: ".", with: "")
     }
 
     func pickerDate(_ date: Date) -> String {
