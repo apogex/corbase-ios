@@ -83,25 +83,22 @@ struct CorbasePrimaryButton: View {
                     let clamped = min(1.0, max(0.0, progress))
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                            Rectangle()
                                 .fill(CorbaseTheme.elevated)
-                            RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                            Rectangle()
                                 .fill(accentColor.opacity(0.24))
-                                .frame(width: max(12, geo.size.width * clamped))
+                                .frame(width: max(0, geo.size.width * clamped))
                                 .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: clamped)
-                            HStack(spacing: 10) {
+                            HStack(spacing: 8) {
                                 ProgressView()
                                     .controlSize(.small)
                                     .tint(accentColor)
-                                Text(stepLabel)
-                                    .font(.subheadline.weight(.semibold))
+                                Text("\(stepLabel) · \(Int((clamped * 100).rounded()))%")
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(CorbaseTheme.textPrimary)
                                     .lineLimit(1)
-                                Spacer(minLength: 8)
-                                Text("\(Int((clamped * 100).rounded()))%")
-                                    .font(.subheadline.weight(.bold).monospacedDigit())
-                                    .foregroundStyle(accentColor)
                             }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                             .padding(.horizontal, 18)
                         }
                     }

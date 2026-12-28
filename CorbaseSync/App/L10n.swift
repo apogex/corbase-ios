@@ -109,13 +109,13 @@ struct L10n: Sendable {
     var autoEnabledTitle: String { isRussian ? "Включена" : "Enabled" }
     var autoEnabledSubFolder: String {
         isRussian
-            ? "Выгружает данные с прошлого экспорта в папку синка при открытии"
-            : "Exports since last sync to your sync folder on open"
+            ? "Выгружает новые данные с прошлого экспорта в папку синка"
+            : "Exports new data since last sync to your sync folder"
     }
     var autoEnabledSubManual: String {
         isRussian
-            ? "Выгружает данные с прошлого экспорта и открывает «Поделиться»"
-            : "Exports since last sync and opens Share Sheet on open"
+            ? "Выгружает новые данные с прошлого экспорта и открывает «Поделиться»"
+            : "Exports new data since last sync and opens Share Sheet"
     }
     var autoDisabledTitle: String { isRussian ? "Выключена" : "Disabled" }
     var autoDisabledSub: String {
@@ -138,9 +138,19 @@ struct L10n: Sendable {
     var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
     var statusDestManual: String { isRussian ? "Поделиться" : "Share menu" }
     var statusNoExportYet: String { isRussian ? "Экспортов ещё не было" : "No exports yet" }
+    var statusNoExportSub: String {
+        isRussian ? "Готово к первой выгрузке Apple Health" : "Ready for your first Apple Health export"
+    }
+    var statusReadySub: String {
+        isRussian ? "Готово к следующей выгрузке" : "Ready for the next export"
+    }
+    var inProgressLabel: String { isRussian ? "Выполняется" : "In progress" }
     var statusSavedTitle: String { isRussian ? "Сохранено" : "Saved" }
     func savedStatusSubtitle(destination: String) -> String {
-        isRussian
+        if destination == statusDestManual || destination == "Share Sheet" {
+            return isRussian ? "Отправлено через «Поделиться»" : "Sent via Share menu"
+        }
+        return isRussian
             ? "Сохранено в \(destination)"
             : "Saved to \(destination)"
     }

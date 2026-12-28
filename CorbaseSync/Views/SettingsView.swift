@@ -75,6 +75,7 @@ struct SettingsView: View {
                             )
                         )
                         .labelsHidden()
+                        .tint(Color(uiColor: .systemGreen))
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -246,6 +247,7 @@ struct SettingsView: View {
                         )
                     )
                     .labelsHidden()
+                    .tint(Color(uiColor: .systemGreen))
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -449,14 +451,6 @@ private struct ShortcutsAutomationSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Image(systemName: "bolt.badge.automatic.fill")
-                            .font(.system(size: 28, weight: .semibold))
-                            .foregroundStyle(accentColor)
-                            .frame(width: 52, height: 52)
-                            .background(
-                                accentColor.opacity(colorScheme == .dark ? 0.16 : 0.12),
-                                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            )
                         Text(l10n.shortcutsSheetTitle)
                             .font(.title2.weight(.bold))
                             .foregroundStyle(CorbaseTheme.textPrimary)
@@ -510,7 +504,7 @@ private struct ShortcutsAutomationSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(500), .large])
+        .presentationDetents([.height(450), .large])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)

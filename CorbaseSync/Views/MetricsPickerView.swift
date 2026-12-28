@@ -142,6 +142,7 @@ struct MetricsPickerView: View {
                     )
                 )
                 .labelsHidden()
+                .tint(Color(uiColor: .systemGreen))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

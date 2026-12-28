@@ -129,22 +129,24 @@ struct HomeView: View {
         switch store.phase {
         case .running:
             CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     Circle()
                         .fill(accentColor)
                         .frame(width: 8, height: 8)
-                    Text(l10n.statusSyncing)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.textPrimary)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(l10n.periodLabel(store.period))
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.textMuted)
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(l10n.statusSyncing)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(CorbaseTheme.textPrimary)
+                            .lineLimit(1)
+                        Text("\(l10n.periodLabel(store.period)) · \(l10n.selectedCountSummary(selected: store.selectedMetricIDs.count, total: MetricCatalog.totalCount))")
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 13)
+                .frame(minHeight: 66)
             }
 
         case let .done(samples, workouts, sizeBytes, destination, _):
@@ -172,7 +174,7 @@ struct HomeView: View {
                             .foregroundStyle(CorbaseTheme.textMuted)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
+                    .frame(minHeight: 66)
                     .contentShape(Rectangle())
                 }
             }
@@ -180,7 +182,7 @@ struct HomeView: View {
 
         case .fresh:
             CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     Circle()
                         .fill(CorbaseTheme.success)
                         .frame(width: 8, height: 8)
@@ -196,7 +198,7 @@ struct HomeView: View {
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 13)
+                .frame(minHeight: 66)
             }
 
         case let .failed(message):
@@ -204,7 +206,7 @@ struct HomeView: View {
                 navigate(to: .history)
             } label: {
                 CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         Image(systemName: "exclamationmark.circle.fill")
                             .font(.subheadline)
                             .foregroundStyle(CorbaseTheme.error)
@@ -218,7 +220,8 @@ struct HomeView: View {
                             .foregroundStyle(CorbaseTheme.textMuted)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
+                    .frame(minHeight: 66)
+                    .contentShape(Rectangle())
                 }
             }
             .buttonStyle(.plain)
@@ -230,44 +233,64 @@ struct HomeView: View {
                     navigate(to: .history)
                 } label: {
                     CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             Circle()
                                 .fill(CorbaseTheme.success)
                                 .frame(width: 8, height: 8)
-                            Text("\(l10n.syncedPrefix) · \(l10n.todayLabel(for: last))")
-                                .font(.subheadline.weight(.medium).monospacedDigit())
-                                .foregroundStyle(CorbaseTheme.textPrimary)
-                                .lineLimit(1)
-                            Spacer(minLength: 6)
-                            if let lastEntry, lastEntry.sizeBytes > 0 {
-                                Text(DateRangeValidator.formatByteSize(lastEntry.sizeBytes))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(l10n.syncedPrefix) · \(l10n.todayLabel(for: last))")
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(CorbaseTheme.textPrimary)
+                                    .lineLimit(1)
+                                if let lastEntry {
+                                    Text(
+                                        l10n.archiveSummary(
+                                            samples: lastEntry.sampleCount,
+                                            workouts: lastEntry.workoutCount,
+                                            size: DateRangeValidator.formatByteSize(lastEntry.sizeBytes)
+                                        )
+                                    )
                                     .font(.footnote.monospacedDigit())
-                                    .foregroundStyle(CorbaseTheme.textMuted)
+                                    .foregroundStyle(CorbaseTheme.textSecondary)
+                                    .lineLimit(1)
+                                } else {
+                                    Text(l10n.statusReadySub)
+                                        .font(.footnote)
+                                        .foregroundStyle(CorbaseTheme.textSecondary)
+                                        .lineLimit(1)
+                                }
                             }
+                            Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
                         }
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 13)
+                        .frame(minHeight: 66)
                         .contentShape(Rectangle())
                     }
                 }
                 .buttonStyle(.plain)
             } else {
                 CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         Circle()
                             .fill(CorbaseTheme.textMuted.opacity(0.6))
                             .frame(width: 8, height: 8)
-                        Text(l10n.statusNoExportYet)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(CorbaseTheme.textSecondary)
-                            .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(l10n.statusNoExportYet)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(CorbaseTheme.textPrimary)
+                                .lineLimit(1)
+                            Text(l10n.statusNoExportSub)
+                                .font(.footnote)
+                                .foregroundStyle(CorbaseTheme.textSecondary)
+                                .lineLimit(1)
+                        }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
+                    .frame(minHeight: 66)
                 }
             }
         }
@@ -710,6 +733,7 @@ struct HomeView: View {
                                 )
                             )
                             .labelsHidden()
+                            .tint(Color(uiColor: .systemGreen))
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
@@ -727,11 +751,9 @@ struct HomeView: View {
         let buttonText: String
 
         switch store.phase {
-        case let .running(stepIndex, progress):
-            let steps = l10n.syncSteps
-            let label = steps.indices.contains(stepIndex) ? steps[stepIndex] : l10n.packingButton
-            mode = .running(progress: progress, stepLabel: label)
-            buttonText = label
+        case let .running(_, progress):
+            mode = .running(progress: progress, stepLabel: l10n.inProgressLabel)
+            buttonText = l10n.inProgressLabel
         case .done:
             mode = .done
             buttonText = l10n.savedButton
