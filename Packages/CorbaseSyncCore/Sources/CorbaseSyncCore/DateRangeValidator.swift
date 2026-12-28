@@ -24,6 +24,7 @@ public struct ResolvedExportWindow: Equatable, Sendable {
 public enum DateRangeValidator {
     public static let freshCooldownSeconds: TimeInterval = 15 * 60
     public static let incrementalOverlapSeconds: TimeInterval = 30 * 60
+    public static let sleepIncrementalOverlapSeconds: TimeInterval = 24 * 60 * 60
     public static let maxIncrementalLookbackDays: Int = 90
     public static let autoGPXMaxDays: Int = 30
     public static let allTimeFallbackStart: Date = {
@@ -200,6 +201,48 @@ public enum DateRangeValidator {
                 + ringCount * 0.08
         )
         return Int((kb * 1024.0).rounded())
+    }
+
+    public static func sleepWindowStart(
+        exportStart: Date,
+        exportEnd: Date,
+        isIncremental: Bool,
+        calendar: Calendar = .current
+    ) -> Date {
+        guard isIncremental else { return exportStart }
+        let extraOverlap = max(0, sleepIncrementalOverlapSeconds - incrementalOverlapSeconds)
+        let expanded = exportStart.addingTimeInterval(-extraOverlap)
+        let maxLookback = calendar.date(
+            byAdding: .day,
+            value: -maxIncrementalLookbackDays,
+            to: exportEnd
+        ) ?? exportEnd.addingTimeInterval(-Double(maxIncrementalLookbackDays) * 86_400)
+        return min(exportStart, max(expanded, maxLookback))
+    }
+
+    public static func formatWindowDuration(
+        start: Date,
+        end: Date,
+        isRussian: Bool
+    ) -> String {
+        let totalSeconds = max(0, Int(end.timeIntervalSince(start).rounded()))
+        let totalMinutes = totalSeconds / 60
+        if totalMinutes < 1 {
+            return isRussian ? "< 1м" : "< 1m"
+        }
+        if totalMinutes < 60 {
+            return isRussian ? "\(totalMinutes)м" : "\(totalMinutes)m"
+        }
+        if totalMinutes < 24 * 60 {
+            let hours = totalMinutes / 60
+            let minutes = totalMinutes % 60
+            if minutes == 0 {
+                return isRussian ? "\(hours)ч" : "\(hours)h"
+            }
+            return isRussian ? "\(hours)ч \(minutes)м" : "\(hours)h \(minutes)m"
+        }
+        let days = max(1, Int((Double(totalSeconds) / 86_400.0).rounded()))
+        return isRussian ? "\(days) дн." : "\(days) d"
     }
 
     public static func formatByteSize(_ bytes: Int) -> String {

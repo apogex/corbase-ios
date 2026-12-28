@@ -7,6 +7,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        let accentColor = CorbaseTheme.accent(for: store.accentTheme)
+
         ZStack(alignment: .bottom) {
             Group {
                 if !store.hasCompletedOnboarding {
@@ -21,9 +23,11 @@ struct RootView: View {
                             MetricsPickerView(store: store, isEmbeddedInSplit: true)
                         case .settings:
                             SettingsView(store: store, isEmbeddedInSplit: true)
+                        case .history:
+                            ExportHistoryView(store: store)
                         }
                     }
-                    .tint(CorbaseTheme.accent)
+                    .tint(accentColor)
                 } else {
                     NavigationStack(path: $store.compactPath) {
                         HomeView(store: store, isSplitSidebar: false)
@@ -33,17 +37,19 @@ struct RootView: View {
                                     MetricsPickerView(store: store, isEmbeddedInSplit: false)
                                 case .settings:
                                     SettingsView(store: store, isEmbeddedInSplit: false)
+                                case .history:
+                                    ExportHistoryView(store: store)
                                 }
                             }
                     }
-                    .tint(CorbaseTheme.accent)
+                    .tint(accentColor)
                 }
             }
             .background(CorbaseTheme.canvas.ignoresSafeArea())
 
             if let toast = store.toastMessage {
                 ToastBanner(message: toast, isError: store.toastIsError)
-                    .padding(.bottom, 84)
+                    .padding(.bottom, 88)
                     .padding(.horizontal, 16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .allowsHitTesting(false)
@@ -53,6 +59,10 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.2), value: store.toastMessage)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)
+        .environment(\.corbaseAccent, store.accentTheme)
+        .sheet(isPresented: $store.showDestinationSheet) {
+            DestinationPickerSheet(store: store)
+        }
         .sheet(isPresented: $store.showFolderPicker) {
             DocumentPicker(
                 onPick: { url in

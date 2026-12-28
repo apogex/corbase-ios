@@ -7,6 +7,7 @@ import UIKit
 enum SidebarDestination: String, Hashable, Sendable {
     case metrics
     case settings
+    case history
 }
 
 @MainActor
@@ -16,10 +17,14 @@ final class AppStore {
     private static let autoModeKey = "autoExportMode"
     private static let languageKey = "languagePreference"
     private static let displayModeKey = "displayMode"
+    private static let accentThemeKey = "accentTheme"
+    private static let syncAppIconKey = "syncAppIconWithAccent"
     private static let selectedMetricsKey = "selectedMetricIDs"
     private static let includeGPXKey = "includeGPX"
     private static let gpxManualKey = "gpxManualOverride"
-    private static let lastExportKey = "lastSuccessfulExportAt"
+    private nonisolated static let lastExportKey = "lastSuccessfulExportAt"
+    private nonisolated static let paginationBackfillKey = "didResetCursorForPaginationFix110"
+    private nonisolated static let paginationBackfillDays = 14
     private nonisolated static let historyKey = "exportHistory"
     private static let requestedCodesKey = "requestedHealthKitCodes"
     private nonisolated static let maxHistoryEntries = 20
@@ -36,6 +41,12 @@ final class AppStore {
     }
     var displayMode: DisplayMode {
         didSet { defaults.set(displayMode.rawValue, forKey: Self.displayModeKey) }
+    }
+    var accentTheme: AccentTheme {
+        didSet { defaults.set(accentTheme.rawValue, forKey: Self.accentThemeKey) }
+    }
+    var syncAppIconWithAccent: Bool {
+        didSet { defaults.set(syncAppIconWithAccent, forKey: Self.syncAppIconKey) }
     }
     var selectedMetricIDs: Set<String> {
         didSet { defaults.set(Array(selectedMetricIDs).sorted(), forKey: Self.selectedMetricsKey) }
@@ -61,6 +72,8 @@ final class AppStore {
     var pendingResult: ExportRunResult?
     var showShareSheet = false
     var showFolderPicker = false
+    var showDestinationSheet = false
+    var showShortcutsSheet = false
     var lastFolderPickToken = 0
     var toastMessage: String?
     var toastIsError = false
@@ -73,6 +86,7 @@ final class AppStore {
     var isLoadingEarliestDate = false
 
     private let defaults: UserDefaults
+    private let iconApplier: (String?) -> Void
     private let exporter = HealthKitExporter()
     private var didAttemptAutoExportThisActivation = false
     private var toastTask: Task<Void, Never>?
@@ -169,11 +183,29 @@ final class AppStore {
     }
 
     var appVersionString: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
     }
 
-    init(defaults: UserDefaults = .standard) {
+    var activeBrandIconAssetName: String {
+        syncAppIconWithAccent ? accentTheme.brandIconAssetName : AccentTheme.orange.brandIconAssetName
+    }
+
+    init(
+        defaults: UserDefaults = .standard,
+        iconApplier: ((String?) -> Void)? = nil
+    ) {
         self.defaults = defaults
+        self.iconApplier = iconApplier ?? { targetName in
+            guard UIApplication.shared.supportsAlternateIcons else { return }
+            guard UIApplication.shared.alternateIconName != targetName else { return }
+            UIApplication.shared.setAlternateIconName(targetName) { error in
+                if let error {
+                    #if DEBUG
+                    print("Alternate icon update failed: \(error.localizedDescription)")
+                    #endif
+                }
+            }
+        }
         self.hasCompletedOnboarding = defaults.bool(forKey: Self.onboardingKey)
         let rawMode = defaults.string(forKey: Self.autoModeKey) ?? ""
         switch rawMode {
@@ -184,6 +216,12 @@ final class AppStore {
         }
         self.languagePreference = LanguagePreference(rawValue: defaults.string(forKey: Self.languageKey) ?? "") ?? .system
         self.displayMode = DisplayMode(rawValue: defaults.string(forKey: Self.displayModeKey) ?? "") ?? .auto
+        self.accentTheme = AccentTheme(rawValue: defaults.string(forKey: Self.accentThemeKey) ?? "") ?? .orange
+        if defaults.object(forKey: Self.syncAppIconKey) != nil {
+            self.syncAppIconWithAccent = defaults.bool(forKey: Self.syncAppIconKey)
+        } else {
+            self.syncAppIconWithAccent = true
+        }
 
         if let savedMetrics = defaults.stringArray(forKey: Self.selectedMetricsKey), !savedMetrics.isEmpty {
             self.selectedMetricIDs = Set(savedMetrics)
@@ -197,6 +235,7 @@ final class AppStore {
             self.includeGPX = true
         }
         self.gpxManualOverride = defaults.bool(forKey: Self.gpxManualKey)
+        Self.applyPaginationFixBackfillIfNeeded(defaults: defaults)
         let savedLastExport = defaults.object(forKey: Self.lastExportKey) as? Date
         self.lastSuccessfulExportAt = savedLastExport
         self.period = savedLastExport == nil ? .allTime : .sinceLast
@@ -236,6 +275,23 @@ final class AppStore {
     func setIncludeGPXManually(_ value: Bool) {
         includeGPX = value
         gpxManualOverride = true
+    }
+
+    func setAccentTheme(_ theme: AccentTheme) {
+        guard accentTheme != theme else { return }
+        accentTheme = theme
+        applyAppIconPreference()
+    }
+
+    func setSyncAppIconWithAccent(_ enabled: Bool) {
+        guard syncAppIconWithAccent != enabled else { return }
+        syncAppIconWithAccent = enabled
+        applyAppIconPreference()
+    }
+
+    func applyAppIconPreference() {
+        let targetName = syncAppIconWithAccent ? accentTheme.alternateIconName : nil
+        iconApplier(targetName)
     }
 
     func toggleMetric(_ id: String) {
@@ -450,12 +506,13 @@ final class AppStore {
             self.phase = .running(stepIndex: 0, progress: 0.05)
 
             do {
-                let shortVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+                let shortVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
                 let result = try await self.exporter.export(
                     start: window.start,
                     end: window.end,
                     selectedMetricIDs: self.selectedMetricIDs,
                     includeGPX: self.includeGPX,
+                    isIncremental: window.isOverlap,
                     appVersion: shortVersion
                 ) { [weak self] step, pct in
                     Task { @MainActor [weak self] in
@@ -469,7 +526,14 @@ final class AppStore {
                 if self.hasSyncFolder {
                     await self.savePendingToSyncFolder()
                 } else {
-                    self.phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: result.archive.fileURL)
+                    let counts = result.archive.manifest.counts
+                    self.phase = .done(
+                        samples: counts.samples,
+                        workouts: counts.workouts,
+                        sizeBytes: result.archive.sizeBytes,
+                        destination: self.l10n.statusDestManual,
+                        fileURL: result.archive.fileURL
+                    )
                     self.showShareSheet = true
                 }
             } catch is CancellationError {
@@ -537,10 +601,18 @@ final class AppStore {
 
         switch writeResult {
         case .success:
-            recordSuccessfulExport(result: result, destination: syncFolderDisplayName ?? "iCloud Drive")
+            let dest = syncFolderDisplayName ?? "iCloud Drive"
+            let counts = result.archive.manifest.counts
+            recordSuccessfulExport(result: result, destination: dest)
             cleanupPendingFile()
             pendingResult = nil
-            phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
+            phase = .done(
+                samples: counts.samples,
+                workouts: counts.workouts,
+                sizeBytes: result.archive.sizeBytes,
+                destination: dest,
+                fileURL: nil
+            )
             showToast(l10n.toastSaved)
         case .failure(SyncFolderError.iCloudUnavailable):
             recordFailedExport(
@@ -583,10 +655,17 @@ final class AppStore {
             return
         }
         let dest = (activityName?.isEmpty == false) ? activityName! : "Share Sheet"
+        let counts = result.archive.manifest.counts
         recordSuccessfulExport(result: result, destination: dest)
         cleanupPendingFile()
         pendingResult = nil
-        phase = .done(sizeBytes: result.archive.sizeBytes, fileURL: nil)
+        phase = .done(
+            samples: counts.samples,
+            workouts: counts.workouts,
+            sizeBytes: result.archive.sizeBytes,
+            destination: dest,
+            fileURL: nil
+        )
         showToast(l10n.toastShared)
     }
 
@@ -664,6 +743,21 @@ final class AppStore {
             guard !Task.isCancelled else { return }
             self?.toastMessage = nil
         }
+    }
+
+    nonisolated static func applyPaginationFixBackfillIfNeeded(
+        defaults: UserDefaults = .standard,
+        now: Date = Date()
+    ) {
+        guard !defaults.bool(forKey: paginationBackfillKey) else { return }
+        if let saved = defaults.object(forKey: lastExportKey) as? Date {
+            let floor = Calendar.current.date(byAdding: .day, value: -paginationBackfillDays, to: now)
+                ?? now.addingTimeInterval(-Double(paginationBackfillDays) * 86_400)
+            if saved > floor {
+                defaults.set(floor, forKey: lastExportKey)
+            }
+        }
+        defaults.set(true, forKey: paginationBackfillKey)
     }
 
     nonisolated static func loadHistory(defaults: UserDefaults = .standard) -> [ExportHistoryEntry] {

@@ -73,8 +73,8 @@ struct L10n: Sendable {
     var onb2ICloud: String { "iCloud Drive" }
     var onb2ICloudSub: String {
         isRussian
-            ? "Автоматическая синхронизация с Corbase Desktop через iCloud Drive"
-            : "Automatic sync with Corbase Desktop via iCloud Drive"
+            ? "Автоматическая синхронизация с Corbase через iCloud Drive"
+            : "Automatic sync with Corbase via iCloud Drive"
     }
     var storageCustomFolder: String { isRussian ? "Выбрать папку" : "Custom folder" }
     var onb2CustomPlaceholderSub: String {
@@ -90,8 +90,8 @@ struct L10n: Sendable {
     var onb2Manual: String { isRussian ? "Меню «Поделиться»" : "Share menu" }
     var onb2ManualSub: String {
         isRussian
-            ? "Выбирать, куда отправить каждый архив"
-            : "Choose where to send each export"
+            ? "AirDrop, Файлы или любой другой способ"
+            : "AirDrop, Files, or any system share target"
     }
     var onb2ChooseOther: String {
         isRussian
@@ -124,25 +124,35 @@ struct L10n: Sendable {
             : "No automatic exports, export only when you tap Export"
     }
     var shortcutTipTitle: String {
-        isRussian ? "Быстрые команды" : "Apple Shortcuts"
+        isRussian ? "Быстрые команды" : "Shortcuts Automation"
     }
     var shortcutTipBody: String {
         isRussian
-            ? "Привяжите действие Export Health Data to Corbase к выключению будильника для утренней выгрузки."
-            : "Bind Export Health Data to Corbase to your morning alarm for nearly hands-free syncing."
+            ? "Привяжите действие Export Health Data to Corbase к выключению будильника для утренней выгрузки"
+            : "Bind Export Health Data to Corbase to your morning alarm for hands-free syncing"
     }
 
     // Home
+    var syncedPrefix: String { isRussian ? "Синхр." : "Synced" }
     var statusFresh: String { isRussian ? "Всё актуально (<15 мин)" : "Up to date (<15 min)" }
     var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
     var statusDestManual: String { isRussian ? "Поделиться" : "Share menu" }
     var statusNoExportYet: String { isRussian ? "Экспортов ещё не было" : "No exports yet" }
+    var statusSavedTitle: String { isRussian ? "Сохранено" : "Saved" }
+    func savedStatusSubtitle(destination: String, size: String) -> String {
+        isRussian
+            ? "Сохранено в \(destination) · \(size)"
+            : "Saved to \(destination) · \(size)"
+    }
     var syncSteps: [String] {
         isRussian
             ? ["Сэмплы", "Сон", "Тренировки", "ZIP"]
             : ["Samples", "Sleep", "Workouts", "ZIP"]
     }
     var periodSection: String { isRussian ? "ПЕРИОД" : "RANGE" }
+    var setupSection: String { isRussian ? "НАСТРОЙКИ ВЫГРУЗКИ" : "EXPORT SETUP" }
+    var destinationRow: String { isRussian ? "Куда сохранить" : "Destination" }
+    var destinationSheetTitle: String { isRussian ? "Куда сохранить" : "Export destination" }
     var dateRangeSection: String { isRussian ? "ДАТЫ" : "DATE RANGE" }
     var overlapShort: String { isRussian ? "−30м" : "−30m" }
     var daysShort: String { isRussian ? "дн." : "d" }
@@ -167,8 +177,9 @@ struct L10n: Sendable {
             : "Date cannot be in the future"
     }
     var metricsRow: String { isRussian ? "Метрики" : "Metrics" }
-    var allCategories: String { isRussian ? "Все категории" : "All categories" }
+    var allCategories: String { isRussian ? "Все" : "All" }
     var exportButton: String { isRussian ? "Экспортировать" : "Export" }
+    var savedButton: String { isRussian ? "Сохранено" : "Saved" }
     var packingButton: String { isRussian ? "Упаковка .zip…" : "Packing .zip…" }
 
     // Action Sheet & Toasts
@@ -281,32 +292,78 @@ struct L10n: Sendable {
     // Settings
     var settingsTitle: String { isRussian ? "Настройки" : "Settings" }
     var secAuto: String { isRussian ? "АВТОЭКСПОРТ" : "AUTO-EXPORT" }
+    var autoExportToggleTitle: String {
+        isRussian ? "Автовыгрузка при открытии" : "Auto-Export on open"
+    }
+    var autoExportToggleFooter: String {
+        isRussian
+            ? "Автоматически выгружает данные с прошлого экспорта при запуске приложения."
+            : "Automatically exports data since last sync whenever you open the app."
+    }
     var secStorage: String { isRussian ? "КУДА СОХРАНЯТЬ" : "EXPORT DESTINATION" }
-    var secAppearance: String { isRussian ? "ИНТЕРФЕЙС" : "APPEARANCE" }
+    var secAppearance: String { isRussian ? "ОФОРМЛЕНИЕ" : "APPEARANCE" }
+    var accentColorTitle: String { isRussian ? "Акцентный цвет" : "Accent Color" }
+    var matchAppIconTitle: String { isRussian ? "Менять иконку приложения" : "Match App Icon" }
+    var matchAppIconSub: String {
+        isRussian
+            ? "Синхронизирует иконку на экране «Домой»"
+            : "Syncs the Home Screen icon with your accent"
+    }
     var secAutomation: String { isRussian ? "АВТОМАТИЗАЦИЯ" : "AUTOMATION" }
     var secData: String { isRussian ? "ДАННЫЕ И ПРАВА" : "DATA & PERMISSIONS" }
     var secHistory: String { isRussian ? "ИСТОРИЯ ЭКСПОРТОВ" : "EXPORT HISTORY" }
     var secAbout: String { isRussian ? "О ПРИЛОЖЕНИИ" : "ABOUT" }
+
+    func accentName(_ theme: AccentTheme) -> String {
+        switch theme {
+        case .orange: return isRussian ? "Оранжевый" : "Orange"
+        case .coral: return isRussian ? "Коралл" : "Coral"
+        case .cobalt: return isRussian ? "Кобальт" : "Cobalt"
+        case .emerald: return isRussian ? "Изумруд" : "Emerald"
+        case .graphite: return isRussian ? "Графит" : "Graphite"
+        }
+    }
 
     var folderUseICloud: String { isRussian ? "Использовать iCloud Drive" : "Use iCloud Drive" }
     var folderChange: String { isRussian ? "Изменить папку" : "Change folder" }
     var folderClear: String { isRussian ? "Отправлять вручную" : "Use manual share" }
     var langTitle: String { isRussian ? "Язык" : "Language" }
     var langSystem: String { isRussian ? "Системный" : "System" }
-    var displayTitle: String { isRussian ? "Оформление" : "Display mode" }
+    var displayTitle: String { isRussian ? "Тема" : "Display mode" }
     var displayAuto: String { isRussian ? "Авто" : "Auto" }
     var displayDark: String { isRussian ? "Тёмная" : "Dark" }
     var displayLight: String { isRussian ? "Светлая" : "Light" }
     var shortcutsTitle: String {
-        isRussian ? "Быстрые команды (Apple Shortcuts)" : "Apple Shortcuts"
+        isRussian ? "Команды (Shortcuts)" : "Shortcuts Automation"
     }
-    var shortcutsSteps: String {
+    var shortcutsRowSub: String {
         isRussian
-            ? "1. Откройте «Быстрые команды» → Автоматизация\n2. Триггер: «Выключение будильника» (или 09:00)\n3. Действие: Export Health Data to Corbase"
-            : "1. Open Shortcuts → Automation\n2. Trigger: When alarm stops (or 09:00)\n3. Action: Export Health Data to Corbase"
+            ? "Утренний автоэкспорт по будильнику"
+            : "Hands-free morning sync with alarm"
+    }
+    var shortcutsSheetTitle: String {
+        isRussian ? "Автоматизация в Командах" : "Shortcuts Automation"
+    }
+    var shortcutsSheetDesc: String {
+        isRussian
+            ? "Запускайте тихую выгрузку без открытия приложения каждое утро"
+            : "Trigger silent background exports every morning without opening the app"
+    }
+    var shortcutsStepList: [String] {
+        isRussian
+            ? [
+                "Откройте приложение «Команды» → вкладка «Автоматизация»",
+                "Выберите триггер «Будильник» (при выключении) или время 09:00",
+                "Добавьте действие «Export Health Data to Corbase»",
+            ]
+            : [
+                "Open the Shortcuts app → Automation tab",
+                "Choose trigger: When alarm stops (or 09:00 daily)",
+                "Add action: Export Health Data to Corbase",
+            ]
     }
     var shortcutsOpen: String {
-        isRussian ? "Открыть Быстрые команды" : "Open Shortcuts"
+        isRussian ? "Открыть Команды" : "Open Shortcuts"
     }
     var reAuthButton: String {
         isRussian ? "Права Apple Health" : "Apple Health permissions"
@@ -396,9 +453,22 @@ struct L10n: Sendable {
     }
 
     func historyMeta(samples: Int, workouts: Int, destination: String) -> String {
-        isRussian
-            ? "\(samples) зап. · \(workouts) трен. · \(destination)"
-            : "\(samples) rows · \(workouts) w · \(destination)"
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.locale = locale
+        let samplesText = formatter.string(from: NSNumber(value: samples)) ?? "\(samples)"
+        if isRussian {
+            return "\(samplesText) зап. · \(workouts) трен. · \(destination)"
+        }
+        let workoutWord = workouts == 1 ? "workout" : "workouts"
+        return "\(samplesText) samples · \(workouts) \(workoutWord) · \(destination)"
+    }
+
+    func formattedNumber(_ value: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.locale = locale
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     func validationError(_ error: DateRangeValidationError) -> String {

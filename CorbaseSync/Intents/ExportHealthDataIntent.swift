@@ -55,6 +55,7 @@ struct ExportHealthDataIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile?> & ProvidesDialog {
         SyncFolderManager.purgeOrphanedTempExports()
         let defaults = UserDefaults.standard
+        AppStore.applyPaginationFixBackfillIfNeeded(defaults: defaults)
         let lastExport = defaults.object(forKey: "lastSuccessfulExportAt") as? Date
         let now = Date()
 
@@ -85,6 +86,7 @@ struct ExportHealthDataIntent: AppIntent {
                 end: window.end,
                 selectedMetricIDs: selectedIDs,
                 includeGPX: includeGPX,
+                isIncremental: window.isOverlap,
                 appVersion: appVersion,
                 progress: { _, _ in }
             )

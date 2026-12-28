@@ -1,18 +1,28 @@
+import CorbaseSyncCore
 import SwiftUI
 
 struct CorbaseBrandIcon: View {
+    var assetName: String? = nil
     var size: CGFloat = 32
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.corbaseAccent) private var corbaseAccent
 
     var body: some View {
-        Image("BrandIcon")
+        let resolvedAsset = assetName ?? corbaseAccent.brandIconAssetName
+        Image(resolvedAsset)
             .resizable()
             .interpolation(.high)
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                    .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.12 : 0.06), lineWidth: 0.5)
+            )
             .shadow(
-                color: colorScheme == .dark ? Color.orange.opacity(0.30) : CorbaseTheme.cardShadowBase.opacity(0.12),
+                color: colorScheme == .dark
+                    ? CorbaseTheme.accentGlow(for: corbaseAccent)
+                    : CorbaseTheme.cardShadowBase.opacity(0.14),
                 radius: 6,
                 y: 2
             )
@@ -27,34 +37,111 @@ struct CorbasePrimaryButtonStyle: ButtonStyle {
     }
 }
 
+enum CorbaseButtonMode: Equatable {
+    case idle
+    case running(progress: Double, stepLabel: String)
+    case done
+}
+
 struct CorbasePrimaryButton: View {
     let title: String
     var systemImage: String? = nil
     var isEnabled: Bool = true
+    var mode: CorbaseButtonMode = .idle
     let action: () -> Void
 
+    @Environment(\.corbaseAccent) private var corbaseAccent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
+        let accentColor = CorbaseTheme.accent(for: corbaseAccent)
+        let fgColor = CorbaseTheme.accentForeground(for: corbaseAccent)
+
         Button(action: action) {
-            HStack(spacing: 8) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.headline.weight(.semibold))
+            ZStack {
+                switch mode {
+                case .idle:
+                    HStack(spacing: 8) {
+                        if let systemImage {
+                            Image(systemName: systemImage)
+                                .font(.headline.weight(.semibold))
+                        }
+                        Text(title)
+                            .font(.headline.weight(.semibold).monospacedDigit())
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(fgColor)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: CorbaseTheme.primaryButtonHeight)
+                    .background(
+                        accentColor,
+                        in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                    )
+                    .opacity(isEnabled ? 1.0 : 0.42)
+
+                case let .running(progress, stepLabel):
+                    let clamped = min(1.0, max(0.0, progress))
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                                .fill(CorbaseTheme.elevated)
+                            RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                                .fill(accentColor.opacity(0.24))
+                                .frame(width: max(12, geo.size.width * clamped))
+                                .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: clamped)
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .tint(accentColor)
+                                Text(stepLabel)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(CorbaseTheme.textPrimary)
+                                    .lineLimit(1)
+                                Spacer(minLength: 8)
+                                Text("\(Int((clamped * 100).rounded()))%")
+                                    .font(.subheadline.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(accentColor)
+                            }
+                            .padding(.horizontal, 18)
+                        }
+                    }
+                    .frame(height: CorbaseTheme.primaryButtonHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                            .strokeBorder(accentColor.opacity(0.55), lineWidth: 1)
+                    )
+
+                case .done:
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.headline.weight(.semibold))
+                        Text(title)
+                            .font(.headline.weight(.semibold).monospacedDigit())
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(CorbaseTheme.success)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: CorbaseTheme.primaryButtonHeight)
+                    .background(
+                        CorbaseTheme.success.opacity(0.14),
+                        in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                            .strokeBorder(CorbaseTheme.success.opacity(0.5), lineWidth: 1)
+                    )
                 }
-                Text(title)
-                    .font(.headline.weight(.semibold).monospacedDigit())
-                    .lineLimit(1)
             }
-            .foregroundStyle(CorbaseTheme.accentForeground)
-            .frame(maxWidth: .infinity)
-            .frame(height: CorbaseTheme.primaryButtonHeight)
-            .background(
-                CorbaseTheme.accent,
-                in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
-            )
-            .opacity(isEnabled ? 1.0 : 0.42)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: mode)
         }
         .buttonStyle(CorbasePrimaryButtonStyle())
-        .disabled(!isEnabled)
+        .disabled(!isEnabled || isRunning)
+    }
+
+    private var isRunning: Bool {
+        if case .running = mode { return true }
+        return false
     }
 }
 
@@ -110,16 +197,32 @@ struct CorbaseCard<Content: View>: View {
 struct CorbaseChoiceCard: View {
     let title: String
     let subtitle: String
+    var systemImage: String? = nil
+    var iconTint: Color? = nil
     var trailingMeta: String? = nil
     let isSelected: Bool
     var isEnabled: Bool = true
     let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.corbaseAccent) private var corbaseAccent
 
     var body: some View {
+        let accentColor = CorbaseTheme.accent(for: corbaseAccent)
         Button(action: action) {
             HStack(spacing: 14) {
+                if let systemImage {
+                    let tint = iconTint ?? accentColor
+                    Image(systemName: systemImage)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(tint)
+                        .frame(width: 36, height: 36)
+                        .background(
+                            tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        )
+                }
+
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text(title)
@@ -146,7 +249,7 @@ struct CorbaseChoiceCard: View {
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 22))
-                            .foregroundStyle(CorbaseTheme.accent)
+                            .foregroundStyle(accentColor)
                     } else {
                         Circle()
                             .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
@@ -156,7 +259,7 @@ struct CorbaseChoiceCard: View {
                 .accessibilityHidden(true)
             }
             .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
             .background(
                 isSelected ? CorbaseTheme.elevated : CorbaseTheme.card,
                 in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
@@ -164,7 +267,7 @@ struct CorbaseChoiceCard: View {
             .overlay(
                 RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
                     .strokeBorder(
-                        isSelected ? CorbaseTheme.accent.opacity(0.85) : CorbaseTheme.border,
+                        isSelected ? accentColor.opacity(0.85) : CorbaseTheme.border,
                         lineWidth: isSelected ? 1.5 : 0.75
                     )
             )
@@ -178,6 +281,103 @@ struct CorbaseChoiceCard: View {
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .sensoryFeedback(.selection, trigger: isSelected)
+    }
+}
+
+enum SelectionTriState: Equatable {
+    case none
+    case partial
+    case all
+}
+
+struct CorbaseTriStateIndicator: View {
+    let state: SelectionTriState
+    var size: CGFloat = 22
+    @Environment(\.corbaseAccent) private var corbaseAccent
+
+    var body: some View {
+        let accentColor = CorbaseTheme.accent(for: corbaseAccent)
+        let fgColor = CorbaseTheme.accentForeground(for: corbaseAccent)
+        Group {
+            switch state {
+            case .all:
+                ZStack {
+                    Circle()
+                        .fill(accentColor)
+                        .frame(width: size, height: size)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: size * 0.50, weight: .bold))
+                        .foregroundStyle(fgColor)
+                }
+            case .partial:
+                ZStack {
+                    Circle()
+                        .fill(accentColor.opacity(0.18))
+                        .frame(width: size, height: size)
+                    Circle()
+                        .strokeBorder(accentColor, lineWidth: 1.5)
+                        .frame(width: size, height: size)
+                    Image(systemName: "minus")
+                        .font(.system(size: size * 0.48, weight: .bold))
+                        .foregroundStyle(accentColor)
+                }
+            case .none:
+                Circle()
+                    .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
+                    .frame(width: size, height: size)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct CorbaseAccentPicker: View {
+    let selected: AccentTheme
+    let l10n: L10n
+    let onSelect: (AccentTheme) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(AccentTheme.allCases) { theme in
+                let isSelected = selected == theme
+                let swatch = CorbaseTheme.accentSwatchColor(for: theme, colorScheme: colorScheme)
+                Button {
+                    onSelect(theme)
+                } label: {
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle()
+                                .fill(swatch)
+                                .frame(width: 28, height: 28)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.28), lineWidth: 0.5)
+                                )
+                            if isSelected {
+                                Circle()
+                                    .strokeBorder(swatch, lineWidth: 2)
+                                    .frame(width: 36, height: 36)
+                            }
+                        }
+                        .frame(width: 38, height: 38)
+
+                        Text(l10n.accentName(theme))
+                            .font(.caption2.weight(isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? CorbaseTheme.textPrimary : CorbaseTheme.textMuted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(l10n.accentName(theme))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selected)
     }
 }
 
@@ -314,6 +514,8 @@ struct CorbaseQuietTip: View {
     var buttonTitle: String? = nil
     var onButtonTap: (() -> Void)? = nil
 
+    @Environment(\.corbaseAccent) private var corbaseAccent
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if showTopDivider {
@@ -324,7 +526,7 @@ struct CorbaseQuietTip: View {
             HStack(spacing: 6) {
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(CorbaseTheme.accent)
+                    .foregroundStyle(CorbaseTheme.accent(for: corbaseAccent))
                 Text(title)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(CorbaseTheme.textPrimary)
@@ -347,43 +549,5 @@ struct CorbaseQuietTip: View {
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct CorbaseSearchField: View {
-    @Binding var text: String
-    let placeholder: String
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.body)
-                .foregroundStyle(CorbaseTheme.textMuted)
-            TextField(placeholder, text: $text)
-                .font(.body)
-                .foregroundStyle(CorbaseTheme.textPrimary)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            if !text.isEmpty {
-                Button {
-                    text = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.body)
-                        .foregroundStyle(CorbaseTheme.textMuted)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 44)
-        .background(
-            CorbaseTheme.segmentTrack,
-            in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusControl, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: CorbaseTheme.radiusControl, style: .continuous)
-                .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
-        )
     }
 }

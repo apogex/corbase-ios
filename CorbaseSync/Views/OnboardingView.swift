@@ -21,8 +21,11 @@ struct OnboardingView: View {
     @State private var isBusy = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.corbaseAccent) private var corbaseAccent
 
     private var l10n: L10n { store.l10n }
+    private var accentColor: Color { CorbaseTheme.accent(for: corbaseAccent) }
 
     var body: some View {
         NavigationStack {
@@ -70,7 +73,7 @@ struct OnboardingView: View {
                 )
             }
         }
-        .tint(CorbaseTheme.accent)
+        .tint(accentColor)
         .onAppear {
             switch store.syncDestinationKind {
             case .iCloudContainer:
@@ -84,6 +87,22 @@ struct OnboardingView: View {
         .onChange(of: store.lastFolderPickToken) { _, _ in
             folderOption = .customFolder
         }
+    }
+
+    private func heroBadge(_ systemImage: String, tint: Color) -> some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 28, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: 56, height: 56)
+            .background(
+                tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(tint.opacity(0.22), lineWidth: 0.75)
+            )
+            .accessibilityHidden(true)
     }
 
     private var topBar: some View {
@@ -106,7 +125,7 @@ struct OnboardingView: View {
             HStack(spacing: 6) {
                 ForEach(0..<3, id: \.self) { index in
                     Capsule()
-                        .fill(index == step ? CorbaseTheme.accent : CorbaseTheme.borderStrong.opacity(0.6))
+                        .fill(index == step ? accentColor : CorbaseTheme.borderStrong.opacity(0.6))
                         .frame(width: index == step ? 24 : 6, height: 5)
                 }
             }
@@ -137,7 +156,8 @@ struct OnboardingView: View {
         let countMeta = showCount ? "\(store.selectedMetricIDs.count)/\(MetricCatalog.totalCount)" : nil
 
         return VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
+                heroBadge("heart.text.square.fill", tint: accentColor)
                 Text(l10n.onb1Title)
                     .font(.largeTitle.weight(.bold))
                     .tracking(-0.3)
@@ -179,7 +199,8 @@ struct OnboardingView: View {
             ?? l10n.onb2CustomPlaceholderSub
 
         return VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
+                heroBadge("icloud.and.arrow.up.fill", tint: CorbaseTheme.destinationTint(for: .iCloudContainer))
                 Text(l10n.onb2Title)
                     .font(.largeTitle.weight(.bold))
                     .tracking(-0.3)
@@ -195,6 +216,8 @@ struct OnboardingView: View {
                 CorbaseChoiceCard(
                     title: l10n.onb2ICloud,
                     subtitle: l10n.onb2ICloudSub,
+                    systemImage: CorbaseTheme.destinationSymbol(for: .iCloudContainer),
+                    iconTint: CorbaseTheme.destinationTint(for: .iCloudContainer),
                     isSelected: folderOption == .iCloud
                 ) {
                     folderOption = .iCloud
@@ -203,6 +226,8 @@ struct OnboardingView: View {
                 CorbaseChoiceCard(
                     title: l10n.storageCustomFolder,
                     subtitle: customSub,
+                    systemImage: CorbaseTheme.destinationSymbol(for: .customFolder),
+                    iconTint: CorbaseTheme.destinationTint(for: .customFolder),
                     isSelected: folderOption == .customFolder
                 ) {
                     store.showFolderPicker = true
@@ -211,6 +236,8 @@ struct OnboardingView: View {
                 CorbaseChoiceCard(
                     title: l10n.onb2Manual,
                     subtitle: l10n.onb2ManualSub,
+                    systemImage: CorbaseTheme.destinationSymbol(for: .manual),
+                    iconTint: CorbaseTheme.destinationTint(for: .manual),
                     isSelected: folderOption == .manual
                 ) {
                     folderOption = .manual
@@ -222,7 +249,8 @@ struct OnboardingView: View {
     private var stepThreeAutoExport: some View {
         let hasFolder = folderOption != .manual && store.hasSyncFolder
         return VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
+                heroBadge("bolt.badge.automatic.fill", tint: accentColor)
                 Text(l10n.onb3Title)
                     .font(.largeTitle.weight(.bold))
                     .tracking(-0.3)

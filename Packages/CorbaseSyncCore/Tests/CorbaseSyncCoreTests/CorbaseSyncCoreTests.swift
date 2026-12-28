@@ -591,4 +591,79 @@ struct CorbaseSyncCoreTests {
         #expect(built.sizeBytes > 0)
         #expect(built.manifest.counts.workouts == 1)
     }
+
+    @Test("BUG-11: AnchoredPagination continues when deleted tombstones consume page limit")
+    func anchoredPaginationTombstones() {
+        #expect(AnchoredPagination.shouldContinue(samplesCount: 0, deletedCount: 5_000, anchorAdvanced: true, pagesFetched: 1))
+        #expect(AnchoredPagination.shouldContinue(samplesCount: 120, deletedCount: 4_880, anchorAdvanced: true, pagesFetched: 2))
+        #expect(!AnchoredPagination.shouldContinue(samplesCount: 0, deletedCount: 0, anchorAdvanced: true, pagesFetched: 1))
+        #expect(!AnchoredPagination.shouldContinue(samplesCount: 100, deletedCount: 10, anchorAdvanced: false, pagesFetched: 1))
+        #expect(!AnchoredPagination.shouldContinue(
+            samplesCount: 5_000,
+            deletedCount: 0,
+            anchorAdvanced: true,
+            pagesFetched: AnchoredPagination.maxPagesPerQuery
+        ))
+    }
+
+    @Test("PLAT-05: Sleep incremental overlap expands from -30m to -24h")
+    func sleepIncrementalOverlap() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = berlinTZ
+        let now = makeDate(2026, 12, 28, 13, 0, 0)
+        let last = makeDate(2026, 12, 28, 9, 30, 0)
+        let exportStart = last.addingTimeInterval(-DateRangeValidator.incrementalOverlapSeconds)
+
+        let sleepInc = DateRangeValidator.sleepWindowStart(
+            exportStart: exportStart,
+            exportEnd: now,
+            isIncremental: true,
+            calendar: cal
+        )
+        #expect(sleepInc == makeDate(2026, 12, 27, 9, 30, 0))
+
+        let sleepNonInc = DateRangeValidator.sleepWindowStart(
+            exportStart: exportStart,
+            exportEnd: now,
+            isIncremental: false,
+            calendar: cal
+        )
+        #expect(sleepNonInc == exportStart)
+
+        let cappedStart = cal.date(byAdding: .day, value: -90, to: now)!
+        let cappedSleep = DateRangeValidator.sleepWindowStart(
+            exportStart: cappedStart,
+            exportEnd: now,
+            isIncremental: true,
+            calendar: cal
+        )
+        #expect(cappedSleep == cappedStart)
+    }
+
+    @Test("PLAT-06: Window duration formatter renders human-readable EN and RU labels")
+    func windowDurationFormatter() {
+        let base = makeDate(2026, 12, 28, 9, 0, 0)
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(25), isRussian: false) == "< 1m")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(25), isRussian: true) == "< 1м")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(45 * 60), isRussian: false) == "45m")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(45 * 60), isRussian: true) == "45м")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(3 * 3600), isRussian: false) == "3h")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(3 * 3600), isRussian: true) == "3ч")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(3 * 3600 + 30 * 60), isRussian: false) == "3h 30m")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(3 * 3600 + 30 * 60), isRussian: true) == "3ч 30м")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(72 * 3600), isRussian: false) == "3 d")
+        #expect(DateRangeValidator.formatWindowDuration(start: base, end: base.addingTimeInterval(72 * 3600), isRussian: true) == "3 дн.")
+    }
+
+    @Test("AccentTheme maps alternate app icons and brand asset names")
+    func accentThemeMappings() {
+        #expect(AccentTheme.allCases == [.orange, .coral, .cobalt, .emerald, .graphite])
+        #expect(AccentTheme.orange.alternateIconName == nil)
+        #expect(AccentTheme.coral.alternateIconName == "AppIconCoral")
+        #expect(AccentTheme.cobalt.alternateIconName == "AppIconCobalt")
+        #expect(AccentTheme.emerald.alternateIconName == "AppIconEmerald")
+        #expect(AccentTheme.graphite.alternateIconName == "AppIconGraphite")
+        #expect(AccentTheme.orange.brandIconAssetName == "BrandIcon")
+        #expect(AccentTheme.graphite.brandIconAssetName == "BrandIconGraphite")
+    }
 }

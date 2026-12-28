@@ -103,6 +103,7 @@ final class HealthKitExporter: @unchecked Sendable {
         end: Date,
         selectedMetricIDs: Set<String>,
         includeGPX: Bool,
+        isIncremental: Bool = false,
         appVersion: String,
         progress: @escaping @Sendable (Int, Double) -> Void
     ) async throws -> ExportRunResult {
@@ -207,15 +208,22 @@ final class HealthKitExporter: @unchecked Sendable {
 
         if hkCodes.contains("HKCategoryTypeIdentifierSleepAnalysis"),
            let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) {
-            for (chunkIdx, chunk) in chunks.enumerated() {
+            let sleepStart = DateRangeValidator.sleepWindowStart(
+                exportStart: start,
+                exportEnd: end,
+                isIncremental: isIncremental
+            )
+            let sleepChunks = DateRangeValidator.dateChunks(from: sleepStart, to: end, chunkDays: 90)
+            let isSleepMultiChunk = sleepChunks.count > 1
+            for (chunkIdx, chunk) in sleepChunks.enumerated() {
                 try Task.checkCancellation()
                 touchActiveMarker(at: activeMarkerURL)
-                let isLastChunk = chunkIdx == chunks.count - 1
-                let predEnd = isMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
+                let isLastChunk = chunkIdx == sleepChunks.count - 1
+                let predEnd = isSleepMultiChunk && isLastChunk ? chunk.end.addingTimeInterval(1) : chunk.end
                 let predicate = HKQuery.predicateForSamples(
                     withStart: chunk.start,
                     end: predEnd,
-                    options: isMultiChunk ? .strictStartDate : []
+                    options: isSleepMultiChunk ? .strictStartDate : []
                 )
                 try await forEachAnchoredPage(type: sleepType, predicate: predicate) { samples in
                     var block = ""
@@ -244,7 +252,7 @@ final class HealthKitExporter: @unchecked Sendable {
                         try sleepWriter.append(block)
                     }
                 }
-                let frac = Double(chunkIdx + 1) / Double(max(1, chunks.count))
+                let frac = Double(chunkIdx + 1) / Double(max(1, sleepChunks.count))
                 progress(1, 0.60 + 0.12 * frac)
             }
         }
@@ -272,9 +280,11 @@ final class HealthKitExporter: @unchecked Sendable {
                     options: isMultiChunk ? .strictStartDate : []
                 )
                 var anchor: HKQueryAnchor?
+                var pageCount = 0
                 while true {
                     try Task.checkCancellation()
                     let page = try await queryAnchoredPage(type: workoutType, predicate: predicate, anchor: anchor)
+                    pageCount += 1
                     var workoutsToProcess: [WorkoutBox] = []
                     workoutsToProcess.reserveCapacity(page.samples.count)
                     for case let workout as HKWorkout in page.samples {
@@ -320,7 +330,13 @@ final class HealthKitExporter: @unchecked Sendable {
                             )
                         )
                     }
-                    if page.samples.count < Self.pageLimit || page.newAnchor == nil || page.newAnchor == anchor {
+                    let anchorAdvanced = page.newAnchor != nil && page.newAnchor != anchor
+                    if !AnchoredPagination.shouldContinue(
+                        samplesCount: page.samples.count,
+                        deletedCount: page.deletedCount,
+                        anchorAdvanced: anchorAdvanced,
+                        pagesFetched: pageCount
+                    ) {
                         break
                     }
                     anchor = page.newAnchor
@@ -651,12 +667,20 @@ final class HealthKitExporter: @unchecked Sendable {
                 predicate: predicate,
                 anchor: anchor,
                 limit: Self.pageLimit
-            ) { _, samples, _, newAnchor, error in
+            ) { _, samples, deletedObjects, newAnchor, error in
                 if let error {
                     complete(.failure(Self.mapError(error)))
                     return
                 }
-                complete(.success(AnchoredPageBox(samples: samples ?? [], newAnchor: newAnchor)))
+                complete(
+                    .success(
+                        AnchoredPageBox(
+                            samples: samples ?? [],
+                            deletedCount: deletedObjects?.count ?? 0,
+                            newAnchor: newAnchor
+                        )
+                    )
+                )
             }
         }
     }
@@ -667,15 +691,23 @@ final class HealthKitExporter: @unchecked Sendable {
         body: ([HKSample]) throws -> Void
     ) async throws {
         var anchor: HKQueryAnchor?
+        var pageCount = 0
         while true {
             try Task.checkCancellation()
             let page = try await queryAnchoredPage(type: type, predicate: predicate, anchor: anchor)
+            pageCount += 1
             if !page.samples.isEmpty {
                 try autoreleasepool {
                     try body(page.samples)
                 }
             }
-            if page.samples.count < Self.pageLimit || page.newAnchor == nil || page.newAnchor == anchor {
+            let anchorAdvanced = page.newAnchor != nil && page.newAnchor != anchor
+            if !AnchoredPagination.shouldContinue(
+                samplesCount: page.samples.count,
+                deletedCount: page.deletedCount,
+                anchorAdvanced: anchorAdvanced,
+                pagesFetched: pageCount
+            ) {
                 break
             }
             anchor = page.newAnchor
@@ -823,6 +855,7 @@ private struct SampleTypeBox: @unchecked Sendable {
 
 private struct AnchoredPageBox: @unchecked Sendable {
     let samples: [HKSample]
+    let deletedCount: Int
     let newAnchor: HKQueryAnchor?
 }
 

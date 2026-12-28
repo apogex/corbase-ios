@@ -34,10 +34,53 @@ public enum LanguagePreference: String, CaseIterable, Codable, Identifiable, Sen
     public var id: String { rawValue }
 }
 
+public enum AccentTheme: String, CaseIterable, Codable, Identifiable, Sendable {
+    case orange
+    case coral
+    case cobalt
+    case emerald
+    case graphite
+
+    public var id: String { rawValue }
+
+    public var alternateIconName: String? {
+        switch self {
+        case .orange: return nil
+        case .coral: return "AppIconCoral"
+        case .cobalt: return "AppIconCobalt"
+        case .emerald: return "AppIconEmerald"
+        case .graphite: return "AppIconGraphite"
+        }
+    }
+
+    public var brandIconAssetName: String {
+        switch self {
+        case .orange: return "BrandIcon"
+        case .coral: return "BrandIconCoral"
+        case .cobalt: return "BrandIconCobalt"
+        case .emerald: return "BrandIconEmerald"
+        case .graphite: return "BrandIconGraphite"
+        }
+    }
+}
+
+public enum AnchoredPagination {
+    public static let maxPagesPerQuery = 10_000
+
+    public static func shouldContinue(
+        samplesCount: Int,
+        deletedCount: Int,
+        anchorAdvanced: Bool,
+        pagesFetched: Int
+    ) -> Bool {
+        anchorAdvanced && (samplesCount + deletedCount > 0) && pagesFetched < maxPagesPerQuery
+    }
+}
+
 public enum ExportPhase: Equatable, Sendable {
     case idle
     case running(stepIndex: Int, progress: Double)
-    case done(sizeBytes: Int, fileURL: URL?)
+    case done(samples: Int, workouts: Int, sizeBytes: Int, destination: String, fileURL: URL?)
     case fresh
     case failed(String)
 }

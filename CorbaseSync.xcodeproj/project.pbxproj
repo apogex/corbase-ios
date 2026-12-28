@@ -14,6 +14,7 @@
 		291286630B35B8A0B2608D09 /* SyncFolderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DCE8585162A9A4437B58B3 /* SyncFolderManager.swift */; };
 		2FD105A6DE521D1051945C80 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FDE1A38AB334BAD2FB32B60C /* HealthKit.framework */; };
 		30AC82E09BAFC0DC511CB220 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F76EDD57599F7C8709633D /* HomeView.swift */; };
+		3489B4604D92BAD888EAAE3C /* DestinationPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99FFD6454CAFCC593E139E98 /* DestinationPickerSheet.swift */; };
 		41060C3F95BF368166901369 /* CorbaseSyncApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D67FEF4C9BE0CD5A8AED18F /* CorbaseSyncApp.swift */; };
 		4E7EFA52B5C7EFA17536B05A /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41221B5103C7BBAC24B840F3 /* UniformTypeIdentifiers.framework */; };
 		567D01BD86FBE56729C143B8 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 65CD732D2B6FF0154DCCDCDF /* AppIntents.framework */; };
@@ -66,6 +67,7 @@
 		8D266A2502B2F05FD5CA3C83 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
 		969BB73B54BD9761D0A65641 /* HealthKitExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitExporter.swift; sourceTree = "<group>"; };
 		98A47FF39D7530189C1B8A25 /* CorbaseSyncCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CorbaseSyncCore; path = Packages/CorbaseSyncCore; sourceTree = SOURCE_ROOT; };
+		99FFD6454CAFCC593E139E98 /* DestinationPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationPickerSheet.swift; sourceTree = "<group>"; };
 		A2CEE40E3CCCD0F86A692A6C /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
 		A35E9231BF2637D3744E617F /* ExportHealthDataIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportHealthDataIntent.swift; sourceTree = "<group>"; };
 		A521902A74396D3EA86CD215 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -189,6 +191,7 @@
 		9CA67F7B71F095E85CF9EFD6 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				99FFD6454CAFCC593E139E98 /* DestinationPickerSheet.swift */,
 				79F76EDD57599F7C8709633D /* HomeView.swift */,
 				D0AB16F64D734FA5F49D8CF5 /* MetricsPickerView.swift */,
 				F750489A275A9545D3E74411 /* OnboardingView.swift */,
@@ -352,6 +355,7 @@
 				D522DA7DFBB420F978D96D14 /* AppStore.swift in Sources */,
 				8A6C57D0037377A2E83BECC7 /* CorbaseComponents.swift in Sources */,
 				41060C3F95BF368166901369 /* CorbaseSyncApp.swift in Sources */,
+				3489B4604D92BAD888EAAE3C /* DestinationPickerSheet.swift in Sources */,
 				76A7D8291B0E339DE88B4E9F /* DocumentPicker.swift in Sources */,
 				A71C8C13509FDC8478FD0229 /* ExportHealthDataIntent.swift in Sources */,
 				F856308D09DEFBB2E97604E5 /* HealthKitCatalog.swift in Sources */,
@@ -405,6 +409,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
 				CODE_SIGN_ENTITLEMENTS = CorbaseSync/Resources/CorbaseSync.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -429,6 +434,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = CorbaseSync/Resources/CorbaseSync.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = CorbaseSync/Resources/Info.plist;
@@ -475,7 +481,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -495,7 +501,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -544,7 +550,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -558,7 +564,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -15,24 +15,21 @@ struct HomeView: View {
     @State private var exportTrigger = 0
     @State private var activeDateField: ActiveDateField? = nil
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.corbaseAccent) private var corbaseAccent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var l10n: L10n { store.l10n }
+    private var accentColor: Color { CorbaseTheme.accent(for: corbaseAccent) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if shouldShowStatusStrip {
-                    statusStrip
-                }
+                syncStatusCard
                 periodCard
                 if store.period == .custom {
                     dateRangeCard
                 }
-                metricsRow
-                if store.showInlineGPXToggle {
-                    inlineGPXRow
-                }
+                exportSetupCard
             }
             .frame(maxWidth: CorbaseTheme.maxReadableWidth, alignment: .leading)
             .padding(.horizontal, 16)
@@ -55,20 +52,7 @@ struct HomeView: View {
         }
         .toolbar {
             leadingBrandToolbarItem
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    if isSplitSidebar {
-                        store.sidebarDestination = .settings
-                    } else {
-                        store.compactPath.append(.settings)
-                    }
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.textSecondary)
-                }
-                .accessibilityLabel(l10n.settingsTitle)
-            }
+            trailingSettingsToolbarItem
         }
         .sensoryFeedback(.selection, trigger: store.period)
         .sensoryFeedback(.impact(weight: .medium), trigger: exportTrigger)
@@ -91,63 +75,129 @@ struct HomeView: View {
         }
     }
 
+    @ToolbarContentBuilder
+    private var trailingSettingsToolbarItem: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarTrailing) {
+                settingsButton
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarTrailing) {
+                settingsButton
+            }
+        }
+    }
+
     private var brandHeader: some View {
         HStack(spacing: 11) {
-            CorbaseBrandIcon(size: 32)
+            CorbaseBrandIcon(assetName: store.activeBrandIconAssetName, size: 32)
             Text(l10n.appTitle)
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 23, weight: .bold))
                 .tracking(-0.4)
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .fixedSize(horizontal: true, vertical: false)
         }
     }
 
-    private var shouldShowStatusStrip: Bool {
-        switch store.phase {
-        case .running, .fresh, .failed:
-            return true
-        case .idle, .done:
-            return false
+    private var settingsButton: some View {
+        Button {
+            navigate(to: .settings)
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(CorbaseTheme.textPrimary)
+                .frame(width: 36, height: 36)
+                .corbaseGlassActionSurface()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(l10n.settingsTitle)
+    }
+
+    private func navigate(to destination: SidebarDestination) {
+        if isSplitSidebar {
+            store.sidebarDestination = destination
+        } else {
+            store.compactPath.append(destination)
         }
     }
 
+    // MARK: - Always-visible SyncStatusCard
+
     @ViewBuilder
-    private var statusStrip: some View {
+    private var syncStatusCard: some View {
         switch store.phase {
-        case let .running(_, progress):
+        case let .running(stepIndex, progress):
             let clamped = min(1.0, max(0.0, progress))
+            let steps = l10n.syncSteps
+            let label = steps.indices.contains(stepIndex) ? steps[stepIndex] : l10n.statusSyncing
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Text(l10n.statusSyncing)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(CorbaseTheme.accent)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(accentColor)
+                            .frame(width: 8, height: 8)
+                        Text(label)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(CorbaseTheme.textPrimary)
                         Spacer()
                         Text("\(Int((clamped * 100).rounded()))%")
-                            .font(.body.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(CorbaseTheme.textPrimary)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(accentColor)
                     }
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule()
                                 .fill(CorbaseTheme.segmentTrack)
                             Capsule()
-                                .fill(CorbaseTheme.accent)
+                                .fill(accentColor)
                                 .frame(width: max(10, geo.size.width * clamped))
                                 .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: clamped)
                         }
                     }
-                    .frame(height: 10)
+                    .frame(height: 6)
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
 
+        case let .done(samples, workouts, sizeBytes, destination, _):
+            Button {
+                navigate(to: .history)
+            } label: {
+                CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(CorbaseTheme.success)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(l10n.savedStatusSubtitle(destination: destination, size: DateRangeValidator.formatByteSize(sizeBytes)))
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(CorbaseTheme.textPrimary)
+                                .lineLimit(1)
+                            Text(l10n.archiveSummary(samples: samples, workouts: workouts, size: DateRangeValidator.formatByteSize(sizeBytes)))
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(CorbaseTheme.textSecondary)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CorbaseTheme.textMuted)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
+                    .contentShape(Rectangle())
+                }
+            }
+            .buttonStyle(.plain)
+
         case .fresh:
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
+            CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
                 HStack(spacing: 10) {
                     Circle()
                         .fill(CorbaseTheme.success)
-                        .frame(width: 9, height: 9)
+                        .frame(width: 8, height: 8)
                     Text(l10n.statusFresh)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(CorbaseTheme.success)
@@ -160,29 +210,84 @@ struct HomeView: View {
                     .foregroundStyle(CorbaseTheme.textPrimary)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .padding(.vertical, 13)
             }
 
         case let .failed(message):
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusCallout) {
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(CorbaseTheme.error)
-                        .frame(width: 9, height: 9)
-                    Text(message)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.error)
-                        .lineLimit(2)
-                    Spacer(minLength: 4)
+            Button {
+                navigate(to: .history)
+            } label: {
+                CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(CorbaseTheme.error)
+                        Text(message)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(CorbaseTheme.error)
+                            .lineLimit(2)
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CorbaseTheme.textMuted)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
             }
+            .buttonStyle(.plain)
 
-        case .idle, .done:
-            EmptyView()
+        case .idle:
+            if let last = store.lastSuccessfulExportAt {
+                let lastEntry = store.exportHistory.first(where: { $0.resolvedStatus == .succeeded })
+                Button {
+                    navigate(to: .history)
+                } label: {
+                    CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+                        HStack(spacing: 10) {
+                            Circle()
+                                .fill(CorbaseTheme.success)
+                                .frame(width: 8, height: 8)
+                            Text("\(l10n.syncedPrefix) · \(l10n.todayLabel(for: last))")
+                                .font(.subheadline.weight(.medium).monospacedDigit())
+                                .foregroundStyle(CorbaseTheme.textPrimary)
+                                .lineLimit(1)
+                            Spacer(minLength: 6)
+                            if let lastEntry, lastEntry.sizeBytes > 0 {
+                                Text(DateRangeValidator.formatByteSize(lastEntry.sizeBytes))
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(CorbaseTheme.textMuted)
+                            }
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(CorbaseTheme.textMuted)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 13)
+                        .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.plain)
+            } else {
+                CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(CorbaseTheme.textMuted.opacity(0.6))
+                            .frame(width: 8, height: 8)
+                        Text(l10n.statusNoExportYet)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(CorbaseTheme.textSecondary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
+                }
+            }
         }
     }
+
+    // MARK: - RANGE Card
 
     private var periodCard: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -198,36 +303,36 @@ struct HomeView: View {
                         store.setPeriod(.custom)
                     } label: {
                         HStack(alignment: .center, spacing: 8) {
+                            Image(systemName: "calendar")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(CorbaseTheme.textMuted)
+
                             switch store.resolvedWindowResult {
                             case let .success(window):
                                 if store.period == .allTime && store.earliestHealthDate == nil {
                                     Text(l10n.allTimeRangePlaceholder)
-                                        .font(.body.weight(.semibold))
+                                        .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(CorbaseTheme.textPrimary)
                                         .lineLimit(1)
                                     Spacer(minLength: 4)
-                                    Text(l10n.allTimeShort)
-                                        .font(.subheadline)
-                                        .foregroundStyle(CorbaseTheme.textMuted)
+                                    durationCapsule(l10n.allTimeShort)
                                 } else {
                                     let parts = rangeDisplayParts(window)
-                                    HStack(spacing: 6) {
+                                    HStack(spacing: 5) {
                                         Text(parts.start)
-                                            .font(.body.weight(.semibold).monospacedDigit())
+                                            .font(.subheadline.weight(.semibold).monospacedDigit())
                                             .foregroundStyle(CorbaseTheme.textPrimary)
                                         Text("\u{2013}")
-                                            .font(.body.weight(.medium))
+                                            .font(.subheadline.weight(.medium))
                                             .foregroundStyle(CorbaseTheme.textMuted)
                                         Text(parts.end)
-                                            .font(.body.weight(.semibold).monospacedDigit())
+                                            .font(.subheadline.weight(.semibold).monospacedDigit())
                                             .foregroundStyle(CorbaseTheme.textPrimary)
                                     }
                                     .lineLimit(1)
-                                    .minimumScaleFactor(0.85)
+                                    .minimumScaleFactor(0.82)
                                     Spacer(minLength: 4)
-                                    Text(window.isOverlap ? l10n.overlapShort : "\(window.daysCount) \(l10n.daysShort)")
-                                        .font(.subheadline.monospacedDigit())
-                                        .foregroundStyle(CorbaseTheme.textMuted)
+                                    durationCapsule(durationBadgeText(for: window))
                                 }
                             case let .failure(error):
                                 HStack(spacing: 6) {
@@ -241,6 +346,10 @@ struct HomeView: View {
                                 }
                                 Spacer(minLength: 0)
                             }
+
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(CorbaseTheme.textMuted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -250,7 +359,7 @@ struct HomeView: View {
                     Divider()
                         .overlay(CorbaseTheme.border)
 
-                    // Neutral 2 x 3 period grid (Quiet Precision: no orange fill here)
+                    // Neutral 2 x 3 period grid with 6pt accent dot on active tile
                     LazyVGrid(
                         columns: [
                             GridItem(.flexible(), spacing: 10),
@@ -271,6 +380,31 @@ struct HomeView: View {
         }
     }
 
+    private func durationCapsule(_ text: String) -> some View {
+        Text(text)
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(CorbaseTheme.textSecondary)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(CorbaseTheme.secondaryButtonBg, in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
+            )
+            .lineLimit(1)
+    }
+
+    private func durationBadgeText(for window: ResolvedExportWindow) -> String {
+        if store.period == .sinceLast {
+            return DateRangeValidator.formatWindowDuration(
+                start: window.start,
+                end: window.end,
+                isRussian: l10n.isRussian
+            )
+        }
+        return "\(window.daysCount) \(l10n.daysShort)"
+    }
+
     private func periodButton(_ period: ExportPeriod, systemImage: String? = nil) -> some View {
         let isDisabled = (period == .sinceLast && !store.hasPreviousExport)
         let active = !isDisabled && store.period == period
@@ -278,14 +412,18 @@ struct HomeView: View {
             store.setPeriod(period)
         } label: {
             HStack(spacing: 6) {
-                if let systemImage {
+                if active {
+                    Circle()
+                        .fill(accentColor)
+                        .frame(width: 6, height: 6)
+                } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(.callout.weight(.medium))
                 }
                 Text(l10n.periodLabel(period))
                     .font(.callout.weight(active ? .semibold : .medium))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.82)
             }
             .foregroundStyle(
                 isDisabled
@@ -293,7 +431,7 @@ struct HomeView: View {
                     : (active ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
             )
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 52)
+            .frame(minHeight: 50)
             .padding(.horizontal, 8)
             .background(
                 active ? CorbaseTheme.segmentThumb : CorbaseTheme.canvas,
@@ -385,7 +523,7 @@ struct HomeView: View {
                     )
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 56)
+            .frame(minHeight: 54)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -411,7 +549,7 @@ struct HomeView: View {
                     )
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(CorbaseTheme.accent)
+                    .tint(accentColor)
                 case .to:
                     DatePicker(
                         l10n.dateTo,
@@ -424,7 +562,7 @@ struct HomeView: View {
                     )
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(CorbaseTheme.accent)
+                    .tint(accentColor)
                 }
                 Spacer(minLength: 0)
             }
@@ -439,7 +577,7 @@ struct HomeView: View {
                         activeDateField = nil
                     }
                     .fontWeight(.semibold)
-                    .foregroundStyle(CorbaseTheme.accent)
+                    .foregroundStyle(accentColor)
                 }
             }
         }
@@ -447,6 +585,7 @@ struct HomeView: View {
         .presentationDragIndicator(.visible)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)
+        .environment(\.corbaseAccent, store.accentTheme)
     }
 
     private func rangeDisplayParts(_ window: ResolvedExportWindow) -> (start: String, end: String) {
@@ -460,94 +599,174 @@ struct HomeView: View {
         }
     }
 
-    private var metricsRow: some View {
+    // MARK: - Unified EXPORT SETUP Card
+
+    private var exportSetupCard: some View {
         let allSelected = store.selectedMetricIDs.count == MetricCatalog.totalCount
         let gpxSuffix = store.includeGPX ? " · GPX" : ""
-        let summary = allSelected
+        let metricsSummary = allSelected
             ? "\(l10n.allCategories) (\(store.selectedMetricIDs.count))\(gpxSuffix)"
             : "\(store.selectedMetricIDs.count)/\(MetricCatalog.totalCount)\(gpxSuffix)"
 
-        return Button {
-            if isSplitSidebar {
-                store.sidebarDestination = .metrics
-            } else {
-                store.compactPath.append(.metrics)
+        let destinationValue: String = {
+            switch store.syncDestinationKind {
+            case .iCloudContainer:
+                return l10n.onb2ICloud
+            case .customFolder:
+                return store.syncFolderDisplayName ?? l10n.storageCustomFolder
+            case .manual:
+                return l10n.onb2Manual
             }
-        } label: {
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-                HStack {
-                    Text(l10n.metricsRow)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.textPrimary)
-                    Spacer(minLength: 8)
-                    HStack(spacing: 6) {
-                        Text(summary)
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(CorbaseTheme.textSecondary)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(CorbaseTheme.textMuted)
+        }()
+        let destTint = CorbaseTheme.destinationTint(for: store.syncDestinationKind)
+        let destSymbol = CorbaseTheme.destinationSymbol(for: store.syncDestinationKind)
+
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(l10n.setupSection)
+                .font(.footnote.weight(.semibold))
+                .tracking(0.8)
+                .foregroundStyle(CorbaseTheme.textMuted)
+                .padding(.horizontal, 4)
+
+            CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
+                VStack(spacing: 0) {
+                    Button {
+                        navigate(to: .metrics)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(accentColor)
+                                .frame(width: 30, height: 30)
+                                .background(
+                                    accentColor.opacity(colorScheme == .dark ? 0.16 : 0.12),
+                                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                )
+                            Text(l10n.metricsRow)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(CorbaseTheme.textPrimary)
+                            Spacer(minLength: 8)
+                            Text(metricsSummary)
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(CorbaseTheme.textSecondary)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(CorbaseTheme.textMuted)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 56)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    Divider()
+                        .overlay(CorbaseTheme.border)
+                        .padding(.leading, 58)
+
+                    Button {
+                        store.showDestinationSheet = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: destSymbol)
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(destTint)
+                                .frame(width: 30, height: 30)
+                                .background(
+                                    destTint.opacity(colorScheme == .dark ? 0.16 : 0.12),
+                                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                )
+                            Text(l10n.destinationRow)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(CorbaseTheme.textPrimary)
+                            Spacer(minLength: 8)
+                            Text(destinationValue)
+                                .font(.subheadline)
+                                .foregroundStyle(CorbaseTheme.textSecondary)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(CorbaseTheme.textMuted)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 56)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    if store.showInlineGPXToggle {
+                        Divider()
+                            .overlay(CorbaseTheme.border)
+                            .padding(.leading, 58)
+
+                        HStack(spacing: 12) {
+                            Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(CorbaseTheme.categoryTint(for: .biomech))
+                                .frame(width: 30, height: 30)
+                                .background(
+                                    CorbaseTheme.categoryTint(for: .biomech).opacity(colorScheme == .dark ? 0.16 : 0.12),
+                                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                )
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l10n.gpxLabel)
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(CorbaseTheme.textPrimary)
+                                Text(store.includeGPX ? l10n.gpxInlineSubOn : l10n.gpxInlineSubOff)
+                                    .font(.caption)
+                                    .foregroundStyle(CorbaseTheme.textSecondary)
+                            }
+                            Spacer(minLength: 8)
+                            Toggle(
+                                "",
+                                isOn: Binding(
+                                    get: { store.includeGPX },
+                                    set: { store.setIncludeGPXManually($0) }
+                                )
+                            )
+                            .labelsHidden()
+                            .tint(accentColor)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .frame(minHeight: 58)
                     }
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 58)
             }
         }
-        .buttonStyle(.plain)
     }
 
-    private var inlineGPXRow: some View {
-        CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(l10n.gpxLabel)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.textPrimary)
-                    Text(store.includeGPX ? l10n.gpxInlineSubOn : l10n.gpxInlineSubOff)
-                        .font(.subheadline)
-                        .foregroundStyle(CorbaseTheme.textSecondary)
-                }
-                Spacer(minLength: 8)
-                Toggle(
-                    "",
-                    isOn: Binding(
-                        get: { store.includeGPX },
-                        set: { store.setIncludeGPXManually($0) }
-                    )
-                )
-                .labelsHidden()
-                .tint(CorbaseTheme.accent)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(minHeight: 60)
-        }
-    }
+    // MARK: - Morphing Export Button
 
     private var exportButton: some View {
-        let isPacking: Bool
-        if case .running = store.phase {
-            isPacking = true
-        } else {
-            isPacking = false
-        }
-
+        let mode: CorbaseButtonMode
         let buttonText: String
-        if isPacking {
-            buttonText = l10n.packingButton
-        } else if !store.isCustomDateValid || (store.period == .allTime && store.earliestHealthDate == nil) {
-            buttonText = l10n.exportButton
-        } else if store.isSinceLastFresh {
-            buttonText = "\(l10n.exportButton) (0 KB)"
-        } else {
-            buttonText = "\(l10n.exportButton) (~\(store.estimatedArchiveSizeLabel))"
+
+        switch store.phase {
+        case let .running(stepIndex, progress):
+            let steps = l10n.syncSteps
+            let label = steps.indices.contains(stepIndex) ? steps[stepIndex] : l10n.packingButton
+            mode = .running(progress: progress, stepLabel: label)
+            buttonText = label
+        case .done:
+            mode = .done
+            buttonText = l10n.savedButton
+        default:
+            mode = .idle
+            if !store.isCustomDateValid || (store.period == .allTime && store.earliestHealthDate == nil) {
+                buttonText = l10n.exportButton
+            } else if store.isSinceLastFresh {
+                buttonText = "\(l10n.exportButton) (0 KB)"
+            } else {
+                buttonText = "\(l10n.exportButton) (~\(store.estimatedArchiveSizeLabel))"
+            }
         }
 
         return CorbasePrimaryButton(
             title: buttonText,
             systemImage: "arrow.up.doc",
-            isEnabled: store.canExport
+            isEnabled: store.canExport,
+            mode: mode
         ) {
             exportTrigger += 1
             Task { await store.startExport(auto: false, force: true) }

@@ -12,14 +12,15 @@ struct MetricsPickerView: View {
     @State private var isRequestingPermissions = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.corbaseAccent) private var corbaseAccent
 
     private var l10n: L10n { store.l10n }
+    private var accentColor: Color { CorbaseTheme.accent(for: corbaseAccent) }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                CorbaseSearchField(text: $searchText, placeholder: l10n.searchPlaceholder)
-
                 utilityRow
 
                 gpxToggleCard
@@ -33,19 +34,24 @@ struct MetricsPickerView: View {
             }
             .frame(maxWidth: CorbaseTheme.maxReadableWidth)
             .padding(.horizontal, 16)
-            .padding(.top, 10)
+            .padding(.top, 8)
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
         .background(CorbaseTheme.canvas.ignoresSafeArea())
+        .searchable(
+            text: $searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: l10n.searchPlaceholder
+        )
         .safeAreaInset(edge: .bottom) {
-            if !isEmbeddedInSplit || isOnboarding {
+            if isOnboarding {
                 CorbaseBottomActionBar {
                     CorbasePrimaryButton(
-                        title: isOnboarding ? l10n.saveAndAllow : l10n.save,
-                        isEnabled: !isRequestingPermissions && !(isOnboarding && store.selectedMetricIDs.isEmpty)
+                        title: l10n.saveAndAllow,
+                        isEnabled: !isRequestingPermissions && !store.selectedMetricIDs.isEmpty
                     ) {
-                        Task { await handleSaveTap() }
+                        Task { await handleOnboardingSaveTap() }
                     }
                 }
             }
@@ -78,7 +84,7 @@ struct MetricsPickerView: View {
                 }
             }
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: 40)
         .padding(.horizontal, 2)
     }
 
@@ -90,7 +96,7 @@ struct MetricsPickerView: View {
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
-                .frame(height: 40)
+                .frame(height: 36)
                 .background(
                     CorbaseTheme.secondaryButtonBg,
                     in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
@@ -99,7 +105,7 @@ struct MetricsPickerView: View {
                     RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
                         .strokeBorder(CorbaseTheme.border, lineWidth: 0.5)
                 )
-                .frame(minHeight: 44)
+                .frame(minHeight: 40)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -107,14 +113,24 @@ struct MetricsPickerView: View {
 
     private var gpxToggleCard: some View {
         let isShortRange = DateRangeValidator.shouldAutoEnableGPX(daysCount: max(1, store.estimatedDaysCount))
+        let tint = CorbaseTheme.categoryTint(for: .biomech)
+
         return CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
             HStack(spacing: 12) {
+                Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 32, height: 32)
+                    .background(
+                        tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(l10n.gpxLabel)
                         .font(.body.weight(.medium))
                         .foregroundStyle(CorbaseTheme.textPrimary)
                     Text(isShortRange ? l10n.gpxHintOn : l10n.gpxHintOff)
-                        .font(.subheadline)
+                        .font(.caption)
                         .foregroundStyle(CorbaseTheme.textSecondary)
                 }
                 Spacer(minLength: 8)
@@ -126,7 +142,7 @@ struct MetricsPickerView: View {
                     )
                 )
                 .labelsHidden()
-                .tint(CorbaseTheme.accent)
+                .tint(accentColor)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -137,8 +153,16 @@ struct MetricsPickerView: View {
     private func categoryCard(_ category: MetricCategoryID, metrics: [MetricDefinition]) -> some View {
         let allCategoryMetrics = MetricCatalog.metrics(in: category)
         let selectedCount = allCategoryMetrics.filter { store.selectedMetricIDs.contains($0.id) }.count
-        let allOn = selectedCount == allCategoryMetrics.count && !allCategoryMetrics.isEmpty
+        let triState: SelectionTriState
+        if selectedCount == 0 {
+            triState = .none
+        } else if selectedCount == allCategoryMetrics.count {
+            triState = .all
+        } else {
+            triState = .partial
+        }
         let isOpen = expandedCategories.contains(category) || !searchText.trimmingCharacters(in: .whitespaces).isEmpty
+        let tint = CorbaseTheme.categoryTint(for: category)
 
         return CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
             VStack(spacing: 0) {
@@ -150,36 +174,48 @@ struct MetricsPickerView: View {
                             expandedCategories.insert(category)
                         }
                     } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
+                            Image(systemName: CorbaseTheme.categorySymbol(for: category))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(tint)
+                                .frame(width: 30, height: 30)
+                                .background(
+                                    tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
+                                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                )
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(l10n.categoryName(category))
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(CorbaseTheme.textPrimary)
+                                    .lineLimit(1)
+                                Text("\(selectedCount)/\(allCategoryMetrics.count)")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(CorbaseTheme.textMuted)
+                            }
+                            Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
                                 .rotationEffect(.degrees(isOpen ? 90 : 0))
-                            Text(l10n.categoryName(category))
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(CorbaseTheme.textPrimary)
-                                .lineLimit(1)
-                            Text("\(selectedCount)/\(allCategoryMetrics.count)")
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(CorbaseTheme.textMuted)
-                            Spacer(minLength: 4)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
 
-                    Toggle(
-                        "",
-                        isOn: Binding(
-                            get: { allOn },
-                            set: { _ in store.toggleCategory(category) }
-                        )
-                    )
-                    .labelsHidden()
-                    .tint(CorbaseTheme.accent)
+                    Button {
+                        store.toggleCategory(category)
+                    } label: {
+                        CorbaseTriStateIndicator(state: triState, size: 22)
+                            .frame(width: 38, height: 40)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .sensoryFeedback(.selection, trigger: triState)
+                    .accessibilityLabel(l10n.categoryName(category))
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 54)
+                .padding(.leading, 14)
+                .padding(.trailing, 8)
+                .frame(minHeight: 56)
 
                 if isOpen {
                     Divider().overlay(CorbaseTheme.border)
@@ -196,15 +232,7 @@ struct MetricsPickerView: View {
                                         .foregroundStyle(isSelected ? CorbaseTheme.textPrimary : CorbaseTheme.textSecondary)
                                         .multilineTextAlignment(.leading)
                                     Spacer(minLength: 8)
-                                    if isSelected {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .font(.system(size: 22))
-                                            .foregroundStyle(CorbaseTheme.accent)
-                                    } else {
-                                        Circle()
-                                            .strokeBorder(CorbaseTheme.borderStrong, lineWidth: 1.5)
-                                            .frame(width: 22, height: 22)
-                                    }
+                                    CorbaseTriStateIndicator(state: isSelected ? .all : .none, size: 22)
                                 }
                                 .padding(.horizontal, 16)
                                 .frame(minHeight: CorbaseTheme.minTouchTarget)
@@ -226,16 +254,12 @@ struct MetricsPickerView: View {
         }
     }
 
-    private func handleSaveTap() async {
-        if isOnboarding {
-            isRequestingPermissions = true
-            defer { isRequestingPermissions = false }
-            await store.requestHealthKitPermissions(all: false, showConfirmationToast: false)
-            dismiss()
-            onOnboardingComplete?()
-        } else {
-            dismiss()
-        }
+    private func handleOnboardingSaveTap() async {
+        isRequestingPermissions = true
+        defer { isRequestingPermissions = false }
+        await store.requestHealthKitPermissions(all: false, showConfirmationToast: false)
+        dismiss()
+        onOnboardingComplete?()
     }
 
     private func filteredMetrics(in category: MetricCategoryID) -> [MetricDefinition] {
