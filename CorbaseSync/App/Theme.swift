@@ -120,7 +120,7 @@ enum CorbaseTheme {
         switch kind {
         case .iCloudContainer: return Color(light: 0x0284C7, dark: 0x38BDF8)
         case .customFolder: return Color(light: 0xB45309, dark: 0xFBBF24)
-        case .manual: return textSecondary
+        case .manual: return Color(light: 0x6366F1, dark: 0x818CF8)
         }
     }
 

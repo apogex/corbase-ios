@@ -213,13 +213,9 @@ struct SettingsView: View {
         section(l10n.secAppearance) {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 10) {
-                        Text(l10n.accentColorTitle)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(CorbaseTheme.textSecondary)
-                        Spacer()
-                        CorbaseBrandIcon(assetName: store.activeBrandIconAssetName, size: 24)
-                    }
+                    Text(l10n.accentColorTitle)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(CorbaseTheme.textSecondary)
 
                     CorbaseAccentPicker(
                         selected: store.accentTheme,

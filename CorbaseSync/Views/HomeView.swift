@@ -398,11 +398,7 @@ struct HomeView: View {
             store.setPeriod(period)
         } label: {
             HStack(spacing: 6) {
-                if active {
-                    Circle()
-                        .fill(accentColor)
-                        .frame(width: 6, height: 6)
-                } else if let systemImage {
+                if let systemImage {
                     Image(systemName: systemImage)
                         .font(.callout.weight(.medium))
                 }

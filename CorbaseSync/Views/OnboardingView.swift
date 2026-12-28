@@ -91,15 +91,15 @@ struct OnboardingView: View {
 
     private func heroBadge(_ systemImage: String, tint: Color) -> some View {
         Image(systemName: systemImage)
-            .font(.system(size: 28, weight: .semibold))
+            .font(.system(size: 22, weight: .semibold))
             .foregroundStyle(tint)
-            .frame(width: 56, height: 56)
+            .frame(width: 44, height: 44)
             .background(
                 tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(tint.opacity(0.22), lineWidth: 0.75)
             )
             .accessibilityHidden(true)
@@ -155,12 +155,15 @@ struct OnboardingView: View {
         let countMeta = showCount ? "\(store.selectedMetricIDs.count)/\(MetricCatalog.totalCount)" : nil
 
         return VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 12) {
-                heroBadge("heart.text.square.fill", tint: CorbaseTheme.categoryTint(for: .heart))
-                Text(l10n.onb1Title)
-                    .font(.largeTitle.weight(.bold))
-                    .tracking(-0.3)
-                    .foregroundStyle(CorbaseTheme.textPrimary)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 14) {
+                    heroBadge("heart.text.square.fill", tint: CorbaseTheme.categoryTint(for: .heart))
+                    Text(l10n.onb1Title)
+                        .font(.title2.weight(.bold))
+                        .tracking(-0.3)
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(l10n.onb1Desc)
                     .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
@@ -183,7 +186,7 @@ struct OnboardingView: View {
                     title: l10n.onb1Custom,
                     subtitle: l10n.onb1CustomSub,
                     systemImage: "slider.horizontal.3",
-                    iconTint: CorbaseTheme.textSecondary,
+                    iconTint: accentColor,
                     trailingMeta: countMeta,
                     isSelected: healthOption == .manual
                 ) {
@@ -202,12 +205,15 @@ struct OnboardingView: View {
             ?? l10n.onb2CustomPlaceholderSub
 
         return VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 12) {
-                heroBadge("icloud.and.arrow.up.fill", tint: CorbaseTheme.destinationTint(for: .iCloudContainer))
-                Text(l10n.onb2Title)
-                    .font(.largeTitle.weight(.bold))
-                    .tracking(-0.3)
-                    .foregroundStyle(CorbaseTheme.textPrimary)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 14) {
+                    heroBadge("icloud.and.arrow.up.fill", tint: CorbaseTheme.destinationTint(for: .iCloudContainer))
+                    Text(l10n.onb2Title)
+                        .font(.title2.weight(.bold))
+                        .tracking(-0.3)
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(l10n.onb2Desc)
                     .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
@@ -252,12 +258,15 @@ struct OnboardingView: View {
     private var stepThreeAutoExport: some View {
         let hasFolder = folderOption != .manual && store.hasSyncFolder
         return VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 12) {
-                heroBadge("bolt.badge.automatic.fill", tint: accentColor)
-                Text(l10n.onb3Title)
-                    .font(.largeTitle.weight(.bold))
-                    .tracking(-0.3)
-                    .foregroundStyle(CorbaseTheme.textPrimary)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 14) {
+                    heroBadge("bolt.badge.automatic.fill", tint: accentColor)
+                    Text(l10n.onb3Title)
+                        .font(.title2.weight(.bold))
+                        .tracking(-0.3)
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(l10n.onb3Desc)
                     .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
