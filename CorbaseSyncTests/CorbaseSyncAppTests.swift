@@ -167,4 +167,20 @@ final class CorbaseSyncAppTests: XCTestCase {
         XCTAssertNil(freshSuite.object(forKey: "lastSuccessfulExportAt"))
         XCTAssertTrue(freshSuite.bool(forKey: "didResetCursorForPaginationFix110"))
     }
+
+    func testSyncFolderDisplayNameAvoidsRawDocumentsForAppContainer() {
+        let rootURL = URL(fileURLWithPath: "/private/var/mobile/Library/Mobile Documents/iCloud~com~apogex~corbase~companion/Documents")
+        XCTAssertEqual(SyncFolderManager.makeDisplayName(for: rootURL), "Corbase Sync")
+
+        let subURL = URL(fileURLWithPath: "/private/var/mobile/Library/Mobile Documents/iCloud~com~apogex~corbase~companion/Documents/Exports")
+        XCTAssertEqual(SyncFolderManager.makeDisplayName(for: subURL), "Corbase Sync / Exports")
+
+        let cloudDocsURL = URL(fileURLWithPath: "/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs/Corbase/Sync Data")
+        XCTAssertEqual(SyncFolderManager.makeDisplayName(for: cloudDocsURL), "iCloud Drive · Corbase / Sync Data")
+
+        let ru = L10n.resolve(preference: .ru)
+        for text in [ru.toastSaved, ru.autoEnabledSubFolder, ru.sheetSave, ru.toastFolderAccessLost] {
+            XCTAssertFalse(text.lowercased().contains("синка"), "Found awkward slang 'синка' in: \(text)")
+        }
+    }
 }

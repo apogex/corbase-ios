@@ -109,7 +109,7 @@ struct L10n: Sendable {
     var autoEnabledTitle: String { isRussian ? "Включена" : "Enabled" }
     var autoEnabledSubFolder: String {
         isRussian
-            ? "Выгружает новые данные с прошлого экспорта в папку синка"
+            ? "Выгружает новые данные с прошлого экспорта в папку синхронизации"
             : "Exports new data since last sync to your sync folder"
     }
     var autoEnabledSubManual: String {
@@ -194,7 +194,7 @@ struct L10n: Sendable {
 
     // Action Sheet & Toasts
     var sheetTitle: String { isRussian ? "Архив готов" : "Archive ready" }
-    var sheetSave: String { isRussian ? "Сохранить в папку синка" : "Save to sync folder" }
+    var sheetSave: String { isRussian ? "Сохранить в папку синхронизации" : "Save to sync folder" }
     var sheetShare: String {
         isRussian
             ? "Поделиться (AirDrop / Файлы)…"
@@ -210,7 +210,7 @@ struct L10n: Sendable {
         return "\(samplesText) samples · \(workouts) \(workoutWord) · \(size)"
     }
     var toastSaved: String {
-        isRussian ? "Сохранено в папку синка" : "Saved to sync folder"
+        isRussian ? "Сохранено в папку синхронизации" : "Saved to sync folder"
     }
     var toastShared: String { isRussian ? "Отправлено через Share Sheet" : "Sent via Share Sheet" }
     var toastAuthUpdated: String {
@@ -247,7 +247,7 @@ struct L10n: Sendable {
     }
     var toastFolderAccessLost: String {
         isRussian
-            ? "Не удалось открыть папку синка. Выберите её заново в настройках."
+            ? "Не удалось открыть папку синхронизации. Выберите её заново в настройках."
             : "Could not access the sync folder. Please pick it again in Settings."
     }
 

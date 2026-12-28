@@ -243,12 +243,35 @@ enum SyncFolderManager {
         }
     }
 
-    private static func makeDisplayName(for url: URL) -> String {
+    static func makeDisplayName(for url: URL) -> String {
         let path = url.path
+        let appContainerToken = "iCloud~com~apogex~corbase~companion"
+        if path.contains(appContainerToken) {
+            let afterContainer = path.components(separatedBy: "\(appContainerToken)/").last ?? ""
+            let trimmed = afterContainer.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            if trimmed.isEmpty || trimmed == "Documents" {
+                return "Corbase Sync"
+            }
+            if trimmed.hasPrefix("Documents/") {
+                let sub = String(trimmed.dropFirst("Documents/".count))
+                return sub.isEmpty ? "Corbase Sync" : "Corbase Sync / \(sub.replacingOccurrences(of: "/", with: " / "))"
+            }
+            return "Corbase Sync / \(trimmed.replacingOccurrences(of: "/", with: " / "))"
+        }
         if path.contains("com~apple~CloudDocs") {
             let suffix = path.components(separatedBy: "com~apple~CloudDocs/").last ?? url.lastPathComponent
             let clean = suffix.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             return clean.isEmpty ? "iCloud Drive" : "iCloud Drive · \(clean.replacingOccurrences(of: "/", with: " / "))"
+        }
+        if let localized = (try? url.resourceValues(forKeys: [.localizedNameKey]))?.localizedName,
+           !localized.isEmpty {
+            if localized != "Documents" || url.lastPathComponent != "Documents" {
+                return localized
+            }
+        }
+        let display = FileManager.default.displayName(atPath: path)
+        if !display.isEmpty && display != "Documents" {
+            return display
         }
         return url.lastPathComponent.isEmpty ? "Files" : url.lastPathComponent
     }
