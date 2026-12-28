@@ -351,7 +351,7 @@ struct L10n: Sendable {
     }
     var shortcutsRowSub: String {
         isRussian
-            ? "Утренний автоэкспорт по будильнику"
+            ? "Утренняя выгрузка по будильнику"
             : "Hands-free morning sync with alarm"
     }
     var shortcutsSheetTitle: String {

@@ -392,7 +392,6 @@ final class AppStore {
         case let .success(displayName):
             syncDestinationKind = .iCloudContainer
             syncFolderDisplayName = displayName
-            showToast(l10n.toastICloudConnected)
             return true
         case .failure(SyncFolderError.iCloudUnavailable):
             showToast(l10n.toastICloudUnavailable, isError: true)
@@ -408,7 +407,6 @@ final class AppStore {
             syncFolderDisplayName = try SyncFolderManager.saveBookmark(for: url, defaults: defaults)
             syncDestinationKind = .customFolder
             lastFolderPickToken += 1
-            showToast(l10n.toastFolderSaved)
         } catch {
             showToast(error.localizedDescription, isError: true)
         }
@@ -422,7 +420,6 @@ final class AppStore {
 
     func unlinkSyncFolder() {
         selectManualDelivery()
-        showToast(l10n.toastFolderUnlinked)
     }
 
     func handleSceneBecameActive() {
