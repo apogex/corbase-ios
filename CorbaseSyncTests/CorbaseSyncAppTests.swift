@@ -93,7 +93,7 @@ final class CorbaseSyncAppTests: XCTestCase {
         let savedLine = en.savedStatusSubtitle(destination: "iCloud Drive")
         XCTAssertEqual(savedLine, "Saved to iCloud Drive")
         XCTAssertFalse(savedLine.contains("KB"))
-        XCTAssertEqual(en.savedStatusSubtitle(destination: "Share Sheet"), "Sent via Share menu")
+        XCTAssertEqual(en.savedStatusSubtitle(destination: "Share Sheet"), "Sent via Share Menu")
         XCTAssertEqual(ru.savedStatusSubtitle(destination: "Share Sheet"), "Отправлено через «Поделиться»")
         XCTAssertFalse(en.autoEnabledSubFolder.lowercased().contains("on open"))
         XCTAssertFalse(ru.autoEnabledSubFolder.lowercased().contains("при открытии"))

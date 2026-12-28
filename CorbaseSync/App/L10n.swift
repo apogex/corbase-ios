@@ -45,7 +45,7 @@ struct L10n: Sendable {
             ? "Выберите данные для локального экспорта на компьютер. Приложение не отправляет данные в интернет"
             : "Choose what to read for local export to your computer. The app never sends data to any server"
     }
-    var onb1All: String { isRussian ? "Все метрики Corbase" : "All Corbase metrics" }
+    var onb1All: String { isRussian ? "Все данные Apple Health" : "All Health Data" }
     var onb1AllSub: String {
         isRussian
             ? "Сэмплы, сон, кольца, тренировки и GPS-маршруты"
@@ -76,7 +76,7 @@ struct L10n: Sendable {
             ? "Автоматическая синхронизация с Corbase через iCloud Drive"
             : "Automatic sync with Corbase via iCloud Drive"
     }
-    var storageCustomFolder: String { isRussian ? "Выбрать папку" : "Custom folder" }
+    var storageCustomFolder: String { isRussian ? "Выбрать папку" : "Custom Folder" }
     var onb2CustomPlaceholderSub: String {
         isRussian
             ? "Любая папка на устройстве или в облаке"
@@ -87,7 +87,7 @@ struct L10n: Sendable {
             ? "Выбранная вами папка для выгрузок"
             : "Your selected folder for exports"
     }
-    var onb2Manual: String { isRussian ? "Меню «Поделиться»" : "Share menu" }
+    var onb2Manual: String { isRussian ? "Меню «Поделиться»" : "Share Menu" }
     var onb2ManualSub: String {
         isRussian
             ? "AirDrop, Файлы или любой другой способ"
@@ -136,7 +136,7 @@ struct L10n: Sendable {
     var syncedPrefix: String { isRussian ? "Синхр." : "Synced" }
     var statusFresh: String { isRussian ? "Всё актуально (<15 мин)" : "Up to date (<15 min)" }
     var statusSyncing: String { isRussian ? "Экспорт Apple Health…" : "Exporting Apple Health…" }
-    var statusDestManual: String { isRussian ? "Поделиться" : "Share menu" }
+    var statusDestManual: String { isRussian ? "Поделиться" : "Share Menu" }
     var statusNoExportYet: String { isRussian ? "Экспортов ещё не было" : "No exports yet" }
     var statusNoExportSub: String {
         isRussian ? "Готово к первой выгрузке Apple Health" : "Ready for your first Apple Health export"
@@ -144,11 +144,11 @@ struct L10n: Sendable {
     var statusReadySub: String {
         isRussian ? "Готово к следующей выгрузке" : "Ready for the next export"
     }
-    var inProgressLabel: String { isRussian ? "Выполняется" : "In progress" }
+    var inProgressLabel: String { isRussian ? "Выполняется" : "In Progress" }
     var statusSavedTitle: String { isRussian ? "Сохранено" : "Saved" }
     func savedStatusSubtitle(destination: String) -> String {
         if destination == statusDestManual || destination == "Share Sheet" {
-            return isRussian ? "Отправлено через «Поделиться»" : "Sent via Share menu"
+            return isRussian ? "Отправлено через «Поделиться»" : "Sent via Share Menu"
         }
         return isRussian
             ? "Сохранено в \(destination)"
@@ -228,7 +228,7 @@ struct L10n: Sendable {
             : "Enable iCloud Drive in iOS Settings to use the Corbase Sync folder."
     }
     var toastFolderUnlinked: String {
-        isRussian ? "Выбрано меню «Поделиться»" : "Switched to Share menu"
+        isRussian ? "Выбрано меню «Поделиться»" : "Switched to Share Menu"
     }
     var toastHealthUnavailable: String {
         isRussian

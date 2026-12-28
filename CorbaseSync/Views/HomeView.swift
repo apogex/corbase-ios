@@ -184,7 +184,7 @@ struct HomeView: View {
             CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
                 HStack(spacing: 12) {
                     Circle()
-                        .fill(CorbaseTheme.success)
+                        .fill(accentColor)
                         .frame(width: 8, height: 8)
                     Text(l10n.statusFresh)
                         .font(.subheadline.weight(.medium))
@@ -235,7 +235,7 @@ struct HomeView: View {
                     CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
                         HStack(spacing: 12) {
                             Circle()
-                                .fill(CorbaseTheme.success)
+                                .fill(accentColor)
                                 .frame(width: 8, height: 8)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(l10n.syncedPrefix) · \(l10n.todayLabel(for: last))")
