@@ -188,7 +188,7 @@ struct HomeView: View {
                         .frame(width: 8, height: 8)
                     Text(l10n.statusFresh)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(CorbaseTheme.success)
+                        .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     Button(l10n.retry) {
