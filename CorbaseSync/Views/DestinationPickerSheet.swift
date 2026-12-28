@@ -82,7 +82,7 @@ struct DestinationPickerSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(320), .medium])
+        .presentationDetents([.height(350), .medium])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)
@@ -118,7 +118,8 @@ struct DestinationPickerSheet: View {
                     Text(subtitle)
                         .font(.footnote)
                         .foregroundStyle(CorbaseTheme.textSecondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 8)

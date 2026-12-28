@@ -75,9 +75,9 @@ struct SettingsView: View {
                             )
                         )
                         .labelsHidden()
-                        .tint(accentColor)
                     }
                     .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
                     .frame(minHeight: CorbaseTheme.minTouchTarget)
 
                     Divider().overlay(CorbaseTheme.border).padding(.leading, 58)
@@ -250,7 +250,6 @@ struct SettingsView: View {
                         )
                     )
                     .labelsHidden()
-                    .tint(accentColor)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -495,7 +494,7 @@ private struct ShortcutsAutomationSheet: View {
                     }
 
                     ShortcutsLink()
-                        .shortcutsLinkStyle(colorScheme == .dark ? .lightOutline : .dark)
+                        .shortcutsLinkStyle(colorScheme == .dark ? .darkOutline : .lightOutline)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 4)
                 }
@@ -515,7 +514,7 @@ private struct ShortcutsAutomationSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(440), .medium])
+        .presentationDetents([.height(500), .large])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)

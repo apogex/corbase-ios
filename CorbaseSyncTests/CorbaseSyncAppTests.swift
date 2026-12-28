@@ -81,6 +81,18 @@ final class CorbaseSyncAppTests: XCTestCase {
         let ruMeta = ru.historyMeta(samples: 1200, workouts: 2, destination: "iCloud Drive")
         XCTAssertTrue(ruMeta.contains("зап."))
         XCTAssertTrue(ruMeta.contains("трен."))
+
+        let enSummaryOne = en.archiveSummary(samples: 1420, workouts: 1, size: "418 KB")
+        XCTAssertTrue(enSummaryOne.contains("1,420 samples"))
+        XCTAssertTrue(enSummaryOne.contains("1 workout"))
+        XCTAssertTrue(enSummaryOne.contains("418 KB"))
+
+        let enSummaryMany = en.archiveSummary(samples: 1420, workouts: 2, size: "418 KB")
+        XCTAssertTrue(enSummaryMany.contains("2 workouts"))
+
+        let savedLine = en.savedStatusSubtitle(destination: "iCloud Drive")
+        XCTAssertEqual(savedLine, "Saved to iCloud Drive")
+        XCTAssertFalse(savedLine.contains("KB"))
     }
 
     @MainActor

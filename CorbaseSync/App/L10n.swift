@@ -139,10 +139,10 @@ struct L10n: Sendable {
     var statusDestManual: String { isRussian ? "Поделиться" : "Share menu" }
     var statusNoExportYet: String { isRussian ? "Экспортов ещё не было" : "No exports yet" }
     var statusSavedTitle: String { isRussian ? "Сохранено" : "Saved" }
-    func savedStatusSubtitle(destination: String, size: String) -> String {
+    func savedStatusSubtitle(destination: String) -> String {
         isRussian
-            ? "Сохранено в \(destination) · \(size)"
-            : "Saved to \(destination) · \(size)"
+            ? "Сохранено в \(destination)"
+            : "Saved to \(destination)"
     }
     var syncSteps: [String] {
         isRussian
@@ -192,9 +192,12 @@ struct L10n: Sendable {
     }
 
     func archiveSummary(samples: Int, workouts: Int, size: String) -> String {
-        isRussian
-            ? "\(samples) зап. · \(workouts) трен. · \(size)"
-            : "\(samples) samples · \(workouts) workouts · \(size)"
+        let samplesText = formattedNumber(samples)
+        if isRussian {
+            return "\(samplesText) зап. · \(workouts) трен. · \(size)"
+        }
+        let workoutWord = workouts == 1 ? "workout" : "workouts"
+        return "\(samplesText) samples · \(workouts) \(workoutWord) · \(size)"
     }
     var toastSaved: String {
         isRussian ? "Сохранено в папку синка" : "Saved to sync folder"
@@ -293,7 +296,7 @@ struct L10n: Sendable {
     var settingsTitle: String { isRussian ? "Настройки" : "Settings" }
     var secAuto: String { isRussian ? "АВТОЭКСПОРТ" : "AUTO-EXPORT" }
     var autoExportToggleTitle: String {
-        isRussian ? "Автовыгрузка при открытии" : "Auto-Export on open"
+        isRussian ? "Автовыгрузка" : "Auto-Export"
     }
     var autoExportToggleFooter: String {
         isRussian

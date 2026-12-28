@@ -122,17 +122,6 @@ struct OnboardingView: View {
 
             Spacer()
 
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { index in
-                    Capsule()
-                        .fill(index == step ? accentColor : CorbaseTheme.borderStrong.opacity(0.6))
-                        .frame(width: index == step ? 24 : 6, height: 5)
-                }
-            }
-            .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85), value: step)
-
-            Spacer()
-
             Button {
                 store.hasCompletedOnboarding = true
             } label: {
@@ -143,6 +132,16 @@ struct OnboardingView: View {
                     .contentShape(Rectangle())
             }
             .disabled(isBusy)
+        }
+        .overlay(alignment: .center) {
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { index in
+                    Capsule()
+                        .fill(index == step ? accentColor : CorbaseTheme.borderStrong.opacity(0.6))
+                        .frame(width: index == step ? 24 : 6, height: 5)
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85), value: step)
         }
         .padding(.horizontal, 20)
         .frame(height: 44)

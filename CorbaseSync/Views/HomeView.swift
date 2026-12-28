@@ -79,12 +79,26 @@ struct HomeView: View {
     private var trailingSettingsToolbarItem: some ToolbarContent {
         if #available(iOS 26.0, *) {
             ToolbarItem(placement: .topBarTrailing) {
-                settingsButton
+                Button {
+                    navigate(to: .settings)
+                } label: {
+                    Image(systemName: "gearshape")
+                }
+                .accessibilityLabel(l10n.settingsTitle)
             }
-            .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: .topBarTrailing) {
-                settingsButton
+                Button {
+                    navigate(to: .settings)
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .corbaseGlassActionSurface()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(l10n.settingsTitle)
             }
         }
     }
@@ -100,20 +114,6 @@ struct HomeView: View {
         }
     }
 
-    private var settingsButton: some View {
-        Button {
-            navigate(to: .settings)
-        } label: {
-            Image(systemName: "gearshape")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(CorbaseTheme.textPrimary)
-                .frame(width: 36, height: 36)
-                .corbaseGlassActionSurface()
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(l10n.settingsTitle)
-    }
-
     private func navigate(to destination: SidebarDestination) {
         if isSplitSidebar {
             store.sidebarDestination = destination
@@ -127,38 +127,24 @@ struct HomeView: View {
     @ViewBuilder
     private var syncStatusCard: some View {
         switch store.phase {
-        case let .running(stepIndex, progress):
-            let clamped = min(1.0, max(0.0, progress))
-            let steps = l10n.syncSteps
-            let label = steps.indices.contains(stepIndex) ? steps[stepIndex] : l10n.statusSyncing
-            CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        Circle()
-                            .fill(accentColor)
-                            .frame(width: 8, height: 8)
-                        Text(label)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(CorbaseTheme.textPrimary)
-                        Spacer()
-                        Text("\(Int((clamped * 100).rounded()))%")
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(accentColor)
-                    }
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(CorbaseTheme.segmentTrack)
-                            Capsule()
-                                .fill(accentColor)
-                                .frame(width: max(10, geo.size.width * clamped))
-                                .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: clamped)
-                        }
-                    }
-                    .frame(height: 6)
+        case .running:
+            CorbaseCard(cornerRadius: CorbaseTheme.radiusChoiceCard) {
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(accentColor)
+                        .frame(width: 8, height: 8)
+                    Text(l10n.statusSyncing)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(CorbaseTheme.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(l10n.periodLabel(store.period))
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(CorbaseTheme.textMuted)
+                        .lineLimit(1)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .padding(.vertical, 13)
             }
 
         case let .done(samples, workouts, sizeBytes, destination, _):
@@ -171,8 +157,8 @@ struct HomeView: View {
                             .font(.system(size: 18))
                             .foregroundStyle(CorbaseTheme.success)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(l10n.savedStatusSubtitle(destination: destination, size: DateRangeValidator.formatByteSize(sizeBytes)))
-                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                            Text(l10n.savedStatusSubtitle(destination: destination))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textPrimary)
                                 .lineLimit(1)
                             Text(l10n.archiveSummary(samples: samples, workouts: workouts, size: DateRangeValidator.formatByteSize(sizeBytes)))
@@ -615,7 +601,7 @@ struct HomeView: View {
             case .customFolder:
                 return store.syncFolderDisplayName ?? l10n.storageCustomFolder
             case .manual:
-                return l10n.onb2Manual
+                return l10n.statusDestManual
             }
         }()
         let destTint = CorbaseTheme.destinationTint(for: store.syncDestinationKind)
@@ -679,6 +665,8 @@ struct HomeView: View {
                             Text(l10n.destinationRow)
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(CorbaseTheme.textPrimary)
+                                .lineLimit(1)
+                                .layoutPriority(1)
                             Spacer(minLength: 8)
                             Text(destinationValue)
                                 .font(.subheadline)
@@ -689,6 +677,7 @@ struct HomeView: View {
                                 .foregroundStyle(CorbaseTheme.textMuted)
                         }
                         .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
                         .frame(minHeight: 56)
                         .contentShape(Rectangle())
                     }
@@ -725,7 +714,6 @@ struct HomeView: View {
                                 )
                             )
                             .labelsHidden()
-                            .tint(accentColor)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)

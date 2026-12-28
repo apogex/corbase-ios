@@ -142,7 +142,6 @@ struct MetricsPickerView: View {
                     )
                 )
                 .labelsHidden()
-                .tint(accentColor)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
