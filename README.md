@@ -1,6 +1,6 @@
 # Corbase Sync (iOS Companion)
 
-[Download on the App Store](https://apps.apple.com/app/id6850810423) · [corbase.app](https://corbase.app) · [Corbase](https://github.com/apogex/corbase) · [Privacy](https://corbase.app/privacy/)
+[Download on the App Store](https://apps.apple.com/app/id6850810423) · [Changelog](CHANGELOG.md) · [corbase.app](https://corbase.app) · [Corbase](https://github.com/apogex/corbase) · [Privacy](https://corbase.app/privacy/)
 
 Minimal native iOS companion app that exports Apple Health data to a local `.zip` archive (`corbase-YYYYMMDD-HHMMSS.zip`, `schema_version: 1`) for desktop **Corbase**.
 
