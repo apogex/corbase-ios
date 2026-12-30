@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-and-lint:
+    name: Core Tests & Lint
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run CorbaseSyncCore unit tests
+        run: swift test --package-path Packages/CorbaseSyncCore
+
+      - name: Lint plists and localization strings
+        run: |
+          plutil -lint \
+            CorbaseSync/Resources/Info.plist \
+            CorbaseSync/Resources/PrivacyInfo.xcprivacy \
+            CorbaseSync/Resources/en.lproj/*.strings \
+            CorbaseSync/Resources/ru.lproj/*.strings
+
+      - name: Check AppIntents metadata for forbidden trademark word (ITMS-90626)
+        run: |
+          if grep -rni "apple" CorbaseSync/Intents/; then
+            echo "::error::Forbidden 'Apple' word found in CorbaseSync/Intents/ (ITMS-90626)."
+            exit 1
+          fi

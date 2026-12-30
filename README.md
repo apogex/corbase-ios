@@ -58,6 +58,7 @@ corbase-YYYYMMDD-HHMMSS.zip
 - **License:** [Apache License 2.0](LICENSE) (SPDX: `Apache-2.0`).
 - **Privacy Policy:** [corbase.app/privacy](https://corbase.app/privacy/) (EN) · [corbase.app/ru/privacy](https://corbase.app/ru/privacy/) (RU).
 - **Security Policy:** see [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md) for local development and pull request guidelines.
 - **Disclaimer:** For informational and training-export purposes only; not a medical device.
 - **Trademarks:** Corbase Sync is an independent open-source project and is not affiliated with Apple Inc. Apple, Apple Health, HealthKit, iPhone, iCloud, iCloud Drive, and App Store are trademarks of Apple Inc.
 
