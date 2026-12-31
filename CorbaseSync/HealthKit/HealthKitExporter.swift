@@ -173,6 +173,7 @@ final class HealthKitExporter: @unchecked Sendable {
                             isMultiChunk: isMultiChunk,
                             isLastChunk: isLastChunk,
                             deviceTZ: deviceTZ,
+                            activeMarkerURL: activeMarkerURL,
                             writer: samplesWriter,
                             effortCollector: effortCollector
                         )
@@ -260,7 +261,7 @@ final class HealthKitExporter: @unchecked Sendable {
         var workoutRecords: [WorkoutExportRecord] = []
         var seenWorkoutIDs = Set<UUID>()
         var workoutMetaCache = SampleMetadataCache(deviceTZ: deviceTZ)
-        let effortSamples = effortCollector.snapshot()
+        let effortSamples = effortCollector.snapshot().sorted { $0.start < $1.start }
         let routesDir = stageDir.appendingPathComponent("routes")
         var didCreateRoutesDir = false
         var routeFileURLs: [String: URL] = [:]
@@ -315,7 +316,7 @@ final class HealthKitExporter: @unchecked Sendable {
                                     var block = ""
                                     block.reserveCapacity(64 * 1024)
                                     for pt in pts {
-                                        block.append(GPXWriter.formatPoint(pt, timeZone: tz))
+                                        GPXWriter.appendPoint(pt, timeZone: tz, to: &block)
                                         if block.utf8.count >= 64 * 1024 {
                                             try writer.append(block)
                                             block.removeAll(keepingCapacity: true)
@@ -409,6 +410,7 @@ final class HealthKitExporter: @unchecked Sendable {
         isMultiChunk: Bool,
         isLastChunk: Bool,
         deviceTZ: TimeZone,
+        activeMarkerURL: URL,
         writer: BufferedFileWriter,
         effortCollector: EffortSampleCollector
     ) async throws -> Int {
@@ -427,6 +429,7 @@ final class HealthKitExporter: @unchecked Sendable {
 
             for (subIdx, subChunk) in subChunks.enumerated() {
                 try Task.checkCancellation()
+                touchActiveMarker(at: activeMarkerURL)
                 let isFinalSub = isLastChunk && subIdx == subChunks.count - 1
                 let predEnd = (useStrictStart && isFinalSub)
                     ? subChunk.end.addingTimeInterval(1)
@@ -580,12 +583,12 @@ final class HealthKitExporter: @unchecked Sendable {
         let weatherTempC = (metadata?[HKMetadataKeyWeatherTemperature] as? HKQuantity)?
             .doubleValue(for: .degreeCelsius())
         let weatherHumidityPct = (metadata?[HKMetadataKeyWeatherHumidity] as? HKQuantity)
-            .map { DateRangeValidator.normalizeHumidityPercent($0.doubleValue(for: .percent())) }
+            .flatMap { DateRangeValidator.normalizeHumidityPercent($0.doubleValue(for: .percent())) }
 
         var effortScore = DateRangeValidator.resolveWorkoutEffortScore(
             workoutStart: workout.startDate,
             workoutEnd: workout.endDate,
-            samples: effortSamples
+            sortedSamples: effortSamples
         )
         if effortScore == nil, #available(iOS 18.0, *) {
             effortScore = statsByID[HKQuantityTypeIdentifier.workoutEffortScore.rawValue]?
@@ -1026,7 +1029,6 @@ private final class RoutePointCollector: @unchecked Sendable {
     func append(locations: [CLLocation]) {
         guard !locations.isEmpty else { return }
         lock.lock()
-        points.reserveCapacity(points.count + locations.count)
         for loc in locations {
             points.append(
                 GPXTrackPoint(
@@ -1076,6 +1078,9 @@ private final class BufferedFileWriter: @unchecked Sendable {
         guard !string.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
+        if !buffer.isEmpty && buffer.count + string.utf8.count >= Self.flushThreshold {
+            try flushLocked()
+        }
         if buffer.isEmpty && string.utf8.count >= Self.flushThreshold {
             var copy = string
             try copy.withUTF8 { raw in

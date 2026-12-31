@@ -26,6 +26,7 @@ struct CorbaseBrandIcon: View {
                 radius: 6,
                 y: 2
             )
+            .accessibilityHidden(true)
     }
 }
 
@@ -67,14 +68,16 @@ struct CorbasePrimaryButton: View {
                         if let systemImage {
                             Image(systemName: systemImage)
                                 .font(.headline.weight(.semibold))
+                                .accessibilityHidden(true)
                         }
                         Text(title)
                             .font(.headline.weight(.semibold).monospacedDigit())
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     .foregroundStyle(fgColor)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: CorbaseTheme.primaryButtonHeight)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: CorbaseTheme.primaryButtonHeight)
                     .background(
                         accentColor,
                         in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
@@ -83,45 +86,55 @@ struct CorbasePrimaryButton: View {
 
                 case let .running(progress, stepLabel):
                     let clamped = min(1.0, max(0.0, progress))
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Rectangle()
-                                .fill(CorbaseTheme.elevated)
-                            Rectangle()
-                                .fill(accentColor.opacity(0.24))
-                                .frame(width: max(0, geo.size.width * clamped))
-                                .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: clamped)
-                            HStack(spacing: 8) {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .tint(accentColor)
-                                Text("\(stepLabel) · \(Int((clamped * 100).rounded()))%")
-                                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(CorbaseTheme.textPrimary)
-                                    .lineLimit(1)
+                    let labelText = "\(stepLabel) · \(Int((clamped * 100).rounded()))%"
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(accentColor)
+                        Text(labelText)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(CorbaseTheme.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                    .padding(.horizontal, 18)
+                    .frame(maxWidth: .infinity, minHeight: CorbaseTheme.primaryButtonHeight)
+                    .background {
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Rectangle()
+                                    .fill(CorbaseTheme.elevated)
+                                Rectangle()
+                                    .fill(accentColor.opacity(0.24))
+                                    .frame(width: max(0, geo.size.width * clamped))
+                                    .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: clamped)
                             }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                            .padding(.horizontal, 18)
                         }
                     }
-                    .frame(height: CorbaseTheme.primaryButtonHeight)
                     .clipShape(RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
                             .strokeBorder(accentColor.opacity(0.55), lineWidth: 1)
                     )
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(labelText)
 
                 case .done:
                     Text(title)
                         .font(.headline.weight(.semibold).monospacedDigit())
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: CorbaseTheme.primaryButtonHeight)
-                        .background(
-                            accentColor.opacity(0.16),
-                            in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
-                        )
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: CorbaseTheme.primaryButtonHeight)
+                        .background {
+                            RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                                .fill(CorbaseTheme.card)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
+                                        .fill(accentColor.opacity(0.11))
+                                )
+                        }
                         .overlay(
                             RoundedRectangle(cornerRadius: CorbaseTheme.radiusChoiceCard, style: .continuous)
                                 .strokeBorder(accentColor.opacity(0.45), lineWidth: 1)
@@ -211,6 +224,7 @@ struct CorbaseChoiceCard: View {
                             tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                         )
+                        .accessibilityHidden(true)
                 }
 
                 VStack(alignment: .leading, spacing: subtitle == nil ? 0 : 4) {

@@ -1,5 +1,3 @@
-import Foundation
-
 public enum MetricCategoryID: String, CaseIterable, Codable, Identifiable, Sendable {
     case heart
     case sleep

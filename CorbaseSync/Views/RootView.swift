@@ -1,4 +1,3 @@
-import CorbaseSyncCore
 import SwiftUI
 import UIKit
 
@@ -129,6 +128,6 @@ private struct ToastBanner: View {
             RoundedRectangle(cornerRadius: CorbaseTheme.radiusCallout, style: .continuous)
                 .strokeBorder(color.opacity(0.65), lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
+        .shadow(color: CorbaseTheme.cardShadowBase.opacity(0.22), radius: 10, y: 4)
     }
 }

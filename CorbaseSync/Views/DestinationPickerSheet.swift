@@ -81,7 +81,7 @@ struct DestinationPickerSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(265), .medium])
+        .presentationDetents([.height(265), .medium, .large])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(store.preferredColorScheme)
         .environment(\.locale, store.l10n.locale)
@@ -108,6 +108,7 @@ struct DestinationPickerSheet: View {
                         tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
                         in: RoundedRectangle(cornerRadius: 9, style: .continuous)
                     )
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -129,6 +130,7 @@ struct DestinationPickerSheet: View {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(accentColor)
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 16)

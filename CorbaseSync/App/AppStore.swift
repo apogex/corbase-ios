@@ -94,6 +94,7 @@ final class AppStore {
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     private var activeExportTask: Task<Void, Never>?
     private var activeExportRunID: UUID?
+    private var isPreparingExport = false
 
     var l10n: L10n {
         L10n.resolve(preference: languagePreference)
@@ -172,6 +173,7 @@ final class AppStore {
     }
 
     var canExport: Bool {
+        if isPreparingExport { return false }
         if case .running = phase { return false }
         return !selectedMetricIDs.isEmpty && isCustomDateValid
     }
@@ -468,6 +470,7 @@ final class AppStore {
     }
 
     func startExport(auto: Bool, force: Bool) async {
+        guard !isPreparingExport else { return }
         if case .running = phase { return }
         guard !selectedMetricIDs.isEmpty else { return }
 
@@ -476,6 +479,8 @@ final class AppStore {
         }
 
         if !auto {
+            isPreparingExport = true
+            defer { isPreparingExport = false }
             if let status = try? await exporter.authorizationRequestStatus(
                 for: selectedMetricIDs,
                 includeGPX: includeGPX
@@ -486,6 +491,7 @@ final class AppStore {
                     defaults.set(Array(requested).sorted(), forKey: Self.requestedCodesKey)
                 }
             }
+            guard !Task.isCancelled else { return }
         }
 
         doneResetTask?.cancel()
@@ -535,13 +541,19 @@ final class AppStore {
                     appVersion: shortVersion
                 ) { [weak self] step, pct in
                     Task { @MainActor [weak self] in
-                        guard let self, self.activeExportRunID == runID, case .running = self.phase else { return }
+                        guard let self,
+                              self.activeExportRunID == runID,
+                              case let .running(currentStep, currentProgress) = self.phase else { return }
+                        if step < currentStep || (step == currentStep && pct < currentProgress) {
+                            return
+                        }
                         self.phase = .running(stepIndex: step, progress: pct)
                     }
                 }
 
                 try Task.checkCancellation()
                 SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
+                SyncFolderManager.registerActiveTempURL(result.archive.fileURL)
                 self.pendingResult = result
                 if self.hasSyncFolder {
                     await self.savePendingToSyncFolder()
@@ -690,7 +702,12 @@ final class AppStore {
             }
             return
         }
-        let dest = (activityName?.isEmpty == false) ? activityName! : "Share Sheet"
+        let dest: String
+        if let activityName, !activityName.isEmpty {
+            dest = activityName
+        } else {
+            dest = l10n.statusDestManual
+        }
         let counts = result.archive.manifest.counts
         recordSuccessfulExport(result: result, destination: dest)
         cleanupPendingFile()
@@ -722,7 +739,7 @@ final class AppStore {
         let now = Date()
         let wasFirstExport = (lastSuccessfulExportAt == nil)
         let exportedPeriod = period
-        lastSuccessfulExportAt = now
+        lastSuccessfulExportAt = result.rangeEnd
         let entry = ExportHistoryEntry(
             exportedAt: now,
             rangeLabel: exportedPeriod.rawValue,
@@ -780,6 +797,7 @@ final class AppStore {
 
     private func cleanupPendingFile() {
         guard let url = pendingResult?.archive.fileURL else { return }
+        SyncFolderManager.unregisterActiveTempURL(url)
         let fm = FileManager.default
         let tempRoot = fm.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
         let parent = url.resolvingSymlinksInPath().standardizedFileURL.deletingLastPathComponent()

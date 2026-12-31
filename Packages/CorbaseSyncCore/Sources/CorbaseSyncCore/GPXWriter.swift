@@ -14,15 +14,23 @@ public enum GPXWriter {
         """
     }
 
-    public static func formatPoint(_ pt: GPXTrackPoint, timeZone: TimeZone = .current) -> String {
+    public static func appendPoint(_ pt: GPXTrackPoint, timeZone: TimeZone = .current, to output: inout String) {
+        guard pt.latitude.isFinite, pt.longitude.isFinite else { return }
         let lat = String(format: "%.7f", pt.latitude)
         let lon = String(format: "%.7f", pt.longitude)
         let ts = ISO8601OffsetFormatter.string(from: pt.timestamp, timeZone: timeZone)
         if let ele = pt.elevation, ele.isFinite {
             let eleStr = String(format: "%.2f", ele)
-            return "      <trkpt lat=\"\(lat)\" lon=\"\(lon)\">\n        <ele>\(eleStr)</ele>\n        <time>\(ts)</time>\n      </trkpt>\n"
+            output.append("      <trkpt lat=\"\(lat)\" lon=\"\(lon)\">\n        <ele>\(eleStr)</ele>\n        <time>\(ts)</time>\n      </trkpt>\n")
+        } else {
+            output.append("      <trkpt lat=\"\(lat)\" lon=\"\(lon)\">\n        <time>\(ts)</time>\n      </trkpt>\n")
         }
-        return "      <trkpt lat=\"\(lat)\" lon=\"\(lon)\">\n        <time>\(ts)</time>\n      </trkpt>\n"
+    }
+
+    public static func formatPoint(_ pt: GPXTrackPoint, timeZone: TimeZone = .current) -> String {
+        var result = ""
+        appendPoint(pt, timeZone: timeZone, to: &result)
+        return result
     }
 
     public static func makeGPX(
@@ -32,7 +40,7 @@ public enum GPXWriter {
     ) -> Data {
         var result = header(name: name)
         for pt in points {
-            result.append(formatPoint(pt, timeZone: timeZone))
+            appendPoint(pt, timeZone: timeZone, to: &result)
         }
         result.append(footer)
         return Data(result.utf8)

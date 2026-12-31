@@ -132,19 +132,23 @@ struct HomeView: View {
                     Circle()
                         .fill(accentColor)
                         .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(l10n.statusSyncing)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(CorbaseTheme.textPrimary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Text("\(l10n.periodLabel(store.period)) · \(l10n.selectedCountSummary(selected: store.selectedMetricIDs.count, total: MetricCatalog.totalCount))")
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(CorbaseTheme.textSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     Spacer(minLength: 4)
                 }
                 .padding(.horizontal, 16)
+                .padding(.vertical, 10)
                 .frame(minHeight: 66)
             }
 
@@ -157,15 +161,18 @@ struct HomeView: View {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18))
                             .foregroundStyle(CorbaseTheme.accentText(for: corbaseAccent))
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l10n.savedStatusSubtitle(destination: destination))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textPrimary)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Text(l10n.archiveSummary(samples: samples, workouts: workouts, size: DateRangeValidator.formatByteSize(sizeBytes)))
                                 .font(.footnote.monospacedDigit())
                                 .foregroundStyle(CorbaseTheme.textSecondary)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                         }
                         Spacer(minLength: 4)
                         Image(systemName: "chevron.right")
@@ -174,6 +181,7 @@ struct HomeView: View {
                             .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
                     .frame(minHeight: 66)
                     .contentShape(Rectangle())
                 }
@@ -189,6 +197,7 @@ struct HomeView: View {
                         Image(systemName: "exclamationmark.circle.fill")
                             .font(.subheadline)
                             .foregroundStyle(CorbaseTheme.error)
+                            .accessibilityHidden(true)
                         Text(message)
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(CorbaseTheme.error)
@@ -200,6 +209,7 @@ struct HomeView: View {
                             .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
                     .frame(minHeight: 66)
                     .contentShape(Rectangle())
                 }
@@ -217,11 +227,13 @@ struct HomeView: View {
                             Circle()
                                 .fill(accentColor)
                                 .frame(width: 8, height: 8)
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(l10n.syncedPrefix) · \(l10n.todayLabel(for: last))")
                                     .font(.subheadline.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(CorbaseTheme.textPrimary)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                                 if let lastEntry {
                                     Text(
                                         l10n.archiveSummary(
@@ -233,11 +245,13 @@ struct HomeView: View {
                                     .font(.footnote.monospacedDigit())
                                     .foregroundStyle(CorbaseTheme.textSecondary)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                                 } else {
                                     Text(l10n.statusReadySub)
                                         .font(.footnote)
                                         .foregroundStyle(CorbaseTheme.textSecondary)
                                         .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
                                 }
                             }
                             Spacer(minLength: 4)
@@ -247,6 +261,7 @@ struct HomeView: View {
                                 .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
                         .frame(minHeight: 66)
                         .contentShape(Rectangle())
                     }
@@ -258,19 +273,23 @@ struct HomeView: View {
                         Circle()
                             .fill(CorbaseTheme.textMuted.opacity(0.6))
                             .frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l10n.statusNoExportYet)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textPrimary)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Text(l10n.statusNoExportSub)
                                 .font(.footnote)
                                 .foregroundStyle(CorbaseTheme.textSecondary)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                         }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
                     .frame(minHeight: 66)
                 }
             }
@@ -286,6 +305,7 @@ struct HomeView: View {
                 .tracking(0.8)
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
 
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
                 VStack(spacing: 14) {
@@ -296,6 +316,7 @@ struct HomeView: View {
                             Image(systemName: "calendar")
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(CorbaseTheme.textMuted)
+                                .accessibilityHidden(true)
 
                             switch store.resolvedWindowResult {
                             case let .success(window):
@@ -451,6 +472,7 @@ struct HomeView: View {
                 .tracking(0.8)
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
 
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
                 VStack(spacing: 0) {
@@ -617,6 +639,7 @@ struct HomeView: View {
                 .tracking(0.8)
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
 
             CorbaseCard(cornerRadius: CorbaseTheme.radiusCard) {
                 VStack(spacing: 0) {
@@ -632,6 +655,7 @@ struct HomeView: View {
                                     accentColor.opacity(colorScheme == .dark ? 0.16 : 0.12),
                                     in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 )
+                                .accessibilityHidden(true)
                             Text(l10n.metricsRow)
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(CorbaseTheme.textPrimary)
@@ -646,6 +670,7 @@ struct HomeView: View {
                                 .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
                         .frame(minHeight: 56)
                         .contentShape(Rectangle())
                     }
@@ -667,16 +692,18 @@ struct HomeView: View {
                                     destTint.opacity(colorScheme == .dark ? 0.16 : 0.12),
                                     in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 )
+                                .accessibilityHidden(true)
                             Text(l10n.destinationRow)
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(CorbaseTheme.textPrimary)
                                 .lineLimit(1)
-                                .layoutPriority(1)
+                                .minimumScaleFactor(0.85)
                             Spacer(minLength: 8)
                             Text(destinationValue)
                                 .font(.subheadline)
                                 .foregroundStyle(CorbaseTheme.textSecondary)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(CorbaseTheme.textMuted)
@@ -703,6 +730,7 @@ struct HomeView: View {
                                     CorbaseTheme.categoryTint(for: .biomech).opacity(colorScheme == .dark ? 0.16 : 0.12),
                                     in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 )
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(l10n.gpxLabel)
                                     .font(.body.weight(.medium))

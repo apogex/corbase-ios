@@ -22,6 +22,15 @@ enum SyncFolderManager {
     private static let kindKey = "syncDestinationKind"
     private static let bookmarkKey = "syncFolderBookmarkData"
     private static let displayNameKey = "syncFolderDisplayName"
+    private static let activeTempRegistry = ActiveTempRegistry()
+
+    static func registerActiveTempURL(_ url: URL) {
+        activeTempRegistry.insert(url.resolvingSymlinksInPath().standardizedFileURL.path)
+    }
+
+    static func unregisterActiveTempURL(_ url: URL) {
+        activeTempRegistry.remove(url.resolvingSymlinksInPath().standardizedFileURL.path)
+    }
 
     static func currentKind(defaults: UserDefaults = .standard) -> SyncDestinationKind {
         if let raw = defaults.string(forKey: kindKey), let kind = SyncDestinationKind(rawValue: raw) {
@@ -214,30 +223,39 @@ enum SyncFolderManager {
     ) {
         let fm = FileManager.default
         let tmp = fm.temporaryDirectory
+        let tempRoot = tmp.resolvingSymlinksInPath().standardizedFileURL.path
         guard let items = try? fm.contentsOfDirectory(
             at: tmp,
-            includingPropertiesForKeys: [.contentModificationDateKey],
+            includingPropertiesForKeys: [.contentModificationDateKey, .isSymbolicLinkKey],
             options: [.skipsHiddenFiles]
         ) else {
             return
         }
-        let activePath = activeURL?.standardizedFileURL.path
-        let activeParentPath: String? = {
-            guard let activeURL else { return nil }
-            let parent = activeURL.standardizedFileURL.deletingLastPathComponent()
-            return parent.lastPathComponent.hasPrefix("corbase-out-") ? parent.path : nil
-        }()
+
+        var protectedPaths = activeTempRegistry.snapshot()
+
+        if let activeURL {
+            protectedPaths.insert(activeURL.resolvingSymlinksInPath().standardizedFileURL.path)
+        }
+        for path in Array(protectedPaths) {
+            let parent = URL(fileURLWithPath: path).resolvingSymlinksInPath().deletingLastPathComponent().standardizedFileURL
+            if parent.lastPathComponent.hasPrefix("corbase-out-"),
+               parent.deletingLastPathComponent().standardizedFileURL.path == tempRoot {
+                protectedPaths.insert(parent.path)
+            }
+        }
+
         for item in items {
+            if (try? item.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true {
+                continue
+            }
             let name = item.lastPathComponent
             let isZip = name.hasPrefix("corbase-") && name.hasSuffix(".zip")
             let isStage = name.hasPrefix("corbase-stage-")
             let isOutDir = name.hasPrefix("corbase-out-")
             guard isZip || isStage || isOutDir else { continue }
-            let itemPath = item.standardizedFileURL.path
-            if let activePath, itemPath == activePath {
-                continue
-            }
-            if let activeParentPath, itemPath == activeParentPath {
+            let itemPath = item.resolvingSymlinksInPath().standardizedFileURL.path
+            if protectedPaths.contains(itemPath) {
                 continue
             }
             var latestMTime = (try? fm.attributesOfItem(atPath: item.path))?[.modificationDate] as? Date
@@ -346,5 +364,28 @@ private enum ICloudSyncNudger {
             activeQuery.stop()
             self.activeQuery = nil
         }
+    }
+}
+
+private final class ActiveTempRegistry: @unchecked Sendable {
+    private let lock = NSLock()
+    private var paths: Set<String> = []
+
+    func insert(_ path: String) {
+        lock.lock()
+        paths.insert(path)
+        lock.unlock()
+    }
+
+    func remove(_ path: String) {
+        lock.lock()
+        paths.remove(path)
+        lock.unlock()
+    }
+
+    func snapshot() -> Set<String> {
+        lock.lock()
+        defer { lock.unlock() }
+        return paths
     }
 }

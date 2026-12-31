@@ -72,6 +72,7 @@ struct MetricsPickerView: View {
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(CorbaseTheme.textMuted)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Spacer(minLength: 8)
             EqualWidthHStackLayout(spacing: 8, minItemWidth: 76) {
                 utilityButton(title: l10n.all) {
@@ -91,10 +92,11 @@ struct MetricsPickerView: View {
             Text(title)
                 .font(.subheadline.weight(.medium))
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .foregroundStyle(CorbaseTheme.textPrimary)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
-                .frame(height: 36)
+                .frame(minHeight: 36)
                 .background(
                     CorbaseTheme.secondaryButtonBg,
                     in: RoundedRectangle(cornerRadius: CorbaseTheme.radiusButtonSmall, style: .continuous)
@@ -123,6 +125,7 @@ struct MetricsPickerView: View {
                         tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                     )
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(l10n.gpxLabel)
                         .font(.body.weight(.medium))
@@ -182,6 +185,7 @@ struct MetricsPickerView: View {
                                     tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
                                     in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 )
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(l10n.categoryName(category))
                                     .font(.body.weight(.semibold))
@@ -201,6 +205,7 @@ struct MetricsPickerView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(isOpen ? l10n.accessibilityExpanded : l10n.accessibilityCollapsed)
 
                     Button {
                         store.toggleCategory(category)
@@ -211,7 +216,7 @@ struct MetricsPickerView: View {
                     }
                     .buttonStyle(.plain)
                     .sensoryFeedback(.selection, trigger: triState)
-                    .accessibilityLabel(l10n.categoryName(category))
+                    .accessibilityLabel(l10n.accessibilityToggleCategory(name: l10n.categoryName(category)))
                     .accessibilityValue(l10n.selectedCountSummary(selected: selectedCount, total: allCategoryMetrics.count))
                     .accessibilityAddTraits(triState == .all ? .isSelected : [])
                 }
@@ -237,6 +242,7 @@ struct MetricsPickerView: View {
                                     CorbaseTriStateIndicator(state: isSelected ? .all : .none, size: 22)
                                 }
                                 .padding(.horizontal, 16)
+                                .padding(.vertical, 6)
                                 .frame(minHeight: CorbaseTheme.minTouchTarget)
                                 .contentShape(Rectangle())
                             }

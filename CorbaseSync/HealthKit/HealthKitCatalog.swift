@@ -1,5 +1,4 @@
 import CorbaseSyncCore
-import Foundation
 import HealthKit
 
 struct QuantityTypeSpec: @unchecked Sendable {

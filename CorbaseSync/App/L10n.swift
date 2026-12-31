@@ -120,6 +120,14 @@ struct L10n: Sendable {
             ? "Сохранено в \(destination)"
             : "Saved to \(destination)"
     }
+    func archiveSummary(samples: Int, workouts: Int, size: String) -> String {
+        let samplesText = formattedNumber(samples)
+        if isRussian {
+            return "\(samplesText) зап. · \(workouts) трен. · \(size)"
+        }
+        let workoutWord = workouts == 1 ? "workout" : "workouts"
+        return "\(samplesText) samples · \(workouts) \(workoutWord) · \(size)"
+    }
     var periodSection: String { isRussian ? "ПЕРИОД" : "RANGE" }
     var setupSection: String { isRussian ? "НАСТРОЙКИ ВЫГРУЗКИ" : "EXPORT SETUP" }
     var destinationRow: String { isRussian ? "Куда сохранить" : "Destination" }
@@ -152,15 +160,6 @@ struct L10n: Sendable {
     var savedButton: String { isRussian ? "Сохранено" : "Saved" }
 
     // Toasts
-
-    func archiveSummary(samples: Int, workouts: Int, size: String) -> String {
-        let samplesText = formattedNumber(samples)
-        if isRussian {
-            return "\(samplesText) зап. · \(workouts) трен. · \(size)"
-        }
-        let workoutWord = workouts == 1 ? "workout" : "workouts"
-        return "\(samplesText) samples · \(workouts) \(workoutWord) · \(size)"
-    }
     var toastSaved: String {
         isRussian ? "Сохранено в папку синхронизации" : "Saved to sync folder"
     }
@@ -400,13 +399,21 @@ struct L10n: Sendable {
         }
     }
 
+    // Accessibility
+    var accessibilityExpanded: String { isRussian ? "Развёрнуто" : "Expanded" }
+    var accessibilityCollapsed: String { isRussian ? "Свёрнуто" : "Collapsed" }
+    func accessibilityToggleCategory(name: String) -> String {
+        isRussian ? "Выбрать все: \(name)" : "Select all: \(name)"
+    }
+
     func historyMeta(samples: Int, workouts: Int, destination: String) -> String {
         let samplesText = formattedNumber(samples)
+        let localizedDestination = destination == "Shortcuts" ? shortcutsTitle : destination
         if isRussian {
-            return "\(samplesText) зап. · \(workouts) трен. · \(destination)"
+            return "\(samplesText) зап. · \(workouts) трен. · \(localizedDestination)"
         }
         let workoutWord = workouts == 1 ? "workout" : "workouts"
-        return "\(samplesText) samples · \(workouts) \(workoutWord) · \(destination)"
+        return "\(samplesText) samples · \(workouts) \(workoutWord) · \(localizedDestination)"
     }
 
     func formattedNumber(_ value: Int) -> String {

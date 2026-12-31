@@ -100,6 +100,7 @@ struct OnboardingView: View {
             }
             .opacity(step > 0 ? 1 : 0)
             .disabled(step == 0 || isBusy)
+            .accessibilityHidden(step == 0)
             .accessibilityLabel(l10n.back)
 
             Spacer()
@@ -128,7 +129,7 @@ struct OnboardingView: View {
             .accessibilityLabel(l10n.onboardingStepLabel(step: step + 1, total: 3))
         }
         .padding(.horizontal, 20)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .frame(maxWidth: CorbaseTheme.maxReadableWidth)
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
@@ -145,6 +146,7 @@ struct OnboardingView: View {
                     .tracking(-0.3)
                     .foregroundStyle(CorbaseTheme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Text(l10n.onb1Desc)
                     .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
@@ -191,6 +193,7 @@ struct OnboardingView: View {
                     .tracking(-0.3)
                     .foregroundStyle(CorbaseTheme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Text(l10n.onb2Desc)
                     .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)
@@ -241,6 +244,7 @@ struct OnboardingView: View {
                     .tracking(-0.3)
                     .foregroundStyle(CorbaseTheme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Text(l10n.onb3Desc)
                     .font(.body)
                     .foregroundStyle(CorbaseTheme.textSecondary)

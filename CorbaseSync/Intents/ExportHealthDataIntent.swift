@@ -95,16 +95,24 @@ struct ExportHealthDataIntent: AppIntent {
             let counts = result.archive.manifest.counts
             let summary = "Exported \(counts.samples) samples and \(counts.workouts) workouts (\(sizeText))."
 
-            if destination == .syncFolder {
-                let archiveURL = result.archive.fileURL
-                let archiveFilename = result.archive.filename
-                defer {
+            let archiveURL = result.archive.fileURL
+            let archiveFilename = result.archive.filename
+            SyncFolderManager.registerActiveTempURL(archiveURL)
+            var shouldCleanup = true
+            defer {
+                if shouldCleanup {
+                    SyncFolderManager.unregisterActiveTempURL(archiveURL)
                     try? FileManager.default.removeItem(at: archiveURL)
-                    let parent = archiveURL.deletingLastPathComponent()
-                    if parent.lastPathComponent.hasPrefix("corbase-out-") {
+                    let parent = archiveURL.resolvingSymlinksInPath().deletingLastPathComponent().standardizedFileURL
+                    let tempRoot = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
+                    if parent.lastPathComponent.hasPrefix("corbase-out-"),
+                       parent.deletingLastPathComponent().standardizedFileURL.path == tempRoot {
                         try? FileManager.default.removeItem(at: parent)
                     }
                 }
+            }
+
+            if destination == .syncFolder {
                 try await Task.detached(priority: .userInitiated) {
                     _ = try SyncFolderManager.writeAtomically(
                         sourceURL: archiveURL,
@@ -126,12 +134,13 @@ struct ExportHealthDataIntent: AppIntent {
                 )
                 return .result(value: nil, dialog: IntentDialog(stringLiteral: summary))
             } else {
-                SyncFolderManager.applyFileProtection(to: result.archive.fileURL)
+                SyncFolderManager.applyFileProtection(to: archiveURL)
                 let file = IntentFile(
-                    fileURL: result.archive.fileURL,
-                    filename: result.archive.filename,
+                    fileURL: archiveURL,
+                    filename: archiveFilename,
                     type: .zip
                 )
+                shouldCleanup = false
                 return .result(value: file, dialog: IntentDialog(stringLiteral: summary))
             }
         } catch HealthKitExportError.deviceLocked {

@@ -62,6 +62,7 @@ struct SettingsView: View {
                                 CorbaseTheme.success.opacity(colorScheme == .dark ? 0.16 : 0.12),
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                             )
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l10n.autoExportToggleTitle)
                                 .font(.body)
@@ -101,6 +102,7 @@ struct SettingsView: View {
                                     accentColor.opacity(colorScheme == .dark ? 0.16 : 0.12),
                                     in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 )
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(l10n.shortcutsTitle)
                                     .font(.body)
@@ -109,6 +111,7 @@ struct SettingsView: View {
                                     .font(.caption)
                                     .foregroundStyle(CorbaseTheme.textSecondary)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
@@ -183,6 +186,7 @@ struct SettingsView: View {
                         tint.opacity(colorScheme == .dark ? 0.16 : 0.12),
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                     )
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.body.weight(active ? .medium : .regular))
@@ -193,6 +197,7 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundStyle(CorbaseTheme.textMuted)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                 }
                 Spacer(minLength: 8)
@@ -200,6 +205,7 @@ struct SettingsView: View {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(accentColor)
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 16)
@@ -307,6 +313,7 @@ struct SettingsView: View {
                         Image(systemName: "heart.text.square")
                             .font(.body)
                             .foregroundStyle(accentColor)
+                            .accessibilityHidden(true)
                         Text(l10n.reAuthButton)
                             .font(.body.weight(.medium))
                             .foregroundStyle(CorbaseTheme.textPrimary)
@@ -328,6 +335,7 @@ struct SettingsView: View {
                     Image(systemName: "clock")
                         .font(.body)
                         .foregroundStyle(CorbaseTheme.textSecondary)
+                        .accessibilityHidden(true)
                     Text(l10n.lastExportRowTitle)
                         .font(.body)
                         .foregroundStyle(CorbaseTheme.textPrimary)
@@ -339,6 +347,7 @@ struct SettingsView: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(CorbaseTheme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: CorbaseTheme.minTouchTarget)
@@ -352,6 +361,7 @@ struct SettingsView: View {
                         Image(systemName: "clock.arrow.circlepath")
                             .font(.body)
                             .foregroundStyle(CorbaseTheme.textSecondary)
+                            .accessibilityHidden(true)
                         Text(l10n.historyRowTitle)
                             .font(.body)
                             .foregroundStyle(CorbaseTheme.textPrimary)
@@ -429,6 +439,7 @@ struct SettingsView: View {
             .tracking(0.8)
             .foregroundStyle(CorbaseTheme.textMuted)
             .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func section<Content: View>(
@@ -462,6 +473,7 @@ private struct ShortcutsAutomationSheet: View {
                         Text(l10n.shortcutsSheetTitle)
                             .font(.title2.weight(.bold))
                             .foregroundStyle(CorbaseTheme.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
                         Text(l10n.shortcutsSheetDesc)
                             .font(.subheadline)
                             .foregroundStyle(CorbaseTheme.textSecondary)
@@ -477,7 +489,7 @@ private struct ShortcutsAutomationSheet: View {
                                         .foregroundStyle(accentTextColor)
                                         .frame(width: 24, height: 24)
                                         .background(
-                                            CorbaseTheme.accent(for: corbaseAccent).opacity(colorScheme == .dark ? 0.18 : 0.12),
+                                            CorbaseTheme.accent(for: corbaseAccent).opacity(colorScheme == .dark ? 0.12 : 0.10),
                                             in: Circle()
                                         )
                                     Text(text)
@@ -486,6 +498,7 @@ private struct ShortcutsAutomationSheet: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                 }
+                                .accessibilityElement(children: .combine)
                             }
                         }
                         .padding(16)
@@ -533,6 +546,7 @@ struct ExportHistoryView: View {
                             Image(systemName: "clock.arrow.circlepath")
                                 .font(.title3)
                                 .foregroundStyle(CorbaseTheme.textMuted)
+                                .accessibilityHidden(true)
                             Text(l10n.historyEmpty)
                                 .font(.body)
                                 .foregroundStyle(CorbaseTheme.textSecondary)
@@ -568,13 +582,14 @@ struct ExportHistoryView: View {
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                         .foregroundStyle(CorbaseTheme.textPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     Spacer(minLength: 8)
                     Text(statusText)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(statusColor)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
-                        .background(statusColor.opacity(0.14), in: Capsule())
+                        .background(statusColor.opacity(isSuccess ? 0.10 : 0.14), in: Capsule())
                 }
 
                 if let start = item.rangeStart, let end = item.rangeEnd {
@@ -595,6 +610,7 @@ struct ExportHistoryView: View {
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(CorbaseTheme.textSecondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         Spacer(minLength: 8)
                         Text(DateRangeValidator.formatByteSize(item.sizeBytes))
                             .font(.footnote.weight(.semibold).monospacedDigit())

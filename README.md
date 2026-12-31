@@ -11,10 +11,10 @@ Minimal native iOS companion app that exports Apple Health data to a clean local
 
 ## Features
 
-- **54 Apple Health Metrics (Read-Only):** 6 categories (Heart, Sleep, Vitals, Activity, Running & Biomechanics, Body), plus Activity Rings and optional GPX 1.1 workout routes.
+- **54 Apple Health Metrics (Read-Only):** 6 categories (Heart, Sleep, Vitals, Activity including Stand Time & Hours / `AppleStandHour`, Running & Biomechanics, Body), plus Activity Rings and optional GPX 1.1 workout routes.
 - **Flexible Date Ranges:** `Since last` (with `-30m` overlap and `-24h` sleep lookback to catch delayed Apple Watch revisions), `7 days`, `1 month`, `3 months`, `All time`, or a custom date range, with manual metric category selection.
 - **Three Export Destinations:** app `iCloud Drive` container, any Custom Folder via `Files`, or the system `Share Menu`.
-- **Automation & Themes:** optional Auto-Export on open (quiet 15-minute cooldown), Apple Shortcuts automation (`Export Health Data`), 5 accent themes (`Orange`, `Coral`, `Cobalt`, `Emerald`, `Graphite`) with synchronized alternate app icons, Light/Dark modes, and English & Russian localization.
+- **Automation & Themes:** optional Auto-Export on open (quiet 15-minute cooldown), Apple Shortcuts automation (`Export Health Data to Corbase`), 5 accent themes (`Orange`, `Coral`, `Cobalt`, `Emerald`, `Graphite`) with synchronized alternate app icons, Light/Dark modes, and English & Russian localization.
 
 ## Project Setup
 

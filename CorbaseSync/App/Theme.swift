@@ -26,7 +26,14 @@ enum CorbaseTheme {
 
     // Hairline borders
     static let border = Color(light: 0xDDE2EB, dark: 0x26262F)
-    static let borderStrong = Color(light: 0xC5CDDB, dark: 0x3D3D47)
+    static let borderSubtle = Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(white: 1.0, alpha: 0.14)
+                : UIColor(rgb: 0x0F172A).withAlphaComponent(0.12)
+        }
+    )
+    static let borderStrong = Color(light: 0x8C96A8, dark: 0x5A5A66)
 
     // Text
     static let textPrimary = Color(light: 0x10141C, dark: 0xF7F7FA)
@@ -162,7 +169,7 @@ extension View {
                 .background(.ultraThinMaterial, in: Circle())
                 .overlay(
                     Circle()
-                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75)
+                        .strokeBorder(CorbaseTheme.borderSubtle, lineWidth: 0.75)
                 )
                 .shadow(color: CorbaseTheme.cardShadowBase.opacity(0.14), radius: 6, y: 2)
         }

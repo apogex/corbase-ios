@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Workout Humidity Scaling (`weather_humidity_pct`):** normalized `HKMetadataKeyWeatherHumidity` output to `0...100%` (fixing a 100x scaling bug where Apple Health returned values like `7400%` instead of `74%`).
 - **Workout Effort Score (`effort_score`):** populated `effort_score` in `workouts.json` on iOS 18+ by matching Phase 0 `WorkoutEffortScore` / `EstimatedWorkoutEffortScore` samples to workout intervals (preferring manual RPE scores over estimated ones, with fallback to `allStatistics`).
 - **Direct HealthKit Source/Device Metadata Reads:** removed raw `ObjectIdentifier` caching from `SampleMetadataCache` (`sourceNameCache` and `deviceCache`), always reading `source.name` and `device.name ?? device.model` directly from `HKSource` and `HKDevice` to eliminate any possibility of pointer-reuse misattribution during exports.
+- **Reliability, Contrast & Accessibility Polish:** guarded export authorization against double-tap re-entrancy, sanitized non-finite humidity and effort scores, protected active export archives from background purge, and tightened WCAG AA badge/button contrast, VoiceOver grouping, and 375pt RU layout scaling.
 
 ## [1.1.0] - 2026-12-30
 

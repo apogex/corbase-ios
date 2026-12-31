@@ -13,9 +13,9 @@ public enum ZipWriterError: Error, Equatable, Sendable {
     case invalidEntryPath
 }
 
-/// Minimal pure-Swift + `zlib` ZIP archive writer with deflate compression and UTF-8 filenames.
 private let zipCompressionLevel: Int32 = 4
 
+/// Minimal pure-Swift + `zlib` ZIP archive writer with deflate compression and UTF-8 filenames.
 public final class ZipArchiveWriter {
     private struct EntryMeta {
         let nameData: Data
@@ -159,7 +159,11 @@ public final class ZipArchiveWriter {
     @discardableResult
     public func finalize(to url: URL) throws -> Int {
         let finalData = try buildData()
+        #if os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+        try finalData.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        #else
         try finalData.write(to: url, options: .atomic)
+        #endif
         return finalData.count
     }
 

@@ -272,59 +272,104 @@ public enum DateRangeValidator {
 
     /// Normalizes HealthKit `HKMetadataKeyWeatherHumidity` `.percent()` output into `0...100`.
     /// Handles standard fractions (`0.74`), direct percentages (`74.0`), and hundredths (`7400.0`).
-    public static func normalizeHumidityPercent(_ raw: Double) -> Double {
+    /// Returns `nil` for non-finite or negative inputs.
+    public static func normalizeHumidityPercent(_ raw: Double) -> Double? {
+        guard raw.isFinite, raw >= 0.0 else { return nil }
         if raw > 100.0 {
-            return raw / 100.0
+            return min(100.0, raw / 100.0)
         }
         if raw > 1.0 {
             return raw
         }
-        return max(0.0, raw * 100.0)
+        return raw * 100.0
     }
 
     /// Resolves a workout's effort score from Phase 0 `WorkoutEffortScore` / `EstimatedWorkoutEffortScore` samples.
-    /// Prefers manual (`isManual == true`) scores over estimated ones, tie-breaking by largest overlap then smallest start delta.
+    /// Prefers manual (`isManual == true`) scores over estimated ones, tie-breaking by largest overlap,
+    /// latest `sample.end`, then smallest start delta.
     public static func resolveWorkoutEffortScore(
         workoutStart: Date,
         workoutEnd: Date,
         samples: [WorkoutEffortSample]
     ) -> Double? {
         guard !samples.isEmpty else { return nil }
+        let sorted = samples.sorted { $0.start < $1.start }
+        return resolveWorkoutEffortScore(
+            workoutStart: workoutStart,
+            workoutEnd: workoutEnd,
+            sortedSamples: sorted
+        )
+    }
+
+    /// Binary-search variant of `resolveWorkoutEffortScore` expecting `sortedSamples` sorted ascending by `start`.
+    public static func resolveWorkoutEffortScore(
+        workoutStart: Date,
+        workoutEnd: Date,
+        sortedSamples: [WorkoutEffortSample]
+    ) -> Double? {
+        guard !sortedSamples.isEmpty else { return nil }
         let workoutDur = max(0.0, workoutEnd.timeIntervalSince(workoutStart))
+        let maxStart = workoutEnd.addingTimeInterval(5.0)
+        let minEnd = workoutStart.addingTimeInterval(-5.0)
 
-        var bestManual: (score: Double, overlap: TimeInterval, startDelta: TimeInterval)?
-        var bestEstimated: (score: Double, overlap: TimeInterval, startDelta: TimeInterval)?
+        var lo = 0
+        var hi = sortedSamples.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if sortedSamples[mid].start <= maxStart {
+                lo = mid + 1
+            } else {
+                hi = mid
+            }
+        }
+        let upperBound = lo
+        guard upperBound > 0 else { return nil }
 
-        for sample in samples {
+        typealias Candidate = (score: Double, overlap: TimeInterval, end: Date, startDelta: TimeInterval)
+        var bestManual: Candidate?
+        var bestEstimated: Candidate?
+
+        func isBetter(_ candidate: Candidate, than current: Candidate) -> Bool {
+            if candidate.overlap != current.overlap {
+                return candidate.overlap > current.overlap
+            }
+            if candidate.end != current.end {
+                return candidate.end > current.end
+            }
+            return candidate.startDelta < current.startDelta
+        }
+
+        for idx in 0..<upperBound {
+            let sample = sortedSamples[idx]
+            guard sample.score.isFinite, sample.end >= minEnd else { continue }
+
             let startDelta = abs(sample.start.timeIntervalSince(workoutStart))
             let endDelta = abs(sample.end.timeIntervalSince(workoutEnd))
             let exactMatch = startDelta <= 5.0 && endDelta <= 5.0
 
             let overlap = min(workoutEnd, sample.end).timeIntervalSince(max(workoutStart, sample.start))
             let sampleDur = max(0.0, sample.end.timeIntervalSince(sample.start))
-            let minDur = max(1.0, min(workoutDur, sampleDur))
-            let overlapMatch = overlap > 0 && (overlap / minDur) >= 0.5
+            let maxDur = max(1.0, max(workoutDur, sampleDur))
+            let overlapMatch = overlap > 0 && (overlap / maxDur) >= 0.5
 
             guard exactMatch || overlapMatch else { continue }
-            let effectiveOverlap = max(0.0, overlap)
+            let candidate: Candidate = (sample.score, max(0.0, overlap), sample.end, startDelta)
 
             if sample.isManual {
                 if let current = bestManual {
-                    if effectiveOverlap > current.overlap ||
-                        (effectiveOverlap == current.overlap && startDelta < current.startDelta) {
-                        bestManual = (sample.score, effectiveOverlap, startDelta)
+                    if isBetter(candidate, than: current) {
+                        bestManual = candidate
                     }
                 } else {
-                    bestManual = (sample.score, effectiveOverlap, startDelta)
+                    bestManual = candidate
                 }
             } else {
                 if let current = bestEstimated {
-                    if effectiveOverlap > current.overlap ||
-                        (effectiveOverlap == current.overlap && startDelta < current.startDelta) {
-                        bestEstimated = (sample.score, effectiveOverlap, startDelta)
+                    if isBetter(candidate, than: current) {
+                        bestEstimated = candidate
                     }
                 } else {
-                    bestEstimated = (sample.score, effectiveOverlap, startDelta)
+                    bestEstimated = candidate
                 }
             }
         }

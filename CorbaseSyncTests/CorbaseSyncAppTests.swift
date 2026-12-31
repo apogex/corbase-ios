@@ -1,4 +1,5 @@
 import CorbaseSyncCore
+import HealthKit
 import XCTest
 @testable import CorbaseSync
 
@@ -277,5 +278,65 @@ final class CorbaseSyncAppTests: XCTestCase {
         XCTAssertEqual(store.phase, .idle)
         XCTAssertFalse(FileManager.default.fileExists(atPath: archiveURL.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: tempDir.path))
+    }
+
+    func testAppleStandHourCategoryTypeAndTextMapping() {
+        let code = "HKCategoryTypeIdentifierAppleStandHour"
+        XCTAssertNotNil(HealthKitCatalog.categoryType(for: code))
+        XCTAssertEqual(
+            HealthKitCatalog.categoryText(code: code, rawValue: HKCategoryValueAppleStandHour.stood.rawValue),
+            "HKCategoryValueAppleStandHourStood"
+        )
+        XCTAssertEqual(
+            HealthKitCatalog.categoryText(code: code, rawValue: HKCategoryValueAppleStandHour.idle.rawValue),
+            "HKCategoryValueAppleStandHourIdle"
+        )
+    }
+
+    func testPurgeOrphanedTempExportsRespectsActiveRegistryAndStageMarker() throws {
+        let fm = FileManager.default
+        let now = Date()
+        let staleDate = now.addingTimeInterval(-7200)
+
+        let outDir = fm.temporaryDirectory
+            .appendingPathComponent("corbase-out-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: outDir, withIntermediateDirectories: true)
+        let archiveURL = outDir.appendingPathComponent("corbase-active-test.zip")
+        try Data("zip".utf8).write(to: archiveURL)
+        try fm.setAttributes([.modificationDate: staleDate], ofItemAtPath: archiveURL.path)
+        try fm.setAttributes([.modificationDate: staleDate], ofItemAtPath: outDir.path)
+
+        SyncFolderManager.registerActiveTempURL(archiveURL)
+        defer {
+            SyncFolderManager.unregisterActiveTempURL(archiveURL)
+            try? fm.removeItem(at: outDir)
+        }
+
+        SyncFolderManager.purgeOrphanedTempExports(olderThan: 3600, now: now)
+        XCTAssertTrue(fm.fileExists(atPath: outDir.path))
+        XCTAssertTrue(fm.fileExists(atPath: archiveURL.path))
+
+        SyncFolderManager.unregisterActiveTempURL(archiveURL)
+        SyncFolderManager.purgeOrphanedTempExports(olderThan: 3600, now: now)
+        XCTAssertFalse(fm.fileExists(atPath: outDir.path))
+
+        let stageDir = fm.temporaryDirectory
+            .appendingPathComponent("corbase-stage-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: stageDir) }
+
+        let markerURL = stageDir.appendingPathComponent(SyncFolderManager.activeStageMarkerFilename)
+        try Data().write(to: markerURL)
+        try fm.setAttributes([.modificationDate: now], ofItemAtPath: markerURL.path)
+        try fm.setAttributes([.modificationDate: staleDate], ofItemAtPath: stageDir.path)
+
+        SyncFolderManager.purgeOrphanedTempExports(olderThan: 3600, now: now)
+        XCTAssertTrue(fm.fileExists(atPath: stageDir.path))
+
+        try fm.setAttributes([.modificationDate: staleDate], ofItemAtPath: markerURL.path)
+        try fm.setAttributes([.modificationDate: staleDate], ofItemAtPath: stageDir.path)
+
+        SyncFolderManager.purgeOrphanedTempExports(olderThan: 3600, now: now)
+        XCTAssertFalse(fm.fileExists(atPath: stageDir.path))
     }
 }

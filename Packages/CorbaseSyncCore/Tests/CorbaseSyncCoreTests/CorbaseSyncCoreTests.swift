@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import zlib
 @testable import CorbaseSyncCore
 
 @Suite("CorbaseSyncCore")
@@ -676,6 +677,12 @@ struct CorbaseSyncCoreTests {
         #expect(DateRangeValidator.normalizeHumidityPercent(100.0) == 100.0)
         #expect(DateRangeValidator.normalizeHumidityPercent(7400.0) == 74.0)
         #expect(DateRangeValidator.normalizeHumidityPercent(1900.0) == 19.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(15000.0) == 100.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(.nan) == nil)
+        #expect(DateRangeValidator.normalizeHumidityPercent(.infinity) == nil)
+        #expect(DateRangeValidator.normalizeHumidityPercent(-.infinity) == nil)
+        #expect(DateRangeValidator.normalizeHumidityPercent(-0.5) == nil)
+        #expect(DateRangeValidator.normalizeHumidityPercent(-10.0) == nil)
     }
 
     @Test("Workout effort score matching prefers manual over estimated and avoids adjacent bleed")
@@ -696,6 +703,166 @@ struct CorbaseSyncCoreTests {
         #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w1Start, workoutEnd: w1End, samples: samples) == 8.0)
         #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w2Start, workoutEnd: w2End, samples: samples) == 5.0)
         #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w3Start, workoutEnd: w3End, samples: samples) == nil)
+
+        // Nested short sample (10m warm-up inside a 60m workout) must not bleed (overlap / maxDur < 0.5)
+        let longStart = makeDate(2026, 10, 18, 7, 0, 0)
+        let longEnd = makeDate(2026, 10, 18, 8, 0, 0)
+        let nestedWarmup = [
+            WorkoutEffortSample(start: longStart, end: longStart.addingTimeInterval(10 * 60), score: 3.0, isManual: true),
+        ]
+        #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: longStart, workoutEnd: longEnd, samples: nestedWarmup) == nil)
+
+        // Duplicate manual samples with identical overlap prefer latest sample.end
+        let dupStart = makeDate(2026, 10, 19, 6, 0, 0)
+        let dupEnd = makeDate(2026, 10, 19, 6, 30, 0)
+        let duplicateManual = [
+            WorkoutEffortSample(start: dupStart.addingTimeInterval(-1), end: dupEnd.addingTimeInterval(-1), score: 6.0, isManual: true),
+            WorkoutEffortSample(start: dupStart.addingTimeInterval(1), end: dupEnd.addingTimeInterval(1), score: 9.0, isManual: true),
+        ]
+        #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: dupStart, workoutEnd: dupEnd, samples: duplicateManual) == 9.0)
+
+        // Non-finite scores are ignored
+        let withNonFinite = [
+            WorkoutEffortSample(start: dupStart, end: dupEnd, score: .nan, isManual: true),
+            WorkoutEffortSample(start: dupStart, end: dupEnd, score: .infinity, isManual: true),
+            WorkoutEffortSample(start: dupStart, end: dupEnd, score: 4.5, isManual: false),
+        ]
+        #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: dupStart, workoutEnd: dupEnd, samples: withNonFinite) == 4.5)
+
+        // Sorted binary-search variant matches unsorted overload, including a long sample starting before workoutStart - 5s
+        let overlapLong = WorkoutEffortSample(
+            start: longStart.addingTimeInterval(-10 * 60),
+            end: longEnd,
+            score: 7.5,
+            isManual: false
+        )
+        let mixed = (samples + duplicateManual + [overlapLong, nestedWarmup[0]]).reversed()
+        let mixedArray = Array(mixed)
+        let mixedSorted = mixedArray.sorted { $0.start < $1.start }
+        #expect(
+            DateRangeValidator.resolveWorkoutEffortScore(workoutStart: longStart, workoutEnd: longEnd, samples: mixedArray)
+                == 7.5
+        )
+        #expect(
+            DateRangeValidator.resolveWorkoutEffortScore(workoutStart: longStart, workoutEnd: longEnd, sortedSamples: mixedSorted)
+                == 7.5
+        )
+        #expect(
+            DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w1Start, workoutEnd: w1End, sortedSamples: mixedSorted)
+                == DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w1Start, workoutEnd: w1End, samples: mixedArray)
+        )
+        #expect(
+            DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w3Start, workoutEnd: w3End, sortedSamples: mixedSorted)
+                == nil
+        )
+    }
+
+    @Test("StreamingZipArchiveWriter round-trips >64 KB multi-chunk file with matching CRC32 and headers")
+    func streamingZipMultiChunkRoundTrip() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("corbase-zip-rt-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+
+        let inputURL = dir.appendingPathComponent("samples.csv")
+        let zipURL = dir.appendingPathComponent("out.zip")
+
+        var payloadText = CSVWriter.samplesHeader
+        payloadText.reserveCapacity(180 * 1024)
+        for i in 0..<2_000 {
+            payloadText.append("HKQuantityTypeIdentifierHeartRate,2026-12-20T06:00:00+01:00,2026-12-20T06:00:00+01:00,\(50 + (i % 120)),,bpm,Apple Watch,Watch\n")
+        }
+        let originalData = Data(payloadText.utf8)
+        #expect(originalData.count > 128 * 1024)
+        try originalData.write(to: inputURL)
+
+        let writer = try StreamingZipArchiveWriter(outputURL: zipURL)
+        try writer.addEntry(path: "samples.csv", fileURL: inputURL)
+        try writer.finalize()
+
+        let archive = try Data(contentsOf: zipURL)
+        func readLE16(_ offset: Int) -> UInt16 {
+            archive.subdata(in: offset..<(offset + 2)).withUnsafeBytes { $0.load(as: UInt16.self).littleEndian }
+        }
+        func readLE32(_ offset: Int) -> UInt32 {
+            archive.subdata(in: offset..<(offset + 4)).withUnsafeBytes { $0.load(as: UInt32.self).littleEndian }
+        }
+
+        // Local file header
+        #expect(readLE32(0) == 0x04034B50)
+        let localMethod = readLE16(8)
+        let localCRC = readLE32(14)
+        let localCompressed = readLE32(18)
+        let localUncompressed = readLE32(22)
+        let localNameLen = Int(readLE16(26))
+        let localExtraLen = Int(readLE16(28))
+        let payloadStart = 30 + localNameLen + localExtraLen
+        let payloadEnd = payloadStart + Int(localCompressed)
+
+        // Central directory header follows immediately after payload
+        #expect(readLE32(payloadEnd) == 0x02014B50)
+        #expect(readLE16(payloadEnd + 10) == localMethod)
+        #expect(readLE32(payloadEnd + 16) == localCRC)
+        #expect(readLE32(payloadEnd + 20) == localCompressed)
+        #expect(readLE32(payloadEnd + 24) == localUncompressed)
+        #expect(localMethod == 8)
+        #expect(Int(localUncompressed) == originalData.count)
+
+        let expectedCRC = originalData.withUnsafeBytes { raw -> UInt32 in
+            UInt32(truncatingIfNeeded: zlib.crc32(zlib.crc32(0, nil, 0), raw.bindMemory(to: Bytef.self).baseAddress, uInt(raw.count)))
+        }
+        #expect(localCRC == expectedCRC)
+
+        // Raw deflate inflate back to exact original bytes
+        let compressedData = archive.subdata(in: payloadStart..<payloadEnd)
+        var stream = z_stream()
+        #expect(inflateInit2_(&stream, -MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK)
+        defer { inflateEnd(&stream) }
+
+        var decompressed = Data()
+        var outBuf = [UInt8](repeating: 0, count: 64 * 1024)
+        compressedData.withUnsafeBytes { raw in
+            stream.next_in = UnsafeMutablePointer(mutating: raw.bindMemory(to: Bytef.self).baseAddress)
+            stream.avail_in = uInt(raw.count)
+            var status: Int32 = Z_OK
+            repeat {
+                outBuf.withUnsafeMutableBytes { outRaw in
+                    stream.next_out = outRaw.bindMemory(to: Bytef.self).baseAddress
+                    stream.avail_out = uInt(outRaw.count)
+                    status = inflate(&stream, Z_NO_FLUSH)
+                }
+                let produced = outBuf.count - Int(stream.avail_out)
+                if produced > 0 {
+                    decompressed.append(contentsOf: outBuf[0..<produced])
+                }
+            } while status == Z_OK
+            #expect(status == Z_STREAM_END)
+        }
+        #expect(decompressed == originalData)
+    }
+
+    @Test("GPXWriter skips non-finite coordinates and omits non-finite elevation")
+    func gpxWriterNonFiniteFiltering() {
+        let ts = makeDate(2026, 12, 20, 7, 0, 0)
+        #expect(GPXWriter.formatPoint(GPXTrackPoint(latitude: .nan, longitude: 13.4, elevation: 10.0, timestamp: ts), timeZone: berlinTZ).isEmpty)
+        #expect(GPXWriter.formatPoint(GPXTrackPoint(latitude: 52.5, longitude: .infinity, elevation: 10.0, timestamp: ts), timeZone: berlinTZ).isEmpty)
+
+        let noEle = GPXWriter.formatPoint(GPXTrackPoint(latitude: 52.52, longitude: 13.405, elevation: .nan, timestamp: ts), timeZone: berlinTZ)
+        #expect(noEle.contains("<trkpt lat=\"52.5200000\" lon=\"13.4050000\">"))
+        #expect(!noEle.contains("<ele>"))
+
+        var appended = ""
+        GPXWriter.appendPoint(GPXTrackPoint(latitude: 52.52, longitude: 13.405, elevation: .infinity, timestamp: ts), timeZone: berlinTZ, to: &appended)
+        #expect(appended == noEle)
+    }
+
+    @Test("ISO8601OffsetFormatter.resolveTimeZone falls back for nil, empty, or invalid identifiers")
+    func iso8601ResolveTimeZoneFallback() {
+        let fallback = TimeZone(secondsFromGMT: 3 * 3600)!
+        #expect(ISO8601OffsetFormatter.resolveTimeZone(identifier: nil, fallback: fallback) == fallback)
+        #expect(ISO8601OffsetFormatter.resolveTimeZone(identifier: "", fallback: fallback) == fallback)
+        #expect(ISO8601OffsetFormatter.resolveTimeZone(identifier: "Invalid/ZoneName", fallback: fallback) == fallback)
+        #expect(ISO8601OffsetFormatter.resolveTimeZone(identifier: "Europe/Berlin", fallback: fallback) == berlinTZ)
     }
 
     @Test("Stand Time metric includes AppleStandHour category code")
