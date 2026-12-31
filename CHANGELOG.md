@@ -4,6 +4,12 @@ All notable changes to **Corbase Sync** (iOS) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-31
+
+### Fixed
+
+- **Direct HealthKit Source/Device Metadata Reads:** removed raw `ObjectIdentifier` caching from `SampleMetadataCache` (`sourceNameCache` and `deviceCache`), always reading `source.name` and `device.name ?? device.model` directly from `HKSource` and `HKDevice` to eliminate any possibility of pointer-reuse misattribution during exports.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added
@@ -36,5 +42,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Export Controls & Automation:** includes presets (`Since last` with `-30m` overlap, `7 days`, `1 month`, `3 months`, `All time` default before first export, custom date range), manual metric category selection, Auto-Export on open, Export History, and Shortcuts AppIntent (`Export Health Data`).
 - **Localization, Privacy & Compliance:** full English and Russian localization, `PrivacyInfo.xcprivacy`, [SECURITY.md](SECURITY.md), and [Apache-2.0](LICENSE) license.
 
+[1.1.1]: https://github.com/apogex/corbase-ios/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/apogex/corbase-ios/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/apogex/corbase-ios/releases/tag/v1.0.0

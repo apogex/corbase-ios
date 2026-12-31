@@ -221,7 +221,6 @@ final class HealthKitExporter: @unchecked Sendable {
                     options: isSleepMultiChunk ? .strictStartDate : []
                 )
                 try await forEachAnchoredPage(type: sleepType, predicate: predicate) { samples in
-                    sleepMetaCache.reset()
                     var block = ""
                     block.reserveCapacity(min(samples.count * 80, 128 * 1024))
                     for case let sample as HKCategorySample in samples {
@@ -281,7 +280,6 @@ final class HealthKitExporter: @unchecked Sendable {
                     try Task.checkCancellation()
                     let page = try await queryAnchoredPage(type: workoutType, predicate: predicate, anchor: anchor)
                     pageCount += 1
-                    workoutMetaCache.reset()
                     var workoutsToProcess: [WorkoutBox] = []
                     workoutsToProcess.reserveCapacity(page.samples.count)
                     for case let workout as HKWorkout in page.samples {
@@ -432,7 +430,6 @@ final class HealthKitExporter: @unchecked Sendable {
                     options: useStrictStart ? .strictStartDate : []
                 )
                 try await forEachAnchoredPage(type: spec.type, predicate: predicate) { samples in
-                    metaCache.reset()
                     var block = ""
                     block.reserveCapacity(min(samples.count * 100, 128 * 1024))
                     for case let sample as HKQuantitySample in samples {
@@ -476,7 +473,6 @@ final class HealthKitExporter: @unchecked Sendable {
                 options: isMultiChunk ? .strictStartDate : []
             )
             try await forEachAnchoredPage(type: cType, predicate: predicate) { samples in
-                metaCache.reset()
                 var block = ""
                 block.reserveCapacity(min(samples.count * 100, 128 * 1024))
                 for case let sample as HKCategorySample in samples {
@@ -885,16 +881,9 @@ private struct WorkoutBox: @unchecked Sendable {
 private struct SampleMetadataCache {
     let deviceTZ: TimeZone
     private var tzCache: [String: TimeZone] = [:]
-    private var sourceNameCache: [ObjectIdentifier: String] = [:]
-    private var deviceCache: [ObjectIdentifier: String] = [:]
 
     init(deviceTZ: TimeZone) {
         self.deviceTZ = deviceTZ
-    }
-
-    mutating func reset() {
-        sourceNameCache.removeAll(keepingCapacity: true)
-        deviceCache.removeAll(keepingCapacity: true)
     }
 
     mutating func timeZone(from metadata: [String: Any]?) -> TimeZone {
@@ -909,24 +898,13 @@ private struct SampleMetadataCache {
         return resolved
     }
 
-    mutating func sourceName(for source: HKSource) -> String {
-        let id = ObjectIdentifier(source)
-        if let cached = sourceNameCache[id] {
-            return cached
-        }
-        let name = source.name
-        sourceNameCache[id] = name
-        return name
+    func sourceName(for source: HKSource) -> String {
+        source.name
     }
 
-    mutating func deviceName(for device: HKDevice?) -> String? {
+    func deviceName(for device: HKDevice?) -> String? {
         guard let device else { return nil }
-        let id = ObjectIdentifier(device)
-        if let cached = deviceCache[id] {
-            return cached.isEmpty ? nil : cached
-        }
         let resolved = device.name ?? device.model ?? ""
-        deviceCache[id] = resolved
         return resolved.isEmpty ? nil : resolved
     }
 }

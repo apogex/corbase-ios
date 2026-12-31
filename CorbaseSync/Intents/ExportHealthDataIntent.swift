@@ -77,7 +77,7 @@ struct ExportHealthDataIntent: AppIntent {
             selectedIDs = MetricCatalog.defaultSelectedIDs
         }
 
-        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.1"
         let exporter = HealthKitExporter()
 
         do {
