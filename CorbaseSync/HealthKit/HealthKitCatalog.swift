@@ -197,6 +197,8 @@ enum HealthKitCatalog {
             return HKCategoryType.categoryType(forIdentifier: .intermenstrualBleeding)
         case "HKCategoryTypeIdentifierMindfulSession":
             return HKCategoryType.categoryType(forIdentifier: .mindfulSession)
+        case "HKCategoryTypeIdentifierAppleStandHour":
+            return HKCategoryType.categoryType(forIdentifier: .appleStandHour)
         default:
             return nil
         }
@@ -252,6 +254,15 @@ enum HealthKitCatalog {
             case .creamy: return "creamy"
             case .watery: return "watery"
             case .eggWhite: return "eggWhite"
+            @unknown default: return String(rawValue)
+            }
+        case "HKCategoryTypeIdentifierAppleStandHour":
+            guard let value = HKCategoryValueAppleStandHour(rawValue: rawValue) else {
+                return String(rawValue)
+            }
+            switch value {
+            case .stood: return "HKCategoryValueAppleStandHourStood"
+            case .idle: return "HKCategoryValueAppleStandHourIdle"
             @unknown default: return String(rawValue)
             }
         default:

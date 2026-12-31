@@ -21,6 +21,20 @@ public struct ResolvedExportWindow: Equatable, Sendable {
     }
 }
 
+public struct WorkoutEffortSample: Equatable, Sendable {
+    public let start: Date
+    public let end: Date
+    public let score: Double
+    public let isManual: Bool
+
+    public init(start: Date, end: Date, score: Double, isManual: Bool) {
+        self.start = start
+        self.end = end
+        self.score = score
+        self.isManual = isManual
+    }
+}
+
 public enum DateRangeValidator {
     public static let freshCooldownSeconds: TimeInterval = 15 * 60
     public static let incrementalOverlapSeconds: TimeInterval = 30 * 60
@@ -254,5 +268,67 @@ public enum DateRangeValidator {
             return String(format: "%.1f MB", kb / 1024.0)
         }
         return "\(max(1, Int(kb.rounded()))) KB"
+    }
+
+    /// Normalizes HealthKit `HKMetadataKeyWeatherHumidity` `.percent()` output into `0...100`.
+    /// Handles standard fractions (`0.74`), direct percentages (`74.0`), and hundredths (`7400.0`).
+    public static func normalizeHumidityPercent(_ raw: Double) -> Double {
+        if raw > 100.0 {
+            return raw / 100.0
+        }
+        if raw > 1.0 {
+            return raw
+        }
+        return max(0.0, raw * 100.0)
+    }
+
+    /// Resolves a workout's effort score from Phase 0 `WorkoutEffortScore` / `EstimatedWorkoutEffortScore` samples.
+    /// Prefers manual (`isManual == true`) scores over estimated ones, tie-breaking by largest overlap then smallest start delta.
+    public static func resolveWorkoutEffortScore(
+        workoutStart: Date,
+        workoutEnd: Date,
+        samples: [WorkoutEffortSample]
+    ) -> Double? {
+        guard !samples.isEmpty else { return nil }
+        let workoutDur = max(0.0, workoutEnd.timeIntervalSince(workoutStart))
+
+        var bestManual: (score: Double, overlap: TimeInterval, startDelta: TimeInterval)?
+        var bestEstimated: (score: Double, overlap: TimeInterval, startDelta: TimeInterval)?
+
+        for sample in samples {
+            let startDelta = abs(sample.start.timeIntervalSince(workoutStart))
+            let endDelta = abs(sample.end.timeIntervalSince(workoutEnd))
+            let exactMatch = startDelta <= 5.0 && endDelta <= 5.0
+
+            let overlap = min(workoutEnd, sample.end).timeIntervalSince(max(workoutStart, sample.start))
+            let sampleDur = max(0.0, sample.end.timeIntervalSince(sample.start))
+            let minDur = max(1.0, min(workoutDur, sampleDur))
+            let overlapMatch = overlap > 0 && (overlap / minDur) >= 0.5
+
+            guard exactMatch || overlapMatch else { continue }
+            let effectiveOverlap = max(0.0, overlap)
+
+            if sample.isManual {
+                if let current = bestManual {
+                    if effectiveOverlap > current.overlap ||
+                        (effectiveOverlap == current.overlap && startDelta < current.startDelta) {
+                        bestManual = (sample.score, effectiveOverlap, startDelta)
+                    }
+                } else {
+                    bestManual = (sample.score, effectiveOverlap, startDelta)
+                }
+            } else {
+                if let current = bestEstimated {
+                    if effectiveOverlap > current.overlap ||
+                        (effectiveOverlap == current.overlap && startDelta < current.startDelta) {
+                        bestEstimated = (sample.score, effectiveOverlap, startDelta)
+                    }
+                } else {
+                    bestEstimated = (sample.score, effectiveOverlap, startDelta)
+                }
+            }
+        }
+
+        return bestManual?.score ?? bestEstimated?.score
     }
 }

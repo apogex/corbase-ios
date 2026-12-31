@@ -6,8 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [1.1.1] - 2026-12-31
 
+### Added
+
+- **Apple Stand Hour Support:** bundled `HKCategoryTypeIdentifierAppleStandHour` under `Stand Time & Hours` (matching Apple Health `export.xml` values `HKCategoryValueAppleStandHourStood` / `HKCategoryValueAppleStandHourIdle`), with an automatic one-time HealthKit read-permission refresh on the next manual export.
+
 ### Fixed
 
+- **Workout Humidity Scaling (`weather_humidity_pct`):** normalized `HKMetadataKeyWeatherHumidity` output to `0...100%` (fixing a 100x scaling bug where Apple Health returned values like `7400%` instead of `74%`).
+- **Workout Effort Score (`effort_score`):** populated `effort_score` in `workouts.json` on iOS 18+ by matching Phase 0 `WorkoutEffortScore` / `EstimatedWorkoutEffortScore` samples to workout intervals (preferring manual RPE scores over estimated ones, with fallback to `allStatistics`).
 - **Direct HealthKit Source/Device Metadata Reads:** removed raw `ObjectIdentifier` caching from `SampleMetadataCache` (`sourceNameCache` and `deviceCache`), always reading `source.name` and `device.name ?? device.model` directly from `HKSource` and `HKDevice` to eliminate any possibility of pointer-reuse misattribution during exports.
 
 ## [1.1.0] - 2026-12-30

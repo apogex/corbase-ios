@@ -192,9 +192,12 @@ public enum MetricCatalog {
         MetricDefinition(
             id: "HKQuantityTypeIdentifierAppleStandTime",
             category: .activity,
-            titleEN: "Stand Time",
-            titleRU: "Время с разминкой",
-            hkCodes: ["HKQuantityTypeIdentifierAppleStandTime"]
+            titleEN: "Stand Time & Hours",
+            titleRU: "Время и часы разминки",
+            hkCodes: [
+                "HKQuantityTypeIdentifierAppleStandTime",
+                "HKCategoryTypeIdentifierAppleStandHour",
+            ]
         ),
         MetricDefinition(
             id: "HKQuantityTypeIdentifierDistanceWalkingRunning",

@@ -666,4 +666,42 @@ struct CorbaseSyncCoreTests {
         #expect(AccentTheme.orange.brandIconAssetName == "BrandIcon")
         #expect(AccentTheme.graphite.brandIconAssetName == "BrandIconGraphite")
     }
+
+    @Test("Humidity percent normalization clamps fractions, percentages, and hundredths to 0...100")
+    func humidityNormalization() {
+        #expect(DateRangeValidator.normalizeHumidityPercent(0.0) == 0.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(0.74) == 74.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(1.0) == 100.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(74.0) == 74.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(100.0) == 100.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(7400.0) == 74.0)
+        #expect(DateRangeValidator.normalizeHumidityPercent(1900.0) == 19.0)
+    }
+
+    @Test("Workout effort score matching prefers manual over estimated and avoids adjacent bleed")
+    func workoutEffortMatching() {
+        let w1Start = makeDate(2026, 10, 16, 8, 19, 33)
+        let w1End = makeDate(2026, 10, 16, 9, 4, 37)
+        let w2Start = makeDate(2026, 10, 16, 9, 4, 40)
+        let w2End = makeDate(2026, 10, 16, 9, 30, 0)
+        let w3Start = makeDate(2026, 10, 17, 10, 0, 0)
+        let w3End = makeDate(2026, 10, 17, 10, 45, 0)
+
+        let samples = [
+            WorkoutEffortSample(start: w1Start.addingTimeInterval(1), end: w1End, score: 7.0, isManual: false),
+            WorkoutEffortSample(start: w1Start, end: w1End, score: 8.0, isManual: true),
+            WorkoutEffortSample(start: w2Start, end: w2End, score: 5.0, isManual: false),
+        ]
+
+        #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w1Start, workoutEnd: w1End, samples: samples) == 8.0)
+        #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w2Start, workoutEnd: w2End, samples: samples) == 5.0)
+        #expect(DateRangeValidator.resolveWorkoutEffortScore(workoutStart: w3Start, workoutEnd: w3End, samples: samples) == nil)
+    }
+
+    @Test("Stand Time metric includes AppleStandHour category code")
+    func standHourIncludedInStandTimeMetric() {
+        let codes = MetricCatalog.hkCodes(for: ["HKQuantityTypeIdentifierAppleStandTime"])
+        #expect(codes.contains("HKQuantityTypeIdentifierAppleStandTime"))
+        #expect(codes.contains("HKCategoryTypeIdentifierAppleStandHour"))
+    }
 }

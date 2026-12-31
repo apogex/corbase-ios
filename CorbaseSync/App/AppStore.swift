@@ -475,6 +475,19 @@ final class AppStore {
             return
         }
 
+        if !auto {
+            if let status = try? await exporter.authorizationRequestStatus(
+                for: selectedMetricIDs,
+                includeGPX: includeGPX
+            ), status == .shouldRequest {
+                if (try? await exporter.requestAuthorization(for: selectedMetricIDs, includeGPX: includeGPX)) != nil {
+                    var requested = Set(defaults.stringArray(forKey: Self.requestedCodesKey) ?? [])
+                    requested.formUnion(MetricCatalog.hkCodes(for: selectedMetricIDs))
+                    defaults.set(Array(requested).sorted(), forKey: Self.requestedCodesKey)
+                }
+            }
+        }
+
         doneResetTask?.cancel()
         doneResetTask = nil
         cleanupPendingFile()

@@ -150,6 +150,7 @@ final class HealthKitExporter: @unchecked Sendable {
         progress(0, 0.05)
         let samplesWriter = try BufferedFileWriter(url: samplesCSVURL)
         try samplesWriter.append(CSVWriter.samplesHeader)
+        let effortCollector = EffortSampleCollector()
         var sampleCount = 0
 
         for (chunkIdx, chunk) in chunks.enumerated() {
@@ -172,7 +173,8 @@ final class HealthKitExporter: @unchecked Sendable {
                             isMultiChunk: isMultiChunk,
                             isLastChunk: isLastChunk,
                             deviceTZ: deviceTZ,
-                            writer: samplesWriter
+                            writer: samplesWriter,
+                            effortCollector: effortCollector
                         )
                     }
                     return true
@@ -258,6 +260,7 @@ final class HealthKitExporter: @unchecked Sendable {
         var workoutRecords: [WorkoutExportRecord] = []
         var seenWorkoutIDs = Set<UUID>()
         var workoutMetaCache = SampleMetadataCache(deviceTZ: deviceTZ)
+        let effortSamples = effortCollector.snapshot()
         let routesDir = stageDir.appendingPathComponent("routes")
         var didCreateRoutesDir = false
         var routeFileURLs: [String: URL] = [:]
@@ -333,7 +336,8 @@ final class HealthKitExporter: @unchecked Sendable {
                                 workout: workout,
                                 timeZone: tz,
                                 sourceName: workoutMetaCache.sourceName(for: workout.sourceRevision.source),
-                                routeFile: routeFile
+                                routeFile: routeFile,
+                                effortSamples: effortSamples
                             )
                         )
                     }
@@ -405,7 +409,8 @@ final class HealthKitExporter: @unchecked Sendable {
         isMultiChunk: Bool,
         isLastChunk: Bool,
         deviceTZ: TimeZone,
-        writer: BufferedFileWriter
+        writer: BufferedFileWriter,
+        effortCollector: EffortSampleCollector
     ) async throws -> Int {
         var metaCache = SampleMetadataCache(deviceTZ: deviceTZ)
         var writtenCount = 0
@@ -413,6 +418,8 @@ final class HealthKitExporter: @unchecked Sendable {
         switch task {
         case let .quantity(code, spec):
             let isDense = Self.denseQuantityCodes.contains(code)
+            let isManualEffort = code == "HKQuantityTypeIdentifierWorkoutEffortScore"
+            let isEstimatedEffort = code == "HKQuantityTypeIdentifierEstimatedWorkoutEffortScore"
             let subChunks = isDense
                 ? DateRangeValidator.dateChunks(from: chunk.start, to: chunk.end, chunkDays: 30)
                 : [chunk]
@@ -441,6 +448,16 @@ final class HealthKitExporter: @unchecked Sendable {
                         var val = sample.quantity.doubleValue(for: spec.unit)
                         if spec.scaleToPercent {
                             val *= 100.0
+                        }
+                        if isManualEffort || isEstimatedEffort {
+                            effortCollector.append(
+                                WorkoutEffortSample(
+                                    start: sample.startDate,
+                                    end: sample.endDate,
+                                    score: val,
+                                    isManual: isManualEffort
+                                )
+                            )
                         }
                         let row = SampleRow(
                             metricCode: code,
@@ -526,7 +543,8 @@ final class HealthKitExporter: @unchecked Sendable {
         workout: HKWorkout,
         timeZone: TimeZone,
         sourceName: String,
-        routeFile: String?
+        routeFile: String?,
+        effortSamples: [WorkoutEffortSample]
     ) -> WorkoutExportRecord {
         let countMin = HKUnit.count().unitDivided(by: .minute())
         let allStats = workout.allStatistics
@@ -562,12 +580,18 @@ final class HealthKitExporter: @unchecked Sendable {
         let weatherTempC = (metadata?[HKMetadataKeyWeatherTemperature] as? HKQuantity)?
             .doubleValue(for: .degreeCelsius())
         let weatherHumidityPct = (metadata?[HKMetadataKeyWeatherHumidity] as? HKQuantity)
-            .map { $0.doubleValue(for: .percent()) * 100.0 }
+            .map { DateRangeValidator.normalizeHumidityPercent($0.doubleValue(for: .percent())) }
 
-        var effortScore: Double?
-        if #available(iOS 18.0, *) {
+        var effortScore = DateRangeValidator.resolveWorkoutEffortScore(
+            workoutStart: workout.startDate,
+            workoutEnd: workout.endDate,
+            samples: effortSamples
+        )
+        if effortScore == nil, #available(iOS 18.0, *) {
             effortScore = statsByID[HKQuantityTypeIdentifier.workoutEffortScore.rawValue]?
                 .averageQuantity()?.doubleValue(for: .appleEffortScore())
+                ?? statsByID[HKQuantityTypeIdentifier.estimatedWorkoutEffortScore.rawValue]?
+                    .averageQuantity()?.doubleValue(for: .appleEffortScore())
         }
 
         let events = (workout.workoutEvents ?? []).map { event in
@@ -975,6 +999,23 @@ private final class QueryHolder: @unchecked Sendable {
         let current = query
         query = nil
         return current
+    }
+}
+
+private final class EffortSampleCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var samples: [WorkoutEffortSample] = []
+
+    func append(_ sample: WorkoutEffortSample) {
+        lock.lock()
+        samples.append(sample)
+        lock.unlock()
+    }
+
+    func snapshot() -> [WorkoutEffortSample] {
+        lock.lock()
+        defer { lock.unlock() }
+        return samples
     }
 }
 
